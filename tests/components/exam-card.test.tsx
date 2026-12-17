@@ -130,7 +130,7 @@ describe("Exam dialog", () => {
     await user.type(minutes, "1.5");
     await user.click(dialog().getByRole("button", { name: "Save exam" }));
 
-    expect(dialog().getByText("Enter the exam name.")).toBeInTheDocument();
+    expect(dialog().getByText("Enter a name for the exam.")).toBeInTheDocument();
     expect(dialog().getByText("Daily minutes must be a whole number.")).toBeInTheDocument();
     expect(name).toHaveAttribute("aria-invalid", "true");
     expect(name).toHaveFocus();
@@ -202,9 +202,9 @@ describe("Remove exam", () => {
     examSeed(10);
     await renderWorkspace();
     await user.click(card().getByRole("button", { name: "Remove exam" }));
-    expect(await screen.findByRole("dialog", { name: "Remove exam?" })).toBeInTheDocument();
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByRole("alertdialog", { name: "Remove exam?" })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(card().getByText("10 days left")).toBeInTheDocument();
     expect(storedState().examProfile.enabled).toBe(true);
   });
@@ -214,7 +214,7 @@ describe("Remove exam", () => {
     examSeed(10);
     await renderWorkspace();
     await user.click(card().getByRole("button", { name: "Remove exam" }));
-    await user.click(within(await screen.findByRole("dialog", { name: "Remove exam?" })).getByRole("button", { name: "Remove exam" }));
+    await user.click(within(await screen.findByRole("alertdialog", { name: "Remove exam?" })).getByRole("button", { name: "Remove exam" }));
 
     await waitFor(() => expect(card().getByRole("button", { name: "Add an exam date" })).toBeInTheDocument());
     expect(card().queryByText(/days left/)).not.toBeInTheDocument();

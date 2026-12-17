@@ -9,6 +9,7 @@ import {
   FocusTimerStateSchema,
   MAX_NOTE_LENGTH,
   MAX_PLAN_HISTORY,
+  MAX_STORED_SESSIONS,
   MAX_WEAKNESS_NOTES,
   PreferencesSchema,
   StudySessionSchema,
@@ -36,6 +37,11 @@ import type {
 export { makeSubjectKey, normalizeSubjectText } from "./schemas";
 
 export const SAMPLE_ID_PREFIX = "sample_";
+
+/** True when no more entries fit (CONFLICT_LOG D6). The entry form shows a calm message instead of saving. */
+export function isSessionLimitReached(state: Pick<StudySprintState, "sessions">): boolean {
+  return state.sessions.length >= MAX_STORED_SESSIONS;
+}
 
 export type StudyAction =
   | { type: "ADD_SESSION"; session: StudySession }
@@ -234,6 +240,7 @@ function reduceLoadSample(state: StudySprintState, sessions: StudySession[], now
   const seen = new Set(state.sessions.map((session) => session.id));
   const added: StudySession[] = [];
   for (const session of sessions) {
+    if (state.sessions.length + added.length >= MAX_STORED_SESSIONS) break;
     const checked = checkedSession(session, todayKey);
     if (!checked || seen.has(checked.id)) continue;
     seen.add(checked.id);
@@ -256,6 +263,7 @@ export function reduce(
     case "ADD_SESSION":
     case "RESTORE_SESSION": {
       const checked = checkedSession(action.session, todayLocalKey(now));
+      if (isSessionLimitReached(state)) return state;
       if (!checked || state.sessions.some((session) => session.id === checked.id)) return state;
       return { ...state, sessions: [...state.sessions, checked] };
     }

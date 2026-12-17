@@ -41,6 +41,8 @@ interface StudyContextValue {
   today: string;
   /** The clock the provider uses. Use it when you need a timestamp for a new record. */
   now: Clock;
+  /** Goes up by one each time Clear All runs. A screen that holds its own copy of cleared data uses it as a React key to start fresh. */
+  clearEpoch: number;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
@@ -56,6 +58,7 @@ interface Model {
   saveFailed: boolean;
   /** The student closed the save warning. It comes back after a later successful save fails again. */
   saveWarningDismissed: boolean;
+  clearEpoch: number;
 }
 
 type ModelAction =
@@ -74,6 +77,7 @@ function initialModel(): Model {
     notice: null,
     saveFailed: false,
     saveWarningDismissed: false,
+    clearEpoch: 0,
   };
 }
 
@@ -91,7 +95,10 @@ function modelReducer(model: Model, action: ModelAction): Model {
       // Nothing may change data before the saved data has been read, or it would be overwritten.
       if (!model.hydrated) return model;
       const next = reduce(model.state, action.action, action.now);
-      return next === model.state ? model : { ...model, state: next };
+      if (next === model.state) return model;
+      return action.action.type === "CLEAR_ALL_DATA"
+        ? { ...model, state: next, clearEpoch: model.clearEpoch + 1 }
+        : { ...model, state: next };
     }
     case "SET_TODAY":
       return model.today === action.today ? model : { ...model, today: action.today };
@@ -138,7 +145,7 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
 
   const dispatch = useCallback(
     (action: StudyAction) => {
-      // Clear All also removes the recovery copy, which the reducer cannot reach.
+      // Clear All also removes the recovery copy and the saved timer, which the reducer cannot reach.
       if (action.type === "CLEAR_ALL_DATA") clearState();
       modelDispatch({ type: "STUDY", action, now: now() });
     },
@@ -147,7 +154,7 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
 
   // Read saved data once, after the first render.
   useEffect(() => {
-    const result = loadState();
+    const result = loadState(undefined, now());
     persisted.current = result.state;
     modelDispatch({
       type: "LOADED",
@@ -170,7 +177,7 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
     if (!hydrated) return;
     const onStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
-      const result = loadState();
+      const result = loadState(undefined, now());
       persisted.current = result.state;
       modelDispatch({
         type: "LOADED",
@@ -209,8 +216,8 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
   }, [hydrated, now]);
 
   const value = useMemo<StudyContextValue>(
-    () => ({ state, dispatch, hydrated, today: model.today, now }),
-    [state, dispatch, hydrated, model.today, now],
+    () => ({ state, dispatch, hydrated, today: model.today, now, clearEpoch: model.clearEpoch }),
+    [state, dispatch, hydrated, model.today, now, model.clearEpoch],
   );
 
   return (

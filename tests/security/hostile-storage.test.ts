@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { historyHref, readSubjectFromHash } from "@/components/analytics/history-link";
 import { resolveViewId } from "@/components/shell/views";
 import { buildContextDigest } from "@/lib/context-digest";
+import { MAX_STORED_SESSIONS, makeSubjectKey } from "@/lib/schemas";
 import { RECOVERY_KEY, STORAGE_KEY, clearState, createInitialState, loadState } from "@/lib/storage";
 import { TIMER_STORAGE_KEY, parseStoredTimer } from "@/lib/timer";
 import { makeMemoryStorage, makeSession } from "../helpers";
@@ -168,8 +169,8 @@ describe("loadState with hostile localStorage", () => {
     expect(result.state.sessions[0].subject).toBe(subject);
   });
 
-  it("100k valid sessions load without freezing and the AI digest stays capped", () => {
-    const sessions = Array.from({ length: 100_000 }, (_, i) =>
+  it("a stored list at the session cap loads without freezing and the AI digest stays capped (S1-03)", () => {
+    const sessions = Array.from({ length: MAX_STORED_SESSIONS }, (_, i) =>
       makeSession({ id: `bulk${i}`, subject: `Subject ${i % 500}`, date: "2026-12-10" }),
     );
     const raw = JSON.stringify(validJson({ sessions }));
@@ -177,17 +178,26 @@ describe("loadState with hostile localStorage", () => {
     const { result } = load(raw);
     const loadMs = performance.now() - started;
     expect(result.source).toBe("loaded");
-    expect(result.state.sessions).toHaveLength(100_000);
+    expect(result.state.sessions).toHaveLength(MAX_STORED_SESSIONS);
     expect(loadMs).toBeLessThan(15_000);
     const digest = buildContextDigest(result.state, "2026-12-18", new Date(NOW));
     expect(JSON.stringify(digest).length).toBeLessThan(20_000);
   }, 60_000);
 
-  it("future-dated stored sessions are accepted as data (no crash)", () => {
+  it("a stored list over the session cap goes to the recovery path (S1-03)", () => {
+    const sessions = Array.from({ length: MAX_STORED_SESSIONS + 1 }, (_, i) => makeSession({ id: `over${i}`, date: "2026-12-10" }));
+    const { result, storage } = load(JSON.stringify(validJson({ sessions })));
+    expect(result.source).toBe("recovered");
+    expect(result.state.sessions).toHaveLength(0);
+    expect(storage.data.has(RECOVERY_KEY)).toBe(true);
+  });
+  
+  it("future-dated stored sessions go to the recovery path and keep one copy (S1-04)", () => {
     const raw = JSON.stringify(validJson({ sessions: [makeSession({ date: "2999-12-31" })] }));
-    const { result } = load(raw);
-    // Shows the current behaviour: the stored-data schema has no upper date bound (finding S1-04).
-    expect(result.source).toBe("loaded");
+    const { result, storage } = load(raw);
+    expect(result.source).toBe("recovered");
+    expect(result.state.sessions).toHaveLength(0);
+    expect(storage.data.get(RECOVERY_KEY)).toBe(raw);
   });
 
   it("a getItem that throws gives a safe state", () => {
@@ -203,14 +213,14 @@ describe("loadState with hostile localStorage", () => {
 });
 
 describe("Clear all", () => {
-  it("removes the state and the recovery copy, and leaves the timer key alone (S1-01)", () => {
+  it("removes the state, the recovery copy and the saved timer, and leaves other keys alone (S1-01)", () => {
+  window.sessionStorage.setItem(TIMER_STORAGE_KEY, "{}");
     const storage = makeMemoryStorage({ [STORAGE_KEY]: "{}", [RECOVERY_KEY]: "old", other: "kept" });
     expect(clearState(storage)).toEqual({ ok: true });
     expect(storage.data.has(STORAGE_KEY)).toBe(false);
     expect(storage.data.has(RECOVERY_KEY)).toBe(false);
     expect(storage.data.get("other")).toBe("kept");
-    // clearState only receives the localStorage handle; the sessionStorage timer key is never touched here.
-    expect(TIMER_STORAGE_KEY).toBe("studysprint_timer_v1");
+    expect(window.sessionStorage.getItem(TIMER_STORAGE_KEY)).toBeNull();
   });
 });
 
@@ -289,7 +299,7 @@ describe("hostile location hashes", () => {
       const href = historyHref(key);
       expect(href.startsWith("#history?subject=")).toBe(true);
       expect(href.slice("#history?subject=".length)).toMatch(/^[A-Za-z0-9\-_.!~*'()%]*$/);
-      expect(readSubjectFromHash(href)).toBe(key.toLowerCase());
+      expect(readSubjectFromHash(href)).toBe(makeSubjectKey(key));
     }
   });
 });

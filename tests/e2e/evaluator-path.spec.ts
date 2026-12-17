@@ -381,13 +381,13 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await expect(historyRows(page).first().getByText("Sample", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
-    const confirm = page.getByRole("dialog");
+    const confirm = page.getByRole("alertdialog");
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText("25 entries");
     await confirm.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByText("Showing 25 of 25 entries")).toBeVisible();
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: "Remove sample data" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove sample data" }).click();
     await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
   });
 
@@ -395,12 +395,12 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await openApp(page, "#history");
     await addEntry(page, { subject: "My own subject", minutes: 25, confidence: 3 });
     await page.getByRole("button", { name: "Load sample data" }).click();
-    const confirm = page.getByRole("dialog");
+    const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText("Add sample data?");
     await confirm.getByRole("button", { name: "Add sample data" }).click();
     await expect(page.getByText("Showing 26 of 26 entries")).toBeVisible();
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: "Remove sample data" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove sample data" }).click();
     await expect(page.getByText("Showing 1 of 1 entries")).toBeVisible();
     await expect(historyRows(page).first()).toContainText("My own subject");
   });
@@ -409,18 +409,18 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await openApp(page, "#history");
     await addEntry(page, { subject: "Mathematics", minutes: 25, confidence: 3 });
     await page.getByRole("button", { name: "Clear all data" }).click();
-    const confirm = page.getByRole("dialog");
+    const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText("This deletes all 1 entry saved in this browser");
     await expect(confirm).toContainText("This cannot be undone");
     await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused(); // safe default
     // U1-07: an Escape pressed in the first instant after a dialog opens can be ignored, so press until it closes.
     await expect(async () => {
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toBeHidden({ timeout: 1500 });
+      await expect(page.getByRole("alertdialog")).toBeHidden({ timeout: 1500 });
     }).toPass({ timeout: 10_000 });
     await expect(historyRows(page)).toHaveCount(1);
     await page.getByRole("button", { name: "Clear all data" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Clear all data" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Clear all data" }).click();
     await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
     await page.reload();
     await waitReady(page);
@@ -540,8 +540,8 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(page.getByText("06:00", { exact: true })).toBeVisible();
     // Reset asks first because time would be lost.
     await page.getByRole("button", { name: "Reset", exact: true }).click();
-    await expect(page.getByRole("dialog")).toContainText("Reset the timer?");
-    await page.getByRole("dialog").getByRole("button", { name: "Keep timer" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("Reset the timer?");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Keep timer" }).click();
     await expect(page.getByText("06:00", { exact: true })).toBeVisible();
     // Stop and review -> Log this session.
     await page.getByRole("button", { name: "Stop and review" }).click();
@@ -616,7 +616,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await exam.getByRole("button", { name: "Add an exam date" }).click();
     const dlg = page.getByRole("dialog", { name: "Add an exam" });
     await dlg.getByRole("button", { name: "Save exam" }).click();
-    await expect(dlg.getByText("Enter the exam name.")).toBeVisible();
+    await expect(dlg.getByText("Enter a name for the exam.")).toBeVisible();
     await dlg.getByRole("button", { name: "Cancel" }).click();
 
     await setExam(daysAhead(10));
@@ -630,8 +630,8 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(exam).toContainText("Passed");
     await expect(exam).toContainText("3 days ago");
     await exam.getByRole("button", { name: "Remove exam" }).click();
-    await expect(page.getByRole("dialog")).toContainText("Your study entries are not changed");
-    await page.getByRole("dialog").getByRole("button", { name: "Remove exam" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("Your study entries are not changed");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove exam" }).click();
     await expect(exam).toContainText("No exam is set");
   });
 

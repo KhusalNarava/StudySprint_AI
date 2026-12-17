@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearState, createInitialState, getBrowserStorage, loadState, RECOVERY_KEY, saveState, STORAGE_KEY } from "@/lib/storage";
-import { parseStoredState } from "@/lib/schemas";
+import { MAX_STORED_SESSIONS, parseStoredState } from "@/lib/schemas";
 import { weeklyLoggedMinutes, weakestSubject } from "@/lib/selectors";
 import { session, TODAY } from "./support";
 import type { StudySprintState } from "@/lib/types";
@@ -143,8 +143,8 @@ describe("hostile stored values", () => {
     }
   });
 
-  it("loads ten thousand sessions and still answers", () => {
-    const sessions = Array.from({ length: 10_000 }, (_, index) =>
+  it("loads the most sessions the app keeps (5000) and still answers", () => {
+    const sessions = Array.from({ length: MAX_STORED_SESSIONS }, (_, index) =>
       session({
         id: `bulk-${index}`,
         date: index % 17 === 0 ? "2026-12-01" : TODAY,
@@ -158,7 +158,7 @@ describe("hostile stored values", () => {
     const started = performance.now();
     const parsed = parseStoredState(JSON.parse(stored(sessions)));
     expect(parsed).not.toBeNull();
-    expect(parsed?.sessions).toHaveLength(10_000);
+    expect(parsed?.sessions).toHaveLength(MAX_STORED_SESSIONS);
     const list = parsed?.sessions ?? [];
     expect(weeklyLoggedMinutes(list, TODAY)).toBeGreaterThan(0);
     expect(weakestSubject(list, TODAY)?.subject).toMatch(/Math|Physics/);

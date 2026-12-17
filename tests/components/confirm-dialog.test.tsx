@@ -30,7 +30,7 @@ describe("ConfirmDialog", () => {
     render(<Harness onConfirm={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Clear all" }));
 
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveAccessibleName("Clear all entries?");
     expect(dialog).toHaveAccessibleDescription(/deletes all 3 study entries/i);
 
@@ -52,7 +52,7 @@ describe("ConfirmDialog", () => {
     await user.click(opener);
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(onConfirm).not.toHaveBeenCalled();
     expect(opener).toHaveFocus();
   });
@@ -62,9 +62,9 @@ describe("ConfirmDialog", () => {
     const onConfirm = vi.fn();
     render(<Harness onConfirm={onConfirm} />);
     await user.click(screen.getByRole("button", { name: "Clear all" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("alertdialog");
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
@@ -77,6 +77,6 @@ describe("ConfirmDialog", () => {
       await screen.findByRole("button", { name: "Delete all entries" }),
     );
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 });

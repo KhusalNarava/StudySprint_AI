@@ -41,6 +41,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
       showClose={false}
+      role="alertdialog"
       onOpenAutoFocus={(event) => {
         event.preventDefault();
         cancelRef.current?.focus();

@@ -17,13 +17,12 @@ import { TODAY, fixedNow } from "../components/provider-test-utils";
 const IMG = "<img src=x onerror=alert(1)>";
 const SCRIPT = '"><script>alert(1)</script>';
 const JS_URL = "javascript:alert(1)";
-const RTL = "\u202Egnp.exe";
-const NUL = "nul\u0000byte";
+// Direction-override and control characters are not kept in stored data (S1-05, see tests/fix-round-1.test.ts).
 const EMOJI = "📚 Maths 🧪";
 const PROTO = "__proto__";
 const CTOR = "constructor";
 const LONG = "W".repeat(60);
-const SUBJECTS = [IMG, SCRIPT, JS_URL, RTL, NUL, EMOJI, PROTO, CTOR, LONG];
+const SUBJECTS = [IMG, SCRIPT, JS_URL, EMOJI, PROTO, CTOR, LONG];
 const TOPIC = "<svg onload=alert(1)>";
 const EXAM = "<img src=y onerror=alert(2)>";
 
@@ -42,7 +41,7 @@ function hostileSessions(): StudySession[] {
     list.push(at(subject, i % 2 === 0 ? 1 : 8, 30 + i * 5, confidence));
     list.push(at(subject, i % 2 === 0 ? 3 : 10, 20, confidence));
   });
-  list.push(makeSession({ subject: IMG, topic: "", date: "2999-12-31", minutes: 15, selfReportedConfidence: 1 }));
+  list.push(makeSession({ subject: IMG, topic: "", date: TODAY, minutes: 15, selfReportedConfidence: 1 }));
   return list;
 }
 

@@ -219,7 +219,7 @@ describe("ExamProfileSchema", () => {
 
   it("requires a name once the profile is enabled", () => {
     const result = validateExamProfile({ ...profile, enabled: true, examName: "  " });
-    expect(result).toEqual({ ok: false, errors: { examName: "Enter the exam name." } });
+    expect(result).toEqual({ ok: false, errors: { examName: "Enter a name for the exam." } });
     expect(validateExamProfile({ ...profile, enabled: false, examName: "" }).ok).toBe(true);
   });
 

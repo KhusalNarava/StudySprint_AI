@@ -81,9 +81,10 @@ function TimerSkeleton() {
 
 /** F5: the focus timer. Waits for saved data, then hands over to the panel. */
 export function TimerView() {
-  const { hydrated } = useStudy();
+  const { hydrated, clearEpoch } = useStudy();
   if (!hydrated) return <TimerSkeleton />;
-  return <TimerPanel />;
+  // Clear All gives a new key, so a timer already on screen starts again from the cleared data.
+  return <TimerPanel key={clearEpoch} />;
 }
 
 function TimerPanel() {

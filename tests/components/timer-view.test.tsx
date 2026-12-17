@@ -116,7 +116,7 @@ describe("start, pause, resume and reset", () => {
     expect(elapsedText()).toBe("00:05");
 
     click("Reset"); // under a minute: nothing worth asking about
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByText("Ready")).toBeInTheDocument();
     expect(timeLeft()).toBe("25:00");
     expect(elapsedText()).toBe("00:00");
@@ -137,13 +137,13 @@ describe("start, pause, resume and reset", () => {
     click("Start");
     advance(120_000);
     click("Reset");
-    const dialog = within(screen.getByRole("dialog", { name: "Reset the timer?" }));
+    const dialog = within(screen.getByRole("alertdialog", { name: "Reset the timer?" }));
     expect(dialog.getByText(/2 min you timed is not saved anywhere yet/)).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "Keep timer" }));
     expect(screen.getByText("Running")).toBeInTheDocument();
 
     click("Reset");
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset and discard" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Reset and discard" }));
     expect(screen.getByText("Ready")).toBeInTheDocument();
     expect(timeLeft()).toBe("25:00");
   });

@@ -18,6 +18,8 @@ export interface DialogProps {
   showClose?: boolean;
   /** Pass through to Radix to choose the first focused control. */
   onOpenAutoFocus?: ComponentProps<typeof RadixDialog.Content>["onOpenAutoFocus"];
+  /** "alertdialog" for a question that must be answered before going on (confirmations). Default "dialog". */
+  role?: "dialog" | "alertdialog";
   className?: string;
   children?: ReactNode;
 }
@@ -34,6 +36,7 @@ export function Dialog({
   footer,
   showClose = true,
   onOpenAutoFocus,
+  role = "dialog",
   className,
   children,
 }: DialogProps) {
@@ -45,6 +48,7 @@ export function Dialog({
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
         <RadixDialog.Content
+          role={role}
           onOpenAutoFocus={(event) => {
             openerRef.current =
               document.activeElement instanceof HTMLElement
@@ -56,6 +60,10 @@ export function Dialog({
             event.preventDefault();
             const opener = openerRef.current;
             if (opener?.isConnected) opener.focus();
+            // The opener can be gone (for example a table row that was redrawn). Focus must not fall to the page body.
+            else if (!document.activeElement || document.activeElement === document.body) {
+              document.querySelector<HTMLElement>("main")?.focus();
+            }
             openerRef.current = null;
           }}
           className={cn(

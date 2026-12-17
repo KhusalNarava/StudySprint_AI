@@ -157,10 +157,7 @@ function ExamForm({
       weaknessNotes: profile.weaknessNotes,
     });
     if (!result.ok) {
-      // The schema checks the name only after every other field is valid, so a blank name
-      // would stay unmentioned while another field is wrong. Report both at once.
       const found: FieldErrors = { ...result.errors };
-      if (values.examName.trim() === "" && found.examName === undefined) found.examName = "Enter the exam name.";
       setErrors(found);
       const first = FIELD_ORDER.find((name) => found[name] !== undefined);
       if (first) setFocusRequest({ field: first });

@@ -311,7 +311,7 @@ describe("Filters (F4)", () => {
     expect(showing(1, 2)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Remove sample data" }));
-    const confirm = within(await screen.findByRole("dialog", { name: "Remove sample data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Remove sample data?" }));
     await user.click(confirm.getByRole("button", { name: "Remove sample data" }));
     expect(await screen.findByText("Showing 1 of 1 entries")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reset Filters" })).toBeNull();
@@ -324,7 +324,7 @@ describe("Data controls", () => {
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     const expected = buildSampleSessions(TODAY, fixedNow());
     expect(await screen.findByText(`Showing ${expected.length} of ${expected.length} entries`)).toBeInTheDocument();
     expect(storedSessions().every((session) => session.id.startsWith("sample_"))).toBe(true);
@@ -338,11 +338,11 @@ describe("Data controls", () => {
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
 
-    const confirm = within(await screen.findByRole("dialog", { name: "Add sample data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Add sample data?" }));
     expect(confirm.getByText(/next to your 2 entries/)).toBeInTheDocument();
     expect(confirm.getByText(/Your own entries are not changed/)).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(storedSessions()).toHaveLength(2);
   });
 
@@ -351,7 +351,7 @@ describe("Data controls", () => {
     seedSessions([a, b]);
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
-    const confirm = within(await screen.findByRole("dialog", { name: "Add sample data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Add sample data?" }));
     await user.click(confirm.getByRole("button", { name: "Add sample data" }));
 
     const sampleCount = buildSampleSessions(TODAY, fixedNow()).length;
@@ -364,7 +364,7 @@ describe("Data controls", () => {
     seedSessions([a, makeSession({ id: "sample_001", subject: "Mathematics" }), makeSession({ id: "sample_002", subject: "History" })]);
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Remove sample data" }));
-    const confirm = within(await screen.findByRole("dialog", { name: "Remove sample data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Remove sample data?" }));
     expect(confirm.getByText(/removes the 2 entries of fictional sample data/)).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Remove sample data" }));
 
@@ -386,11 +386,11 @@ describe("Data controls", () => {
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
 
-    const confirm = within(await screen.findByRole("dialog", { name: "Clear all data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Clear all data?" }));
     expect(confirm.getByText(/deletes all 4 entries/)).toBeInTheDocument();
     expect(confirm.getByText(/cannot be undone/)).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(storedSessions()).toHaveLength(4);
   });
 
@@ -399,7 +399,7 @@ describe("Data controls", () => {
     seedSessions(FOUR);
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
-    const confirm = within(await screen.findByRole("dialog", { name: "Clear all data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Clear all data?" }));
     await user.click(confirm.getByRole("button", { name: "Clear all data" }));
 
     expect(await screen.findByText("No study entries yet")).toBeInTheDocument();
@@ -413,7 +413,7 @@ describe("Data controls", () => {
     await renderHistoryApp();
     expect(window.localStorage.getItem("studysprint_state_v1_recovery")).toBe("not json");
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
-    const confirm = within(await screen.findByRole("dialog", { name: "Clear all data?" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Clear all data?" }));
     await user.click(confirm.getByRole("button", { name: "Clear all data" }));
     await screen.findByText("All data cleared");
     expect(window.localStorage.getItem("studysprint_state_v1_recovery")).toBeNull();

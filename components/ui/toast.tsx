@@ -41,6 +41,8 @@ interface ToastApi {
   /** Shows a toast and returns its id. */
   toast: (options: ToastOptions) => string;
   dismiss: (id: string) => void;
+  /** Closes every open toast. Used when data is cleared, so an old Undo cannot bring it back. */
+  dismissAll: () => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -73,6 +75,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((current) => current.filter((item) => item.id !== id));
   }, []);
 
+  const dismissAll = useCallback(() => setItems([]), []);
+
   const toast = useCallback((options: ToastOptions) => {
     counter.current += 1;
     const id = `toast-${counter.current}`;
@@ -80,7 +84,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return id;
   }, []);
 
-  const api = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
+  const api = useMemo(() => ({ toast, dismiss, dismissAll }), [toast, dismiss, dismissAll]);
 
   return (
     <ToastContext.Provider value={api}>

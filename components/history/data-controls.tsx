@@ -32,7 +32,7 @@ export interface DataActions {
 /** Sample data and Clear All, each with the confirmation the product rules require. */
 export function useDataActions(): DataActions {
   const { state, dispatch, today, now } = useStudy();
-  const { toast } = useToast();
+  const { toast, dismissAll } = useToast();
   const [pending, setPending] = useState<Pending>(null);
 
   const sampleCount = state.sessions.filter(isSampleSession).length;
@@ -77,6 +77,8 @@ export function useDataActions(): DataActions {
         description={`This removes the ${entriesLabel(sampleCount)} of fictional sample data. Your own entries stay. You can load the sample data again later.`}
         confirmLabel="Remove sample data"
         onConfirm={() => {
+          // An open Undo message could bring a sample entry back, so close every message first.
+          dismissAll();
           dispatch({ type: "REMOVE_SAMPLE_DATA" });
           toast({ title: "Sample data removed", tone: "success" });
         }}
@@ -90,6 +92,8 @@ export function useDataActions(): DataActions {
         description={`This deletes all ${entriesLabel(state.sessions.length)} saved in this browser${sampleCount > 0 ? ` (${sampleCount} of them sample data)` : ""}, and resets your weekly goal, exam details, plans and timer settings. This cannot be undone.`}
         confirmLabel="Clear all data"
         onConfirm={() => {
+          // An open Undo message could bring a cleared entry back, so close every message first.
+          dismissAll();
           dispatch({ type: "CLEAR_ALL_DATA" });
           toast({ title: "All data cleared", tone: "success" });
         }}

@@ -19,6 +19,8 @@ export const MAX_TARGET_OUTCOME_LENGTH = 100;
 export const MAX_NOTE_LENGTH = 500;
 export const MAX_WEAKNESS_NOTES = 50;
 export const MAX_PLAN_HISTORY = 10;
+// Most sessions kept in one browser (CONFLICT_LOG D6). Far above real use; keeps History and storage fast.
+export const MAX_STORED_SESSIONS = 5000;
 export const MAX_PLAN_ITEMS = 100;
 export const MIN_FOCUS_PRESET_MINUTES = 1;
 export const MAX_FOCUS_PRESET_MINUTES = 240;
@@ -29,9 +31,17 @@ const MAX_TEXT_LENGTH = 500;
 
 // ---------------------------------------------------------------- subject text
 
-// Trim and collapse inner whitespace runs to one space.
+// Control characters (not tab, line breaks or other spacing) and bidi override or isolate marks.
+// They can reverse or hide text in a table, so they are never kept in subject or topic text.
+const UNSAFE_TEXT = /[\u0000-\u0008\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+export function stripUnsafeText(text: string): string {
+  return text.replace(UNSAFE_TEXT, "");
+}
+
+// Remove unsafe characters, trim, and collapse inner whitespace runs to one space.
 export function normalizeSubjectText(subject: string): string {
-  return subject.trim().replace(/\s+/g, " ");
+  return stripUnsafeText(subject).trim().replace(/\s+/g, " ");
 }
 
 // Grouping key: trimmed, inner whitespace collapsed, lower-cased.
@@ -134,6 +144,11 @@ const confidenceInputField = wholeNumberField(
   5,
 ).pipe(ConfidenceSchema);
 
+const UNSAFE_MESSAGE = "Text contains control or direction-override characters.";
+function isSafeText(text: string): boolean {
+  return stripUnsafeText(text) === text;
+}
+
 const DateKeySchema = z.string().refine(isSupportedDate, { error: "Enter a real date (YYYY-MM-DD)." });
 const IdSchema = z.string().min(1).max(MAX_ID_LENGTH);
 const TimestampSchema = z.number().int().nonnegative();
@@ -191,7 +206,7 @@ function topicField() {
       ctx.issues.push({ code: "custom", message: "Topic must be text.", input });
       return z.NEVER;
     }
-    const text = input.trim().replace(/\s+/g, " ");
+    const text = normalizeSubjectText(input);
     if (text.length > MAX_TOPIC_LENGTH) {
       ctx.issues.push({
         code: "custom",
@@ -296,9 +311,9 @@ export const StudySessionSchema = z
   .object({
     id: IdSchema,
     date: DateKeySchema,
-    subject: z.string().min(1).max(MAX_SUBJECT_LENGTH),
+    subject: z.string().min(1).max(MAX_SUBJECT_LENGTH).refine(isSafeText, { error: UNSAFE_MESSAGE }),
     subjectKey: z.string().min(1).max(MAX_SUBJECT_LENGTH),
-    topic: z.string().max(MAX_TOPIC_LENGTH),
+    topic: z.string().max(MAX_TOPIC_LENGTH).refine(isSafeText, { error: UNSAFE_MESSAGE }),
     minutes: z.number().int().min(MIN_SESSION_MINUTES).max(MAX_SESSION_MINUTES),
     selfReportedConfidence: ConfidenceSchema,
     verifiedConfidence: ConfidenceSchema.optional(),
@@ -324,11 +339,13 @@ export const WeaknessNoteSchema = z.object({
 
 export const IntensitySchema = z.enum(["steady", "moderate", "intensive"]);
 
+const EXAM_NAME_MESSAGE = "Enter a name for the exam.";
+
 export const ExamProfileSchema = z
   .object({
     enabled: z.boolean(),
     examName: z
-      .string({ error: "Enter the exam name." })
+      .string({ error: EXAM_NAME_MESSAGE })
       .trim()
       .max(MAX_EXAM_NAME_LENGTH, { error: `Exam name must be ${MAX_EXAM_NAME_LENGTH} characters or fewer.` }),
     examDate: z
@@ -350,12 +367,21 @@ export const ExamProfileSchema = z
     weaknessNotes: z.array(WeaknessNoteSchema).max(MAX_WEAKNESS_NOTES),
   })
   .refine((profile) => !profile.enabled || profile.examName.length > 0, {
-    error: "Enter the exam name.",
+    error: EXAM_NAME_MESSAGE,
     path: ["examName"],
   });
 
 export function validateExamProfile(input: unknown) {
-  return parseWithFieldErrors(ExamProfileSchema, input);
+  const result = parseWithFieldErrors(ExamProfileSchema, input);
+  // The name check above runs only when every other field is valid. Without this, a blank name
+  // would go unmentioned while another field is wrong, and the student would fix one thing at a time.
+  if (!result.ok && typeof input === "object" && input !== null && !Array.isArray(input)) {
+    const { enabled, examName } = input as { enabled?: unknown; examName?: unknown };
+    if (enabled === true && typeof examName === "string" && examName.trim() === "" && !("examName" in result.errors)) {
+      return { ok: false as const, errors: { ...result.errors, examName: EXAM_NAME_MESSAGE } };
+    }
+  }
+  return result;
 }
 
 export const StudyMethodSchema = z.enum(["rebuild", "guided_practice", "focused_drill", "timed_recall"]);
@@ -406,7 +432,7 @@ export const StudySprintStateSchema = z
   .object({
     schemaVersion: z.literal(STORAGE_SCHEMA_VERSION),
     weeklyGoalMinutes: WeeklyGoalMinutesSchema,
-    sessions: z.array(StudySessionSchema),
+    sessions: z.array(StudySessionSchema).max(MAX_STORED_SESSIONS),
     examProfile: ExamProfileSchema,
     activePlan: AdaptivePlanSchema.nullable(),
     planHistory: z.array(AdaptivePlanSchema).max(MAX_PLAN_HISTORY),
@@ -418,8 +444,14 @@ export const StudySprintStateSchema = z
     path: ["sessions"],
   });
 
-// Compile-time guard: the schema output must stay assignable to the canonical type.
-export function parseStoredState(input: unknown): StudySprintState | null {
+// `todayKey` is the local date key. A saved session dated after it can only come from edited data,
+// so the whole value goes to the recovery path like any other invalid stored data.
+// shortcut: a device moved to an earlier time zone can see its own "today" entries as future; upgrade to a 1-day margin if that is reported.
+export function parseStoredState(input: unknown, todayKey?: string): StudySprintState | null {
   const result = StudySprintStateSchema.safeParse(input);
-  return result.success ? result.data : null;
+  if (!result.success) return null;
+  if (todayKey !== undefined && result.data.sessions.some((session) => isFutureDate(session.date, todayKey))) {
+    return null;
+  }
+  return result.data;
 }

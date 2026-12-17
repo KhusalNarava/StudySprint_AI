@@ -2,7 +2,9 @@
 // All reads and writes of the app's stored state go through this file.
 // Nothing here throws: bad or missing data gives a safe state, failed writes give a reason.
 
+import { todayLocalKey } from "./date";
 import { STORAGE_SCHEMA_VERSION, parseStoredState } from "./schemas";
+import { TIMER_STORAGE_KEY } from "./timer";
 import type { StudySprintState } from "./types";
 
 export const STORAGE_KEY = "studysprint_state_v1";
@@ -82,7 +84,8 @@ function hasUnsupportedVersion(value: unknown): boolean {
   return version !== undefined && version !== STORAGE_SCHEMA_VERSION;
 }
 
-export function loadState(storage?: StorageLike): LoadResult {
+// `now` decides what "future" means for stored session dates. Tests pass a fixed clock.
+export function loadState(storage?: StorageLike, now: Date = new Date()): LoadResult {
   const store = resolveStorage(storage);
   if (!store) {
     return { state: createInitialState(), source: "empty", notice: UNAVAILABLE_NOTICE };
@@ -109,7 +112,7 @@ export function loadState(storage?: StorageLike): LoadResult {
     return { state: createInitialState(), source: "recovered", notice: VERSION_NOTICE };
   }
 
-  const state = parseStoredState(parsed);
+  const state = parseStoredState(parsed, todayLocalKey(now));
   if (!state) {
     keepRecoveryCopy(store, raw);
     return { state: createInitialState(), source: "recovered", notice: RECOVERY_NOTICE };
@@ -140,8 +143,18 @@ export function saveState(state: StudySprintState, storage?: StorageLike): SaveR
   }
 }
 
-// Removes the app state and any recovery copy. Used by Clear All.
+// The running timer lives in this tab's sessionStorage. Best effort: a blocked store must not stop Clear All.
+function clearTimerKey(): void {
+  try {
+    if (typeof window !== "undefined") window.sessionStorage.removeItem(TIMER_STORAGE_KEY);
+  } catch {
+    // Nothing to remove when the browser blocks sessionStorage.
+  }
+}
+
+// Removes the app state, any recovery copy and the saved timer. Used by Clear All.
 export function clearState(storage?: StorageLike): SaveResult {
+  clearTimerKey();
   const store = resolveStorage(storage);
   if (!store) return { ok: false, reason: "unavailable" };
   try {

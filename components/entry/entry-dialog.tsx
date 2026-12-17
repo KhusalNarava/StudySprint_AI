@@ -6,6 +6,7 @@ import {
   useContext,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -14,9 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { isFutureDate, isValidDateKey } from "@/lib/date";
-import type { StudyEntryData } from "@/lib/schemas";
+import { MAX_STORED_SESSIONS, type StudyEntryData } from "@/lib/schemas";
 import { subjectSuggestions } from "@/lib/selectors";
-import { createSession, generateId } from "@/lib/store";
+import { createSession, generateId, isSessionLimitReached } from "@/lib/store";
 import type { StudySession } from "@/lib/types";
 import { EntryForm, type EntryFormValues } from "./entry-form";
 
@@ -43,6 +44,9 @@ export function useEntryDialog(): EntryDialogApi {
   if (!api) throw new Error("useEntryDialog must be used inside <EntryDialogProvider>.");
   return api;
 }
+
+/** Shown when the stored entry limit blocks a new entry (CONFLICT_LOG D6). */
+export const SESSION_LIMIT_MESSAGE = `This browser already holds ${MAX_STORED_SESSIONS} entries, which is the most the app keeps. Delete some older entries in History, then add this one again. Nothing you typed has been lost.`;
 
 type Request =
   | { mode: "new"; prefill: EntryPrefill }
@@ -77,17 +81,29 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [request, setRequest] = useState<Request | null>(null);
   const formId = useId();
+  // Set when a valid form is accepted. It stops a second Save from adding the same entry twice while the dialog closes.
+  const accepted = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
 
-  const openNew = useCallback((prefill: EntryPrefill = {}) => {
-    setRequest({ mode: "new", prefill });
+  const startRequest = useCallback((next: Request) => {
+    accepted.current = false;
+    setSaving(false);
+    setLimitMessage(null);
+    setRequest(next);
   }, []);
+
+  const openNew = useCallback(
+    (prefill: EntryPrefill = {}) => startRequest({ mode: "new", prefill }),
+    [startRequest],
+  );
 
   const openEdit = useCallback(
     (sessionId: string) => {
       if (!state.sessions.some((session) => session.id === sessionId)) return;
-      setRequest({ mode: "edit", sessionId });
+      startRequest({ mode: "edit", sessionId });
     },
-    [state.sessions],
+    [state.sessions, startRequest],
   );
 
   const api = useMemo(() => ({ openNew, openEdit }), [openNew, openEdit]);
@@ -101,8 +117,14 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
   const close = () => setRequest(null);
 
   function handleValid(entry: StudyEntryData) {
-    if (!request) return;
+    if (!request || accepted.current) return;
     const summary = `${entry.subject}, ${entry.minutes} min`;
+    if (request.mode === "new" && isSessionLimitReached(state)) {
+      setLimitMessage(SESSION_LIMIT_MESSAGE);
+      return;
+    }
+    accepted.current = true;
+    setSaving(true);
     if (request.mode === "new") {
       dispatch({ type: "ADD_SESSION", session: createSession(entry, generateId(), now()) });
       toast({ title: `Saved: ${summary}`, tone: "success" });
@@ -145,12 +167,17 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
             <Button variant="secondary" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit" form={formId}>
+            <Button type="submit" form={formId} disabled={saving}>
               {isEdit ? "Save changes" : "Save entry"}
             </Button>
           </>
         }
       >
+        {limitMessage ? (
+          <p role="alert" className="mb-4 rounded-md border border-line-strong bg-surface-muted p-3 text-sm text-ink">
+            {limitMessage}
+          </p>
+        ) : null}
         {open && request ? (
           <EntryForm
             // The form exists only while the dialog is open, so each opening starts fresh.
