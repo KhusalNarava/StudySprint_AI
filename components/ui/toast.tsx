@@ -1,0 +1,153 @@
+"use client";
+
+import * as RadixToast from "@radix-ui/react-toast";
+import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Button, IconButton } from "./button";
+import { cn } from "./cn";
+
+export type ToastTone = "neutral" | "success" | "danger";
+
+export interface ToastAction {
+  /** Visible button text, for example "Undo". */
+  label: string;
+  onAction: () => void;
+  /** Longer description for screen readers when the toast is hidden. Defaults to label. */
+  altText?: string;
+}
+
+export interface ToastOptions {
+  title: ReactNode;
+  description?: ReactNode;
+  tone?: ToastTone;
+  /** Milliseconds before the toast closes. The app uses 8000 for delete-with-Undo. */
+  duration?: number;
+  action?: ToastAction;
+}
+
+interface ToastItem extends ToastOptions {
+  id: string;
+}
+
+interface ToastApi {
+  /** Shows a toast and returns its id. */
+  toast: (options: ToastOptions) => string;
+  dismiss: (id: string) => void;
+}
+
+const ToastContext = createContext<ToastApi | null>(null);
+
+export const DEFAULT_TOAST_DURATION_MS = 5000;
+
+const toneIcon = {
+  neutral: Info,
+  success: CheckCircle2,
+  danger: AlertCircle,
+} as const;
+
+const toneClass: Record<ToastTone, string> = {
+  neutral: "text-info",
+  success: "text-success",
+  danger: "text-danger",
+};
+
+export function useToast(): ToastApi {
+  const api = useContext(ToastContext);
+  if (!api) throw new Error("useToast must be used inside <ToastProvider>.");
+  return api;
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const counter = useRef(0);
+
+  const dismiss = useCallback((id: string) => {
+    setItems((current) => current.filter((item) => item.id !== id));
+  }, []);
+
+  const toast = useCallback((options: ToastOptions) => {
+    counter.current += 1;
+    const id = `toast-${counter.current}`;
+    setItems((current) => [...current, { ...options, id }]);
+    return id;
+  }, []);
+
+  const api = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
+
+  return (
+    <ToastContext.Provider value={api}>
+      <RadixToast.Provider
+        label="Notifications"
+        duration={DEFAULT_TOAST_DURATION_MS}
+        swipeDirection="right"
+      >
+        {children}
+        {items.map((item) => {
+          const tone = item.tone ?? "neutral";
+          const Icon = toneIcon[tone];
+          return (
+            <RadixToast.Root
+              key={item.id}
+              duration={item.duration}
+              // Errors interrupt; everything else waits for a pause in speech.
+              type={tone === "danger" ? "foreground" : "background"}
+              onOpenChange={(open) => {
+                if (!open) dismiss(item.id);
+              }}
+              className={cn(
+                "flex items-start gap-3 rounded-lg border border-line-strong bg-surface p-3 text-ink shadow-overlay",
+                "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x)",
+                "data-[swipe=end]:translate-x-(--radix-toast-swipe-end-x)",
+              )}
+            >
+              <Icon
+                aria-hidden
+                className={cn("mt-0.5 size-5 shrink-0", toneClass[tone])}
+              />
+              <div className="min-w-0 flex-1">
+                <RadixToast.Title className="text-sm font-medium">
+                  {item.title}
+                </RadixToast.Title>
+                {item.description ? (
+                  <RadixToast.Description className="mt-0.5 text-sm text-ink-muted">
+                    {item.description}
+                  </RadixToast.Description>
+                ) : null}
+              </div>
+              {item.action ? (
+                <RadixToast.Action
+                  asChild
+                  altText={item.action.altText ?? item.action.label}
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={item.action.onAction}
+                  >
+                    {item.action.label}
+                  </Button>
+                </RadixToast.Action>
+              ) : null}
+              <RadixToast.Close asChild>
+                <IconButton
+                  aria-label="Dismiss notification"
+                  icon={<X aria-hidden className="size-4" />}
+                  size="sm"
+                />
+              </RadixToast.Close>
+            </RadixToast.Root>
+          );
+        })}
+        <RadixToast.Viewport className="fixed inset-x-4 bottom-(--shell-bottom-inset) z-[70] m-0 flex list-none flex-col gap-2 p-0 outline-none lg:left-auto lg:right-4 lg:w-96" />
+      </RadixToast.Provider>
+    </ToastContext.Provider>
+  );
+}

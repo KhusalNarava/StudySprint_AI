@@ -1,0 +1,89 @@
+"use client";
+
+import * as RadixSelect from "@radix-ui/react-select";
+import { Check, ChevronDown } from "lucide-react";
+import { cn } from "./cn";
+import { controlClasses } from "./input";
+import { useFieldControl } from "./field";
+
+export interface SelectOption {
+  /** Must not be an empty string (Radix reserves it for "no selection"). */
+  value: string;
+  label: string;
+}
+
+export interface SelectProps {
+  options: readonly SelectOption[];
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  name?: string;
+  className?: string;
+  "aria-label"?: string;
+}
+
+export function Select({
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  placeholder = "Select an option",
+  disabled,
+  name,
+  className,
+  "aria-label": ariaLabel,
+}: SelectProps) {
+  const field = useFieldControl();
+  return (
+    <RadixSelect.Root
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={onValueChange}
+      disabled={disabled}
+      name={name}
+    >
+      <RadixSelect.Trigger
+        {...field}
+        aria-label={ariaLabel}
+        className={cn(
+          controlClasses,
+          "flex items-center justify-between gap-2 text-left data-[placeholder]:text-ink-subtle",
+          className,
+        )}
+      >
+        <span className="min-w-0 truncate">
+          <RadixSelect.Value placeholder={placeholder} />
+        </span>
+        <RadixSelect.Icon>
+          <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-muted" />
+        </RadixSelect.Icon>
+      </RadixSelect.Trigger>
+      <RadixSelect.Portal>
+        <RadixSelect.Content
+          position="popper"
+          sideOffset={4}
+          className="z-[60] max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-line-strong bg-surface text-ink shadow-overlay"
+        >
+          <RadixSelect.Viewport className="p-1">
+            {options.map((option) => (
+              <RadixSelect.Item
+                key={option.value}
+                value={option.value}
+                className="relative flex min-h-11 cursor-default select-none items-center rounded-sm py-2 pl-8 pr-3 text-base outline-none data-[highlighted]:bg-accent-soft data-[highlighted]:text-accent-soft-ink data-[disabled]:opacity-60"
+              >
+                <span className="absolute left-2 inline-flex size-4 items-center justify-center">
+                  <RadixSelect.ItemIndicator>
+                    <Check aria-hidden className="size-4" />
+                  </RadixSelect.ItemIndicator>
+                </span>
+                <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+              </RadixSelect.Item>
+            ))}
+          </RadixSelect.Viewport>
+        </RadixSelect.Content>
+      </RadixSelect.Portal>
+    </RadixSelect.Root>
+  );
+}

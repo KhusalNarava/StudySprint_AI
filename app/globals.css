@@ -1,26 +1,214 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * StudySprint AI design tokens. See docs/DESIGN_SYSTEM.md.
+ * Every colour in the product comes from this file. Components use the
+ * semantic utilities (bg-surface, text-ink-muted, border-line ...), never raw colours.
+ * Light values live in the first :root block, dark values in the media block.
+ * tests/components/tokens.test.ts reads both blocks and checks WCAG contrast.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  color-scheme: light dark;
+
+  --canvas: #f6f5f2;
+  --surface: #ffffff;
+  --surface-muted: #eeece8;
+  --line: #d8d5cf;
+  --line-strong: #7f7c75;
+
+  --ink: #1b1a18;
+  --ink-muted: #55524b;
+  --ink-subtle: #66635b;
+
+  --accent: #1d4e89;
+  --accent-hover: #163e6e;
+  --on-accent: #ffffff;
+  --accent-soft: #e3ecf7;
+  --accent-soft-ink: #153a68;
+
+  --success: #1c6b3b;
+  --success-soft: #e2f2e8;
+  --warning: #7d5200;
+  --warning-soft: #faefd2;
+  --danger: #b0241c;
+  --danger-soft: #fae6e3;
+  --danger-solid: #b0241c;
+  --on-danger: #ffffff;
+  --info: #3b4a5e;
+  --info-soft: #e7ebf0;
+
+  --chart-1: #0072b2;
+  --chart-2: #d55e00;
+  --chart-3: #00806a;
+  --chart-4: #b5517f;
+  --chart-5: #8a6a00;
+
+  --overlay: rgb(20 19 17 / 0.5);
+  --shadow-color: rgb(20 19 17 / 0.16);
+
+  --shell-bottom-inset: calc(5rem + env(safe-area-inset-bottom));
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #121311;
+    --surface: #1b1c1a;
+    --surface-muted: #262724;
+    --line: #363733;
+    --line-strong: #858279;
+
+    --ink: #ecebe6;
+    --ink-muted: #b5b2aa;
+    --ink-subtle: #a09d94;
+
+    --accent: #8fb7ee;
+    --accent-hover: #a9c9f3;
+    --on-accent: #0c1a2c;
+    --accent-soft: #1d2b40;
+    --accent-soft-ink: #bcd4f5;
+
+    --success: #6fcf94;
+    --success-soft: #16291d;
+    --warning: #e9b949;
+    --warning-soft: #2e2512;
+    --danger: #f2a09a;
+    --danger-soft: #331c1a;
+    --danger-solid: #c43a30;
+    --on-danger: #ffffff;
+    --info: #b0bccb;
+    --info-soft: #21262c;
+
+    --chart-1: #56b4e9;
+    --chart-2: #e69f00;
+    --chart-3: #3fc4a0;
+    --chart-4: #e08fb8;
+    --chart-5: #d4cc4a;
+
+    --overlay: rgb(0 0 0 / 0.65);
+    --shadow-color: rgb(0 0 0 / 0.5);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (min-width: 64rem) {
+  :root {
+    --shell-bottom-inset: 1rem;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-solid: var(--danger-solid);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-overlay: var(--overlay);
+
+  --shadow-*: initial;
+  --shadow-overlay: 0 8px 24px var(--shadow-color);
+}
+
+@theme {
+  /* System fonts only. No network fonts. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale. Body is never below 1rem; metadata is 0.8125rem at the smallest. */
+  --text-*: initial;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3125rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-display: 3rem;
+  --text-display--line-height: 1;
+
+  /* One radius set. */
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 9999px;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--line);
+  }
+
+  html {
+    background-color: var(--canvas);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    overflow-x: clip;
+  }
+
+  /* One visible focus ring for every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-ink);
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion: 150ms at most, and none when the user asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::after,
+  ::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

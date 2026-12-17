@@ -1,8 +1,5 @@
+import { AppShell } from "@/components/shell/app-shell";
+
 export default function Home() {
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-      <h1 className="text-3xl font-bold">StudySprint AI</h1>
-      <p>The workspace is being built.</p>
-    </main>
-  );
+  return <AppShell />;
 }
