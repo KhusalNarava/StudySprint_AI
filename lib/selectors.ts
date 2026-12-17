@@ -6,7 +6,6 @@ import { makeSubjectKey } from "./schemas";
 import type { AdaptivePlan, StudySession, StudySprintState } from "./types";
 
 export const DEFAULT_INACTIVITY_THRESHOLD_DAYS = 3;
-export const LOW_CONFIDENCE_THRESHOLD = 2.5;
 
 // ---------------------------------------------------------------- basics
 
