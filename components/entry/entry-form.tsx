@@ -163,8 +163,6 @@ export function EntryForm({
         label="Confidence (required)"
         hint="How well do you feel you know this? 1 is low, 5 is high."
         required
-        // At 320px the five 44px buttons need 4px more room than the dialog gives them.
-        className="max-[340px]:-mx-1"
         value={values.confidence}
         error={errors.confidence}
         onValueChange={(value) => change("confidence", value)}

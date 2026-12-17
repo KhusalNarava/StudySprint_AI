@@ -59,7 +59,7 @@ export function SegmentedRating({
       disabled={disabled}
     >
       <legend className="mb-1.5 text-sm font-medium text-ink">{label}</legend>
-      <div className="flex max-w-sm gap-2">
+      <div className="flex max-w-sm gap-1 sm:gap-2">
         {STEPS.map((step) => (
           <label key={step} className="min-w-0 flex-1">
             <input
