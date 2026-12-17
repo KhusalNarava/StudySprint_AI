@@ -70,9 +70,11 @@ export const DEFAULT_VIEW_ID: ViewId = "workspace";
 /**
  * Turns a location hash such as "#history" into a ViewId. Anything unknown, empty or
  * odd ("#__proto__", "#constructor", "#%E0%A4%A") falls back to the default view.
+ * Everything from "?" on is a query for the view itself ("#history?subject=physics") and
+ * is ignored here.
  */
 export function resolveViewId(hash: string): ViewId {
-  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  const raw = (hash.startsWith("#") ? hash.slice(1) : hash).split("?")[0];
   const found = views.find((view) => view.id === raw);
   return found ? found.id : DEFAULT_VIEW_ID;
 }

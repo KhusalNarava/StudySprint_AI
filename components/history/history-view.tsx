@@ -1,7 +1,8 @@
 "use client";
 
 import { History as HistoryIcon, SearchX } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { readSubjectFromHash } from "@/components/analytics/history-link";
 import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { useStudy } from "@/components/providers/study-provider";
 import { Button } from "@/components/ui/button";
@@ -50,9 +51,24 @@ export function HistoryView() {
   const { openNew, openEdit } = useEntryDialog();
   const { toast } = useToast();
   const data = useDataActions();
-  const [filters, setFilters] = useState<Required<SessionFilters>>(NO_FILTERS);
+  // A link such as "#history?subject=physics" starts with that subject chosen. The filter
+  // stays editable; an unknown subject counts as "All" (see `effective` below).
+  const [filters, setFilters] = useState<Required<SessionFilters>>(() => ({
+    ...NO_FILTERS,
+    subjectKey: typeof window === "undefined" ? "" : readSubjectFromHash(window.location.hash),
+  }));
   const countRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // Following another subject link while this view is open picks that subject too.
+  useEffect(() => {
+    const onHashChange = () => {
+      const subjectKey = readSubjectFromHash(window.location.hash);
+      if (subjectKey !== "") setFilters((current) => ({ ...current, subjectKey }));
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   if (!hydrated) return <HistorySkeleton />;
 
