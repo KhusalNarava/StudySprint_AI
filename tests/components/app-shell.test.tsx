@@ -48,7 +48,8 @@ describe("AppShell", () => {
   it("opens on the workspace with an honest empty state and no fake numbers", () => {
     render(<AppShell />);
     expect(screen.getByRole("heading", { level: 1, name: "Study workspace" })).toBeInTheDocument();
-    expect(screen.getByText(/is being built/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "No study entries yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page");
   });
 
