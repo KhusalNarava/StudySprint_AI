@@ -352,7 +352,9 @@ describe("action hook and determinism", () => {
       Object.freeze(makeSession({ subject: "Zorblax", date: shiftDays(TODAY, -3), selfReportedConfidence: 2 })),
     ]);
     expect(() => check([...sessions])).not.toThrow();
-    expect(() => computeAlerts({ sessions, weeklyGoalMinutes: 600 }, TODAY)).not.toThrow();
+    // The runtime value stays frozen; the cast only satisfies the mutable parameter type.
+    const frozen = sessions as unknown as StudySession[];
+    expect(() => computeAlerts({ sessions: frozen, weeklyGoalMinutes: 600 }, TODAY)).not.toThrow();
   });
 
   it("subject keys follow the documented normalize rule", () => {

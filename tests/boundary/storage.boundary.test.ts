@@ -119,7 +119,7 @@ describe("hostile stored values", () => {
   it("does not pollute object prototypes", () => {
     const raw = JSON.parse(stored([])) as Record<string, unknown>;
     raw.__proto__ = { polluted: "yes" };
-    raw.constructor = { prototype: { pollutedCtor: "yes" } };
+    Reflect.set(raw, "constructor", { prototype: { pollutedCtor: "yes" } });
     parseStoredState(raw);
     loadState(memoryStorage({ [STORAGE_KEY]: JSON.stringify(raw) }).storage);
     expect(({} as { polluted?: string }).polluted).toBeUndefined();
