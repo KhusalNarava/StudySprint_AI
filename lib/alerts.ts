@@ -67,7 +67,7 @@ export function computeAlerts(state: AlertState, today: string): Alert[] {
         id: "goal_met",
         kind: "goal_met",
         message: `Weekly goal reached. You logged ${formatDuration(progress.loggedMinutes)} against a goal of ${formatDuration(progress.goalMinutes)}.`,
-        actions: [],
+        actions: [{ id: "log_session", label: LOG_SESSION_LABEL }], // D5: every card has one Log action
       });
     } else {
       alerts.push({

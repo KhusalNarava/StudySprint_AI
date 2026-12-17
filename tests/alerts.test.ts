@@ -163,7 +163,7 @@ describe("weekly goal alerts", () => {
     const met = byKind(alerts, "goal_met");
     expect(met).toHaveLength(1);
     expect(met[0]?.message).toContain("10 hours");
-    expect(met[0]?.actions).toEqual([]);
+    expect(met[0]?.actions).toEqual([{ id: "log_session", label: "Log a session" }]);
   });
 
   it("stays below the goal by one minute", () => {

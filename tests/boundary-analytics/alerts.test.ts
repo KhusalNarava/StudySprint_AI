@@ -321,8 +321,8 @@ describe("action hook and determinism", () => {
     expect(JSON.stringify(alerts)).not.toContain("ask_coach");
   });
 
-  // D2: each alert card has one Phase 1 action, "Log a session". goal_met returns none.
-  it.fails("every card, including goal_met, has one log_session action (D2)", () => {
+  // D2/D5: each alert card has one Phase 1 action, "Log a session", goal_met included.
+  it("every card, including goal_met, has one log_session action (D2)", () => {
     const sessions = [makeSession({ subject: "Zorblax", date: TODAY, minutes: 90, selfReportedConfidence: 5 })];
     const alerts = check(sessions, 60);
     const met = alerts.find((alert) => alert.kind === "goal_met");
