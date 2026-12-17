@@ -153,6 +153,22 @@ export function minutesForLog(elapsed: number): number {
 
 // ---------------------------------------------------------------- display
 
+/** "12 min 3 s", "25 min", "42 s". Whole seconds, rounded down. For spoken and written summaries. */
+export function describeElapsed(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes === 0) return `${seconds} s`;
+  return seconds === 0 ? `${minutes} min` : `${minutes} min ${seconds} s`;
+}
+
+/** Clock text for a time in milliseconds. A countdown uses "up", so it reads 00:01 until the last instant. */
+export function formatClockMs(ms: number, rounding: "down" | "up" | "nearest" = "down"): string {
+  const seconds = ms / 1000;
+  const whole = rounding === "up" ? Math.ceil(seconds) : rounding === "nearest" ? Math.round(seconds) : Math.floor(seconds);
+  return formatClock(whole);
+}
+
 /** "25:00", or "1:05:09" from one hour up. Takes whole seconds. */
 export function formatClock(totalSeconds: number): string {
   const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;

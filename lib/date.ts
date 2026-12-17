@@ -97,6 +97,11 @@ export function daysBetweenLocalDates(from: string, to: string): number {
   return toDayNumber(b) - toDayNumber(a);
 }
 
+// True when both keys are real dates and `from` is after `to`. Date keys sort the same as the days they name.
+export function isDateRangeBackwards(from: string, to: string): boolean {
+  return isValidDateKey(from) && isValidDateKey(to) && from > to;
+}
+
 // Window start: today minus 6 days (inclusive).
 export function getRollingSevenDayStart(todayKey: string): string {
   return addLocalDays(todayKey, -(ROLLING_WINDOW_DAYS - 1));

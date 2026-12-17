@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { daysBetweenLocalDates, isValidDateKey } from "@/lib/date";
+import { isDateRangeBackwards } from "@/lib/date";
 import {
   activeFilterCount,
   filterSessions,
@@ -83,10 +83,7 @@ export function HistoryView() {
     : { ...filters, subjectKey: "" };
   const visible = filterSessions(sortHistory(state.sessions), effective);
   const activeCount = activeFilterCount(effective);
-  const rangeBackwards =
-    isValidDateKey(effective.from) &&
-    isValidDateKey(effective.to) &&
-    daysBetweenLocalDates(effective.from, effective.to) < 0;
+  const rangeBackwards = isDateRangeBackwards(effective.from, effective.to);
 
   // Whatever was focused (a deleted row, the Reset button) is gone, so keep focus on the page.
   const keepFocus = () => (countRef.current ?? rootRef.current)?.focus();

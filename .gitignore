@@ -43,8 +43,8 @@ next-env.d.ts
 
 # extras
 *.log
-test-results
-playwright-report
+/test-results/
+/playwright-report/
 
 # vitest cache
 .vitest/

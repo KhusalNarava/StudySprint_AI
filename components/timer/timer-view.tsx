@@ -19,8 +19,9 @@ import {
   PRESETS,
   canLogSession,
   createTimer,
+  describeElapsed,
   elapsedMs,
-  formatClock,
+  formatClockMs,
   isComplete,
   minutesForLog,
   pause,
@@ -49,15 +50,6 @@ const ACTION_TEXT: Record<LastAction, string> = {
   resumed: "Timer resumed.",
   reset: "Timer reset.",
 };
-
-/** "12 min 3 s", "25 min", "42 s". Whole seconds, rounded down. */
-function describeElapsed(ms: number): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  if (minutes === 0) return `${seconds} s`;
-  return seconds === 0 ? `${minutes} min` : `${minutes} min ${seconds} s`;
-}
 
 const PHASE_BADGE: Record<TimerPhase, { label: string; variant: BadgeVariant }> = {
   idle: { label: "Ready", variant: "neutral" },
@@ -313,7 +305,7 @@ function TimerPanel() {
               Time left
             </p>
             <p className="tnum text-display font-semibold text-ink">
-              {formatClock(Math.ceil(remaining / 1000))}
+              {formatClockMs(remaining, "up")}
             </p>
           </div>
           <div className="text-right">
@@ -321,7 +313,7 @@ function TimerPanel() {
               Elapsed
             </p>
             <p className="tnum text-xl font-medium text-ink">
-              {formatClock(Math.floor(elapsed / 1000))}
+              {formatClockMs(elapsed)}
             </p>
           </div>
         </div>
@@ -330,7 +322,7 @@ function TimerPanel() {
           label="Progress"
           value={elapsed}
           max={timer.targetMs}
-          valueText={`${formatClock(Math.floor(elapsed / 1000))} of ${formatClock(Math.round(timer.targetMs / 1000))}`}
+          valueText={`${formatClockMs(elapsed)} of ${formatClockMs(timer.targetMs, "nearest")}`}
           tone={completed ? "success" : "accent"}
         />
 
