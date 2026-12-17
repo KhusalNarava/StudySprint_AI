@@ -75,20 +75,30 @@ describe("Session cap (S1-03, D6)", () => {
 describe("Future dates in stored data (S1-04)", () => {
   const stateWith = (date: string) => ({ ...createInitialState(), sessions: [makeSession({ date })] });
 
-  it("parseStoredState accepts today and refuses tomorrow", () => {
+  it("parseStoredState accepts today and tomorrow (time-zone margin) and refuses the day after", () => {
     expect(parseStoredState(stateWith(TODAY), TODAY)).not.toBeNull();
-    expect(parseStoredState(stateWith("2026-12-19"), TODAY)).toBeNull();
+    expect(parseStoredState(stateWith("2026-12-19"), TODAY)).not.toBeNull();
+    expect(parseStoredState(stateWith("2026-12-20"), TODAY)).toBeNull();
   });
 
   it("loadState uses the given clock, keeps one recovery copy and starts fresh", () => {
-    const raw = JSON.stringify(stateWith("2026-12-19"));
+    const raw = JSON.stringify(stateWith("2026-12-20"));
     const storage = makeMemoryStorage({ [STORAGE_KEY]: raw });
     const result = loadState(storage, NOW);
     expect(result.source).toBe("recovered");
     expect(result.state.sessions).toHaveLength(0);
     expect(storage.data.get(RECOVERY_KEY)).toBe(raw);
-    // The same data is fine on the next day.
+    // The same data is fine two days later.
     expect(loadState(makeMemoryStorage({ [STORAGE_KEY]: raw }), new Date(2026, 11, 19, 9, 0, 0)).source).toBe("loaded");
+  });
+
+  it("a stored session dated tomorrow loads, but the form and Undo still refuse tomorrow", () => {
+    const raw = JSON.stringify(stateWith("2026-12-19"));
+    const loaded = loadState(makeMemoryStorage({ [STORAGE_KEY]: raw }), NOW);
+    expect(loaded.source).toBe("loaded");
+    const tomorrow = makeSession({ id: "t2", date: "2026-12-19" });
+    expect(reduce(createInitialState(), { type: "RESTORE_SESSION", session: tomorrow }, NOW).sessions).toHaveLength(0);
+    expect(validateStudyEntry({ date: "2026-12-19", subject: "A", minutes: "5", confidence: 3 }, TODAY).ok).toBe(false);
   });
 });
 

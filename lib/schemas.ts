@@ -3,7 +3,7 @@
 // Stored data is validated when read back; it is never trusted.
 
 import { z } from "zod";
-import { MIN_DATE_KEY, isFutureDate, isSupportedDate, isValidDateKey } from "./date";
+import { MIN_DATE_KEY, addLocalDays, isFutureDate, isSupportedDate, isValidDateKey } from "./date";
 import type { Confidence, StudySprintState } from "./types";
 
 // ---------------------------------------------------------------- limits
@@ -444,14 +444,15 @@ export const StudySprintStateSchema = z
     path: ["sessions"],
   });
 
-// `todayKey` is the local date key. A saved session dated after it can only come from edited data,
-// so the whole value goes to the recovery path like any other invalid stored data.
-// shortcut: a device moved to an earlier time zone can see its own "today" entries as future; upgrade to a 1-day margin if that is reported.
+// `todayKey` is the local date key. A saved session dated more than one day after it can only come from
+// edited data, so the whole value goes to the recovery path like any other invalid stored data.
+// One day of margin is allowed: a device moved to an earlier time zone sees its own newest entry as "tomorrow".
 export function parseStoredState(input: unknown, todayKey?: string): StudySprintState | null {
   const result = StudySprintStateSchema.safeParse(input);
   if (!result.success) return null;
-  if (todayKey !== undefined && result.data.sessions.some((session) => isFutureDate(session.date, todayKey))) {
-    return null;
+  if (todayKey !== undefined) {
+    const latestAllowed = addLocalDays(todayKey, 1);
+    if (result.data.sessions.some((session) => isFutureDate(session.date, latestAllowed))) return null;
   }
   return result.data;
 }
