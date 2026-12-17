@@ -6,8 +6,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { AnalyticsView } from "@/components/analytics/analytics-view";
+import { WorkspaceView } from "@/components/dashboard/workspace-view";
 import { HistoryView } from "@/components/history/history-view";
-import { EmptyState } from "@/components/ui/empty-state";
+import { TimerView } from "@/components/timer/timer-view";
 
 /** Every destination in the app. Later items add an id here and a row in `views`. */
 export type ViewId = "workspace" | "history" | "analytics" | "timer";
@@ -26,54 +28,6 @@ export interface ViewDefinition {
   title: string;
   icon: LucideIcon;
   component: ComponentType<ViewProps>;
-}
-
-function BuildingNotice({
-  icon,
-  section,
-  next,
-}: {
-  icon: LucideIcon;
-  section: string;
-  next: string;
-}) {
-  return (
-    <EmptyState
-      icon={icon}
-      title={`${section} is being built`}
-      description={`${next} Nothing has been recorded yet, so there is nothing to show here.`}
-    />
-  );
-}
-
-function WorkspaceView() {
-  return (
-    <BuildingNotice
-      icon={LayoutDashboard}
-      section="The study workspace"
-      next="Logging a session, weekly progress and alerts will appear here."
-    />
-  );
-}
-
-function AnalyticsView() {
-  return (
-    <BuildingNotice
-      icon={BarChart3}
-      section="Analytics"
-      next="Charts and insights built from your sessions will appear here."
-    />
-  );
-}
-
-function TimerView() {
-  return (
-    <BuildingNotice
-      icon={Timer}
-      section="The focus timer"
-      next="A timer that can hand its time over to a new study entry will appear here."
-    />
-  );
 }
 
 /**

@@ -66,3 +66,10 @@ Resolution order: (1) IAIB rules, (2) PRD on function and flows, (3) TRD on tech
 ## D4. Still open for the owner
 - The age of the person who owns the Gemini key (and the AWS account). The AI service rules stay with the key owner.
 - The "weakest subject" reading: average (docs) vs lowest single rating. The dashboard shows the average first and the lowest single rating as a second line.
+
+## D5. Clarifications after independent testing (Gita, 2026-12-18)
+- **Every alert card, including "goal reached", has exactly one real action in Phases 1 and 2: "Log a session"** (T1b finding 1). The goal-reached card has no subject, so the form opens without a subject. `lib/alerts.ts` is fixed in item A5, and the expected-fail test in `tests/boundary-analytics/alerts.test.ts` becomes a normal passing test.
+- **Insights empty state:** `insightsEmptyReason(...).needed` is the minimum total (3). When `have >= needed` and there are still no cards, the screen says "Nothing stands out yet", not "log more sessions".
+- **Trajectory:** one-session subjects are hidden from the trajectory list. 2 to 5 sessions show "Building baseline".
+- **Goal-gap action** has no subject (a gap is not one subject). Inactivity and low-confidence actions pass the subject so the form opens with it filled in.
+- **Accepted behaviours from T1 (no change):** minute text such as "+45" and "045" is accepted as 45; "45.0" and "1e3" are rejected; hours text with a comma is rejected; one corrupt stored session sends the whole saved state to recovery (empty state plus a kept copy).
