@@ -122,7 +122,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
           tabIndex={-1}
           className="min-w-0 flex-1 px-4 pb-28 pt-6 outline-none lg:px-8 lg:pb-12"
         >
-          <div className="mx-auto w-full max-w-5xl">
+          <div className="w-full max-w-5xl">
             <h1
               ref={headingRef}
               tabIndex={-1}
