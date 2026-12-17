@@ -1,0 +1,179 @@
+"use client";
+
+import { History as HistoryIcon, SearchX } from "lucide-react";
+import { useRef, useState } from "react";
+import { useEntryDialog } from "@/components/entry/entry-dialog";
+import { useStudy } from "@/components/providers/study-provider";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { daysBetweenLocalDates, isValidDateKey } from "@/lib/date";
+import {
+  activeFilterCount,
+  filterSessions,
+  groupBySubject,
+  sortHistory,
+  type SessionFilters,
+} from "@/lib/selectors";
+import type { StudySession } from "@/lib/types";
+import { DataControls, SampleBanner, useDataActions } from "./data-controls";
+import { describeEntry, formatDisplayDate } from "./format";
+import { HistoryFilters, ResetFiltersButton } from "./history-filters";
+import { HistoryList } from "./history-list";
+
+/** How long the Undo message stays after a delete (CONFLICT_LOG D1). */
+export const UNDO_TOAST_DURATION_MS = 8000;
+
+const NO_FILTERS: Required<SessionFilters> = { subjectKey: "", from: "", to: "", query: "" };
+
+const RANGE_ERROR = "The From date is after the To date. Change one of them to see entries.";
+
+function HistorySkeleton() {
+  return (
+    <div role="status">
+      <VisuallyHidden>Loading your study history</VisuallyHidden>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-16" />
+        <Skeleton className="h-14" />
+        <Skeleton className="h-14" />
+        <Skeleton className="h-14" />
+      </div>
+    </div>
+  );
+}
+
+/** F2 to F4: the saved entries, with edit, delete with Undo, filters and data controls. */
+export function HistoryView() {
+  const { state, dispatch, hydrated } = useStudy();
+  const { openNew, openEdit } = useEntryDialog();
+  const { toast } = useToast();
+  const data = useDataActions();
+  const [filters, setFilters] = useState<Required<SessionFilters>>(NO_FILTERS);
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  if (!hydrated) return <HistorySkeleton />;
+
+  const total = state.sessions.length;
+  const subjects = groupBySubject(state.sessions).map((group) => ({
+    key: group.subjectKey,
+    label: group.subject,
+  }));
+  // A subject that no longer exists (for example after Remove sample data) counts as "All".
+  const effective: Required<SessionFilters> = subjects.some((subject) => subject.key === filters.subjectKey)
+    ? filters
+    : { ...filters, subjectKey: "" };
+  const visible = filterSessions(sortHistory(state.sessions), effective);
+  const activeCount = activeFilterCount(effective);
+  const rangeBackwards =
+    isValidDateKey(effective.from) &&
+    isValidDateKey(effective.to) &&
+    daysBetweenLocalDates(effective.from, effective.to) < 0;
+
+  // Whatever was focused (a deleted row, the Reset button) is gone, so keep focus on the page.
+  const keepFocus = () => (countRef.current ?? rootRef.current)?.focus();
+
+  function handleDelete(session: StudySession) {
+    dispatch({ type: "DELETE_SESSION", sessionId: session.id });
+    toast({
+      title: `Deleted: ${session.subject}`,
+      description: `${formatDisplayDate(session.date)}, ${session.minutes} min.`,
+      duration: UNDO_TOAST_DURATION_MS,
+      action: {
+        label: "Undo",
+        altText: `Undo deleting the entry: ${describeEntry(session)}`,
+        // The original record goes back with its own id, so it returns to the same place.
+        onAction: () => dispatch({ type: "RESTORE_SESSION", session }),
+      },
+    });
+    // Deleting the last entry swaps the list for the empty state, so the count line goes away.
+    (total === 1 ? rootRef.current : (countRef.current ?? rootRef.current))?.focus();
+  }
+
+  function handleReset() {
+    setFilters(NO_FILTERS);
+    keepFocus();
+  }
+
+  return (
+    <div ref={rootRef} tabIndex={-1} className="flex flex-col gap-6 outline-none">
+      {data.sampleCount > 0 ? <SampleBanner onRemove={data.requestRemoveSample} /> : null}
+
+      {total === 0 ? (
+        <EmptyState
+          icon={HistoryIcon}
+          title="No study entries yet"
+          description="Add your first study entry to start your history, or load fictional sample data to see how the app works."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => openNew()}>Add your first study entry</Button>
+              <Button variant="secondary" onClick={data.requestLoadSample}>
+                Load sample data
+              </Button>
+            </div>
+          }
+        />
+      ) : (
+        <>
+          <section aria-labelledby="history-filters-heading" className="flex flex-col gap-3">
+            <h2 id="history-filters-heading" className="font-serif text-lg font-semibold text-ink">
+              Filters
+            </h2>
+            <HistoryFilters
+              filters={effective}
+              subjects={subjects}
+              onChange={setFilters}
+              rangeError={rangeBackwards ? RANGE_ERROR : null}
+            />
+          </section>
+
+          <section aria-labelledby="history-entries-heading" className="flex flex-col gap-3">
+            <h2 id="history-entries-heading" className="sr-only">
+              Study entries
+            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p
+                ref={countRef}
+                tabIndex={-1}
+                aria-live="polite"
+                className="text-sm text-ink-muted outline-none"
+              >
+                Showing {visible.length} of {total} entries
+                {activeCount > 0 ? (
+                  <span>
+                    {" "}
+                    {activeCount} {activeCount === 1 ? "filter" : "filters"} active.
+                  </span>
+                ) : null}
+              </p>
+              {activeCount > 0 ? <ResetFiltersButton onReset={handleReset} /> : null}
+            </div>
+
+            {visible.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                title="No entries match these filters"
+                description={
+                  rangeBackwards
+                    ? "The date range is backwards, so nothing can match. Fix the From and To dates, or reset the filters."
+                    : "Your entries are still saved. Change the filters or use Reset Filters to see them again."
+                }
+              />
+            ) : (
+              <HistoryList sessions={visible} onEdit={(session) => openEdit(session.id)} onDelete={handleDelete} />
+            )}
+          </section>
+        </>
+      )}
+
+      <DataControls
+        canLoadSample={total > 0 && data.sampleCount === 0}
+        onLoadSample={data.requestLoadSample}
+        onClearAll={data.requestClearAll}
+      />
+      {data.dialogs}
+    </div>
+  );
+}

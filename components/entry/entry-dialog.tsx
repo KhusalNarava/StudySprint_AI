@@ -1,0 +1,168 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { useStudy } from "@/components/providers/study-provider";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/toast";
+import { isFutureDate, isValidDateKey } from "@/lib/date";
+import type { StudyEntryData } from "@/lib/schemas";
+import { subjectSuggestions } from "@/lib/selectors";
+import { createSession, generateId } from "@/lib/store";
+import type { StudySession } from "@/lib/types";
+import { EntryForm, type EntryFormValues } from "./entry-form";
+
+/** Values another screen can hand to the form (an alert, the timer). All are optional. */
+export interface EntryPrefill {
+  subject?: string;
+  topic?: string;
+  minutes?: number;
+  /** Local date key. A missing, invalid or future date falls back to today. */
+  date?: string;
+}
+
+interface EntryDialogApi {
+  /** Opens an empty form, with optional starting values. */
+  openNew: (prefill?: EntryPrefill) => void;
+  /** Opens the form filled with a saved entry. Does nothing if the entry no longer exists. */
+  openEdit: (sessionId: string) => void;
+}
+
+const EntryDialogContext = createContext<EntryDialogApi | null>(null);
+
+export function useEntryDialog(): EntryDialogApi {
+  const api = useContext(EntryDialogContext);
+  if (!api) throw new Error("useEntryDialog must be used inside <EntryDialogProvider>.");
+  return api;
+}
+
+type Request =
+  | { mode: "new"; prefill: EntryPrefill }
+  | { mode: "edit"; sessionId: string };
+
+function newValues(prefill: EntryPrefill, today: string): EntryFormValues {
+  const date =
+    prefill.date !== undefined && isValidDateKey(prefill.date) && !isFutureDate(prefill.date, today)
+      ? prefill.date
+      : today;
+  return {
+    date,
+    subject: prefill.subject ?? "",
+    topic: prefill.topic ?? "",
+    minutes: prefill.minutes !== undefined ? String(prefill.minutes) : "",
+    confidence: null,
+  };
+}
+
+function editValues(session: StudySession): EntryFormValues {
+  return {
+    date: session.date,
+    subject: session.subject,
+    topic: session.topic,
+    minutes: String(session.minutes),
+    confidence: session.selfReportedConfidence,
+  };
+}
+
+export function EntryDialogProvider({ children }: { children: ReactNode }) {
+  const { state, dispatch, hydrated, today, now } = useStudy();
+  const { toast } = useToast();
+  const [request, setRequest] = useState<Request | null>(null);
+  const formId = useId();
+
+  const openNew = useCallback((prefill: EntryPrefill = {}) => {
+    setRequest({ mode: "new", prefill });
+  }, []);
+
+  const openEdit = useCallback(
+    (sessionId: string) => {
+      if (!state.sessions.some((session) => session.id === sessionId)) return;
+      setRequest({ mode: "edit", sessionId });
+    },
+    [state.sessions],
+  );
+
+  const api = useMemo(() => ({ openNew, openEdit }), [openNew, openEdit]);
+
+  const editing =
+    request?.mode === "edit"
+      ? state.sessions.find((session) => session.id === request.sessionId)
+      : undefined;
+  // The form needs today's date and saved data, so it waits until they are loaded.
+  const open = hydrated && request !== null && (request.mode === "new" || editing !== undefined);
+  const close = () => setRequest(null);
+
+  function handleValid(entry: StudyEntryData) {
+    if (!request) return;
+    const summary = `${entry.subject}, ${entry.minutes} min`;
+    if (request.mode === "new") {
+      dispatch({ type: "ADD_SESSION", session: createSession(entry, generateId(), now()) });
+      toast({ title: `Saved: ${summary}`, tone: "success" });
+      close();
+      return;
+    }
+    dispatch({
+      type: "UPDATE_SESSION",
+      sessionId: request.sessionId,
+      patch: {
+        date: entry.date,
+        subject: entry.subject,
+        topic: entry.topic,
+        minutes: entry.minutes,
+        selfReportedConfidence: entry.confidence,
+      },
+    });
+    toast({ title: `Updated: ${summary}`, tone: "success" });
+    close();
+  }
+
+  const isEdit = request?.mode === "edit";
+
+  return (
+    <EntryDialogContext.Provider value={api}>
+      {children}
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) close();
+        }}
+        title={isEdit ? "Edit study entry" : "Add study entry"}
+        description={
+          isEdit
+            ? "Change what you recorded. Nothing is saved until you press Save changes."
+            : "Record what you studied. Fields marked required must be filled in."
+        }
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" form={formId}>
+              {isEdit ? "Save changes" : "Save entry"}
+            </Button>
+          </>
+        }
+      >
+        {open && request ? (
+          <EntryForm
+            // The form exists only while the dialog is open, so each opening starts fresh.
+            key={request.mode === "edit" ? request.sessionId : "new"}
+            formId={formId}
+            initialValues={editing ? editValues(editing) : newValues(request.mode === "new" ? request.prefill : {}, today)}
+            today={today}
+            subjectSuggestions={subjectSuggestions(state.sessions)}
+            onValid={handleValid}
+          />
+        ) : null}
+      </Dialog>
+    </EntryDialogContext.Provider>
+  );
+}

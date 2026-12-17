@@ -1,9 +1,26 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render as renderRaw, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EntryDialogProvider } from "@/components/entry/entry-dialog";
+import { StudyProvider } from "@/components/providers/study-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import { resolveViewId } from "@/components/shell/views";
+import { ToastProvider } from "@/components/ui/toast";
 import "./_cleanup";
+
+// The History view reads saved data, so the shell now runs inside the app providers.
+function render(ui: ReactElement) {
+  return renderRaw(ui, {
+    wrapper: ({ children }) => (
+      <ToastProvider>
+        <StudyProvider>
+          <EntryDialogProvider>{children}</EntryDialogProvider>
+        </StudyProvider>
+      </ToastProvider>
+    ),
+  });
+}
 
 beforeEach(() => {
   window.location.hash = "";

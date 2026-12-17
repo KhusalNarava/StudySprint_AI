@@ -6,6 +6,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { HistoryView } from "@/components/history/history-view";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /** Every destination in the app. Later items add an id here and a row in `views`. */
@@ -51,16 +52,6 @@ function WorkspaceView() {
       icon={LayoutDashboard}
       section="The study workspace"
       next="Logging a session, weekly progress and alerts will appear here."
-    />
-  );
-}
-
-function HistoryView() {
-  return (
-    <BuildingNotice
-      icon={History}
-      section="History"
-      next="Your saved study sessions, with filters, will appear here."
     />
   );
 }
