@@ -1,7 +1,8 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { ChevronDown, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
 import { Field, useFieldControl } from "@/components/ui/field";
 import { DateInput, TextInput, controlClasses } from "@/components/ui/input";
 import type { SessionFilters } from "@/lib/selectors";
@@ -33,37 +34,61 @@ function SubjectSelect({
 }) {
   const field = useFieldControl();
   return (
-    <select
-      {...field}
-      name="subjectKey"
-      className={controlClasses}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">All subjects</option>
-      {subjects.map((subject) => (
-        <option key={subject.key} value={subject.key}>
-          {subject.label}
-        </option>
-      ))}
-    </select>
+    <div className="relative">
+      <select
+        {...field}
+        name="subjectKey"
+        className={cn(controlClasses, "appearance-none pr-9")}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">All subjects</option>
+        {subjects.map((subject) => (
+          <option key={subject.key} value={subject.key}>
+            {subject.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle"
+      />
+    </div>
   );
 }
 
-/** The filter fields. The count line and the Reset button live next to the results. */
+/**
+ * The filter fields as one toolbar: search, subject and a date range on a single row from the
+ * medium breakpoint up, stacked on a phone. The count line and the Reset button live next to the
+ * results.
+ */
 export function HistoryFilters({ filters, subjects, onChange, rangeError }: HistoryFiltersProps) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Field label="Search subject or topic">
-        <TextInput
-          type="search"
-          name="query"
-          autoComplete="off"
-          value={filters.query}
-          onChange={(event) => onChange({ ...filters, query: event.target.value })}
-        />
+    <div
+      className={
+        "grid items-start gap-3 rounded-lg border border-line bg-surface p-3 shadow-card sm:grid-cols-2 " +
+        "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)] " +
+        // The shared Field label is 14 px ink; in a toolbar it reads as a quiet caption.
+        "[&_label]:text-xs [&_label]:text-ink-subtle"
+      }
+    >
+      <Field label="Search subject or topic" className="sm:col-span-2 md:col-span-1">
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle"
+          />
+          <TextInput
+            type="search"
+            name="query"
+            autoComplete="off"
+            className="pl-9"
+            value={filters.query}
+            onChange={(event) => onChange({ ...filters, query: event.target.value })}
+          />
+        </div>
       </Field>
-      <Field label="Subject">
+      <Field label="Subject" className="sm:col-span-2 md:col-span-1">
         <SubjectSelect
           value={filters.subjectKey}
           subjects={subjects}
@@ -94,7 +119,7 @@ export interface ResetFiltersButtonProps {
 
 export function ResetFiltersButton({ onReset }: ResetFiltersButtonProps) {
   return (
-    <Button variant="secondary" onClick={onReset}>
+    <Button variant="secondary" size="sm" onClick={onReset}>
       <RotateCcw aria-hidden className="size-4" />
       Reset Filters
     </Button>

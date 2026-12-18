@@ -112,7 +112,8 @@ export async function loadSample(page: Page): Promise<void> {
 /** The rows of History: a table from 768px, stacked list below. */
 export function historyRows(page: Page): Locator {
   const wide = (page.viewportSize()?.width ?? 0) >= 768;
-  return wide ? page.locator("tbody tr") : page.getByRole("list", { name: "Study entries, newest first" }).locator("> li");
+  // The date group headers are rows too (aria-hidden), so count only the entry rows.
+  return wide ? page.locator("tbody tr[data-history-row]") : page.getByRole("list", { name: "Study entries, newest first" }).locator("> li[data-history-row]");
 }
 
 export function region(page: Page, name: string | RegExp): Locator {

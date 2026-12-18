@@ -101,6 +101,24 @@ describe("History list (F2)", () => {
     }
   });
 
+  it("groups entries under date headers that screen readers skip, and gives each subject a glyph chip", async () => {
+    seedSessions([...FOUR, makeSession({ id: "t", subject: "Biology", date: TODAY, createdAt: 5 })]);
+    await renderHistoryApp();
+    // 18 Dec is today, 17 Dec is yesterday, the rest show their date.
+    for (const label of ["Today", "Yesterday", "16 Dec 2026", "15 Dec 2026"]) {
+      const header = screen.getByText(label, { selector: "td[colspan]" });
+      expect(header.closest("tr")).toHaveAttribute("aria-hidden", "true");
+    }
+    // Two entries share 17 Dec, so there are four headers for five entries, and no extra rows.
+    expect(document.querySelectorAll("tr[aria-hidden='true']")).toHaveLength(4);
+    expect(document.querySelectorAll("tbody tr[data-history-row]")).toHaveLength(5);
+    expect(screen.getAllByRole("row")).toHaveLength(6);
+    // The same subject always gets the same glyph colour class.
+    const chipColour = (row: HTMLElement) => row.querySelector("svg")?.getAttribute("class");
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(chipColour(rows[1])).toBe(chipColour(rows[3])); // Physics, Physics
+  });
+
   it("badges sample entries and leaves real ones unbadged", async () => {
     seedSessions([a, makeSession({ id: "sample_001", subject: "Mathematics" })]);
     await renderHistoryApp();

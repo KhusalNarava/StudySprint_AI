@@ -1,6 +1,6 @@
 "use client";
 
-import { History as HistoryIcon, SearchX } from "lucide-react";
+import { History as HistoryIcon, Plus, SearchX, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { readSubjectFromHash } from "@/components/analytics/history-link";
 import { useMinWidth } from "@/components/analytics/use-min-width";
@@ -37,10 +37,11 @@ function HistorySkeleton() {
     <div role="status">
       <VisuallyHidden>Loading your study history</VisuallyHidden>
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-16" />
-        <Skeleton className="h-14" />
-        <Skeleton className="h-14" />
-        <Skeleton className="h-14" />
+        <Skeleton className="h-12" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
       </div>
     </div>
   );
@@ -48,7 +49,7 @@ function HistorySkeleton() {
 
 /** F2 to F4: the saved entries, with edit, delete with Undo, filters and data controls. */
 export function HistoryView() {
-  const { state, dispatch, hydrated } = useStudy();
+  const { state, dispatch, hydrated, today } = useStudy();
   const { openNew, openEdit } = useEntryDialog();
   const { toast } = useToast();
   const data = useDataActions();
@@ -125,8 +126,11 @@ export function HistoryView() {
           description="Add your first session to start your history, or load fictional sample data to see how the app works."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => openNew()}>Add your first session</Button>
-              <Button variant="secondary" onClick={data.requestLoadSample}>
+              <Button size="lg" onClick={() => openNew()}>
+                <Plus aria-hidden className="size-5" />
+                Add your first session
+              </Button>
+              <Button size="lg" variant="secondary" onClick={data.requestLoadSample}>
                 Load sample data
               </Button>
             </div>
@@ -135,18 +139,17 @@ export function HistoryView() {
       ) : (
         <>
           <section aria-labelledby="history-filters-heading" className="flex flex-col gap-3">
-            <h2
-              id="history-filters-heading"
-              className={wideFilters ? "font-serif text-lg font-semibold text-ink" : "sr-only"}
-            >
+            <h2 id="history-filters-heading" className="sr-only">
               Filters
             </h2>
             {wideFilters ? null : (
               <Button
                 variant="secondary"
+                className="w-full justify-start"
                 aria-expanded={filtersShown}
                 onClick={() => setFiltersOpen((open) => !open)}
               >
+                <SlidersHorizontal aria-hidden className="size-4" />
                 Filters ({activeCount})
               </Button>
             )}
@@ -169,7 +172,7 @@ export function HistoryView() {
                 ref={countRef}
                 tabIndex={-1}
                 aria-live="polite"
-                className="text-sm text-ink-muted"
+                className="tnum text-sm text-ink-subtle"
               >
                 Showing {visible.length} of {total} entries
                 {activeCount > 0 ? (
@@ -193,7 +196,7 @@ export function HistoryView() {
                 }
               />
             ) : (
-              <HistoryList sessions={visible} onEdit={(session) => openEdit(session.id)} onDelete={handleDelete} />
+              <HistoryList sessions={visible} today={today} onEdit={(session) => openEdit(session.id)} onDelete={handleDelete} />
             )}
           </section>
         </>

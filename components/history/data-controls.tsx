@@ -116,13 +116,13 @@ export function SampleBanner({ onRemove }: { onRemove: () => void }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-surface-muted px-4 py-2 text-sm text-ink"
+      className="flex animate-rise-in flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line-hover bg-surface-2 px-4 py-2.5 text-sm text-ink-muted shadow-card"
     >
-      <p className="flex min-w-0 items-center gap-2">
+      <p className="flex min-w-0 items-center gap-2.5">
         <Badge variant="sample">Sample</Badge>
         <span>Sample data is loaded (fictional)</span>
       </p>
-      <Button variant="secondary" onClick={onRemove}>
+      <Button variant="secondary" size="sm" onClick={onRemove}>
         Remove sample data
       </Button>
     </div>
@@ -140,10 +140,10 @@ export interface DataControlsProps {
 export function DataControls({ canLoadSample, onLoadSample, onClearAll }: DataControlsProps) {
   return (
     <section aria-labelledby="your-data-heading" className="border-t border-line pt-6">
-      <h2 id="your-data-heading" className="font-serif text-lg font-semibold text-ink">
+      <h2 id="your-data-heading" className="text-sm font-medium text-ink-muted">
         Your data
       </h2>
-      <p className="mt-1 max-w-prose text-sm text-ink-muted">
+      <p className="mt-1 max-w-prose text-sm text-ink-subtle">
         Your entries are stored in this browser on this device, not in an account. If you clear
         this site&apos;s data in your browser settings, your entries are removed.
       </p>
