@@ -123,7 +123,7 @@ describe("Save cannot double-submit (R1-04)", () => {
     render(<StudyApp now={fixedNow} />);
     await screen.findByRole("heading", { level: 1, name: "History" });
     fireEvent.click(await screen.findByRole("button", { name: "Log a session" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add study entry" });
+    const dialog = await screen.findByRole("dialog", { name: "Log a session" });
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /^3/ }));
@@ -145,13 +145,13 @@ describe("Stored entry cap (S1-03, CONFLICT_LOG D6)", () => {
     window.location.hash = "#timer";
     render(<StudyApp now={fixedNow} />);
     fireEvent.click(await screen.findByRole("button", { name: "Log a session" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add study entry" });
+    const dialog = await screen.findByRole("dialog", { name: "Log a session" });
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /^3/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save entry" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(SESSION_LIMIT_MESSAGE);
-    expect(screen.getByRole("dialog", { name: "Add study entry" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(MAX_STORED_SESSIONS);
   });
 });

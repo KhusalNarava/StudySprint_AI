@@ -277,7 +277,7 @@ describe("Filters (F4)", () => {
     expect(screen.queryByText("No entries match these filters")).toBeNull();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add your first session" }));
-    expect(await screen.findByRole("dialog", { name: "Add study entry" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
   });
 
   it("shows a specific message when From is after To, and does not crash", async () => {

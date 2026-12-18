@@ -73,7 +73,7 @@ export interface EntryInput {
 }
 
 export function entryDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: /study entry$/ });
+  return page.getByRole("dialog", { name: /^(Log a session|Edit session)$/ });
 }
 
 export async function fillEntry(page: Page, e: EntryInput): Promise<void> {

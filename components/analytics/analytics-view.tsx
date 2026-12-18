@@ -97,7 +97,7 @@ function AnalyticsContent({ today }: { today: string }) {
         <EmptyState
           icon={BarChart3}
           title="No study entries to analyse yet"
-          description="Analytics are worked out from your own study entries. Add your first entry, or load fictional sample data to see how this page works."
+          description="Analytics are worked out from your own study entries. Add your first session, or load fictional sample data to see how this page works."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => openNew()}>Add your first session</Button>

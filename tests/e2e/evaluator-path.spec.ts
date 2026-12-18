@@ -210,7 +210,7 @@ test.describe("step 5 - QA-12: edit updates everything at once", () => {
     await gotoView(page, "history");
     await page.getByRole("button", { name: /^Edit entry: Chemistry/ }).click();
     const dlg = entryDialog(page);
-    await expect(dlg).toHaveAccessibleName("Edit study entry");
+    await expect(dlg).toHaveAccessibleName("Edit session");
     await expect(dlg.getByRole("combobox", { name: /^Subject/ })).toHaveValue("Chemistry");
     await expect(dlg.getByRole("textbox", { name: /^Minutes/ })).toHaveValue("60");
     await expect(dlg.getByRole("radio", { name: "2" })).toBeChecked();

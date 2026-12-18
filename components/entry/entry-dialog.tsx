@@ -156,7 +156,7 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
         onOpenChange={(next) => {
           if (!next) close();
         }}
-        title={isEdit ? "Edit study entry" : "Add study entry"}
+        title={isEdit ? "Edit session" : "Log a session"}
         description={
           isEdit
             ? "Change what you recorded. Nothing is saved until you press Save changes."

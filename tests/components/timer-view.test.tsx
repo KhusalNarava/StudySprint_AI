@@ -251,7 +251,7 @@ describe("finishing and logging", () => {
     expect(storedSessions()).toHaveLength(0);
 
     click("Log this session");
-    const form = within(await screen.findByRole("dialog", { name: "Add study entry" }));
+    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
     expect(form.getByLabelText(/^Subject/)).toHaveValue("Physics");
     expect(form.getByLabelText(/^Topic/)).toHaveValue("Optics");
     expect(form.getByLabelText(/^Minutes studied/)).toHaveValue("1");
@@ -270,7 +270,7 @@ describe("finishing and logging", () => {
     await renderTimer();
     await finishOneMinuteTimer(user);
     click("Log this session");
-    const form = within(await screen.findByRole("dialog", { name: "Add study entry" }));
+    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
     await user.click(form.getByRole("button", { name: "Cancel" }));
     expect(storedSessions()).toHaveLength(0);
     expect(screen.getByText("Finished")).toBeInTheDocument();
@@ -322,7 +322,7 @@ describe("finishing and logging", () => {
     await renderTimer();
     await finishOneMinuteTimer(user);
     click("Log this session");
-    await screen.findByRole("dialog", { name: "Add study entry" });
+    await screen.findByRole("dialog", { name: "Log a session" });
     expect(alert).not.toHaveBeenCalled();
   });
 });

@@ -30,7 +30,7 @@ function dialog() {
 
 async function openForm(user: User) {
   await user.click(screen.getByRole("button", { name: "Log a session" }));
-  await screen.findByRole("dialog", { name: "Add study entry" });
+  await screen.findByRole("dialog", { name: "Log a session" });
 }
 
 interface FormInput {
@@ -213,7 +213,7 @@ describe("Add study entry form (F1)", () => {
 describe("Edit study entry (F3)", () => {
   async function openEdit(user: User, subject: string) {
     await user.click(screen.getByRole("button", { name: new RegExp(`^Edit entry: ${subject}`) }));
-    await screen.findByRole("dialog", { name: "Edit study entry" });
+    await screen.findByRole("dialog", { name: "Edit session" });
   }
 
   it("opens filled in, and a valid edit changes the row and the stored record", async () => {

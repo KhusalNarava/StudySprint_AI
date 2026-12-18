@@ -65,7 +65,7 @@ describe("Study workspace: loading and empty states", () => {
     const user = userEvent.setup();
     await renderWorkspace();
     await user.click(screen.getByRole("button", { name: "Add your first session" }));
-    expect(await screen.findByRole("dialog", { name: "Add study entry" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
   });
 
   it("loads sample data from the second action and shows real numbers from it", async () => {
@@ -172,7 +172,7 @@ describe("Study workspace updates at once", () => {
 
     // Add.
     await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Log a session" }));
-    await screen.findByRole("dialog", { name: "Add study entry" });
+    await screen.findByRole("dialog", { name: "Log a session" });
     await fillAndSaveEntry(user, { subject: "Biology", minutes: "30", confidence: 3 });
     expect(chartTableRows()).toEqual([
       ["Chemistry", "1 h"],

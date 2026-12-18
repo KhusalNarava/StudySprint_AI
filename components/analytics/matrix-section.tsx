@@ -171,8 +171,8 @@ export function MatrixSection({ matrix, windowSentence }: MatrixSectionProps) {
 
       {matrix.subjects.length === 0 ? (
         <p className="max-w-prose rounded-lg border border-dashed border-line-strong px-4 py-6 text-sm text-ink-muted">
-          No sessions fall inside this window, so there is nothing to place yet. Choose a longer window or add a
-          study entry.
+          No sessions fall inside this window, so there is nothing to place yet. Choose a longer window or log a
+          session.
         </p>
       ) : (
         <>

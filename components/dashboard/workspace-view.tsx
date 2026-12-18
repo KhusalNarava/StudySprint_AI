@@ -85,7 +85,7 @@ export function WorkspaceView() {
           <EmptyState
             icon={LayoutDashboard}
             title="No study entries yet"
-            description="Add your first study entry to see your weekly progress, alerts and subject totals, or load fictional sample data to see how the app works."
+            description="Add your first session to see your weekly progress, alerts and subject totals, or load fictional sample data to see how the app works."
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button onClick={() => openNew()}>Add your first session</Button>
