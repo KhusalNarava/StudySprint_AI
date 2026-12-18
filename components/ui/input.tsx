@@ -9,7 +9,10 @@ export const controlClasses =
   "placeholder:text-ink-subtle transition-[border-color,background-color,box-shadow] duration-fast ease-out " +
   "hover:border-ink-subtle hover:bg-surface-3 focus-visible:border-accent focus-visible:bg-surface-2 " +
   "pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-50 " +
-  "aria-[invalid=true]:border-danger aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-danger";
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-danger " +
+  // An invalid field shows one danger ring. Focus thickens it in the same colour instead of adding a purple one.
+  "aria-[invalid=true]:focus-visible:outline-danger aria-[invalid=true]:focus-visible:outline-offset-0 " +
+  "aria-[invalid=true]:focus-within:outline-danger aria-[invalid=true]:focus-within:outline-offset-0";
 
 type InputProps = ComponentPropsWithRef<"input">;
 
