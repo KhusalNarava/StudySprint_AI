@@ -38,7 +38,7 @@ export function SubjectTimeChart({ rows }: { rows: readonly SubjectMinutes[] }) 
               <span className="tnum text-sm font-medium text-ink-muted">{time}</span>
               <span className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-3">
                 <span
-                  className={`block h-full origin-left animate-grow-x rounded-full ${BAR_COLORS[index % BAR_COLORS.length]}`}
+                  className={`block h-full min-w-1 origin-left animate-grow-x rounded-full ${BAR_COLORS[index % BAR_COLORS.length]}`}
                   // Each bar starts a little after the one above it: a third of the fast duration per row.
                   style={{ width: `${percent}%`, animationDelay: "calc(var(--row) * var(--duration-fast) / 3)", "--row": index } as CSSProperties}
                 />

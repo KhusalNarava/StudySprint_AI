@@ -126,26 +126,31 @@ function MatrixStack({ matrix, labelId }: { matrix: EffortConfidenceMatrix; labe
 
 function Legend({ matrix }: { matrix: EffortConfidenceMatrix }) {
   const present = new Set(matrix.subjects.map((subject) => subject.quadrant));
+  const shown = QUADRANT_ORDER.filter((quadrant) => present.has(quadrant));
+  const empty = QUADRANT_ORDER.filter((quadrant) => !present.has(quadrant));
   return (
-    <ul aria-label="Groups" className="flex flex-col gap-3 text-sm">
-      {QUADRANT_ORDER.map((quadrant) => (
-        <li key={quadrant} className="flex min-w-0 items-start gap-2.5">
-          <span className="mt-0.5">
-            <QuadrantGlyph quadrant={quadrant} />
-          </span>
-          <span className="min-w-0">
-            <span className="font-medium text-ink">{QUADRANT_LABEL[quadrant]}</span>
-            <span className="block text-xs text-ink-subtle">
-              {QUADRANT_MEANING[quadrant]}
-              {present.has(quadrant) ? "" : " (none in this window)"}
+    <div className="flex flex-col gap-3 text-sm">
+      <ul aria-label="Groups" className="flex flex-col gap-3">
+        {shown.map((quadrant) => (
+          <li key={quadrant} className="flex min-w-0 items-start gap-2.5">
+            <span className="mt-0.5">
+              <QuadrantGlyph quadrant={quadrant} />
             </span>
-          </span>
-        </li>
-      ))}
-    </ul>
+            <span className="min-w-0">
+              <span className="font-medium text-ink">{QUADRANT_LABEL[quadrant]}</span>
+              <span className="block text-xs text-ink-subtle">{QUADRANT_MEANING[quadrant]}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {empty.length > 0 ? (
+        <p className="text-xs text-ink-subtle">
+          None in this window: {empty.map((quadrant) => QUADRANT_LABEL[quadrant]).join(", ")}.
+        </p>
+      ) : null}
+    </div>
   );
 }
-
 export interface MatrixSectionProps {
   matrix: EffortConfidenceMatrix;
   /** Plain words for the window, for example "Last 30 days: 19 Nov to 18 Dec". */
