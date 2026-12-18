@@ -133,6 +133,16 @@ describe("Effort vs. confidence matrix", () => {
     expect(new Set(marks).size).toBe(5);
   });
 
+  it("lists only groups that have a subject, and says which groups are empty", async () => {
+    seedState(FIVE_GROUPS.filter((item) => item.subject === "Alpha" || item.subject === "Bravo"));
+    await renderAnalytics();
+    const legend = within(screen.getByRole("list", { name: "Groups" }));
+    expect(legend.getAllByRole("listitem")).toHaveLength(2);
+    expect(legend.getByText("Effort Trap")).toBeInTheDocument();
+    expect(legend.getByText("Neglected Risk")).toBeInTheDocument();
+    expect(screen.getByText(/None in this window: .*Stronghold.*High Efficiency/)).toBeInTheDocument();
+  });
+
   it("draws one labelled marker per subject in the chart", async () => {
     seedState(FIVE_GROUPS);
     await renderAnalytics();
