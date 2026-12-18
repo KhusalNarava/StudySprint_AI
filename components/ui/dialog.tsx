@@ -46,7 +46,7 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-(--z-overlay) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <RadixDialog.Overlay className="fixed inset-0 z-(--z-overlay) bg-overlay data-[state=open]:animate-fade-in" />
         <RadixDialog.Content
           role={role}
           onOpenAutoFocus={(event) => {
@@ -69,7 +69,9 @@ export function Dialog({
           className={cn(
             "fixed left-1/2 top-1/2 z-(--z-overlay) flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col",
             "overflow-hidden rounded-xl border border-line-hover bg-surface-overlay text-ink shadow-overlay",
-            "data-[state=closed]:animate-scale-out data-[state=open]:animate-scale-in",
+            // Enter only. An exit animation would keep the closing dialog (and its focus trap) alive for a moment.
+            // It moves but never scales, so control sizes measure true from the first frame.
+            "data-[state=open]:animate-dialog-in",
             className,
           )}
         >

@@ -240,7 +240,7 @@
   --animate-fade-out: fade-out var(--duration-fast) var(--ease-out-quint) both;
   --animate-rise-in: rise-in var(--duration-slow) var(--ease-out-quint) both;
   --animate-scale-in: scale-in var(--duration-base) var(--ease-out-quint) both;
-  --animate-scale-out: scale-out var(--duration-fast) var(--ease-out-quint) both;
+  --animate-dialog-in: rise-in var(--duration-base) var(--ease-out-quint) both;
   --animate-toast-in: toast-in var(--duration-slow) var(--ease-out-quint) both;
   --animate-grow-x: grow-x var(--duration-slow) var(--ease-out-quint) both;
 }
@@ -314,13 +314,6 @@
 
 @keyframes scale-in {
   from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-@keyframes scale-out {
-  to {
     opacity: 0;
     transform: scale(0.97);
   }

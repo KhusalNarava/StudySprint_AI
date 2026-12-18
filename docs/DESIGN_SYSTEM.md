@@ -103,11 +103,11 @@ Motion explains a change of state. It never loops and never decorates.
 | Token | Value | Use |
 |---|---|---|
 | `--duration-fast` / `duration-fast` | 120 ms | Hover, press, colour, border. The default for every `transition-*` utility |
-| `--duration-base` / `duration-base` | 200 ms | Enter of dialogs, menus, fades, the active tab bar |
+| `--duration-base` / `duration-base` | 200 ms | Enter of dialogs and menus, fades, the active tab bar. Dialogs and menus have no exit animation, so focus returns at once |
 | `--duration-slow` / `duration-slow` | 320 ms | Content that arrives: a view, a toast, a chart drawing in, a progress or goal ring filling |
 | `ease-out` | cubic-bezier(0.22, 1, 0.36, 1) | The one curve. Every transition and animation uses it |
 
-Animation utilities (all use the tokens above): `animate-fade-in`, `animate-fade-out`, `animate-rise-in` (6 px up plus fade, for views, cards and alerts), `animate-scale-in` / `animate-scale-out` (97% to 100%, dialogs and menus), `animate-toast-in` (12 px up plus fade), `animate-grow-x` (bars filling from the left; add `origin-left`).
+Animation utilities (all use the tokens above): `animate-fade-in`, `animate-fade-out`, `animate-rise-in` (6 px up plus fade, for views, cards and alerts), `animate-dialog-in` (6 px up plus fade at 200 ms, dialogs), `animate-scale-in` (97% to 100%, select menus), `animate-toast-in` (12 px up plus fade), `animate-grow-x` (bars filling from the left; add `origin-left`).
 
 Recharts animates in JavaScript, so the reduced-motion CSS rule below does NOT stop it. Every chart passes `isAnimationActive={!reducedMotion}` (read `matchMedia("(prefers-reduced-motion: reduce)")`), and its duration comes from the token, read once from CSS (`getComputedStyle(document.documentElement).getPropertyValue("--duration-slow")`). Never type `animationDuration={800}`.
 
@@ -144,7 +144,7 @@ Import each from its file, for example `import { Button } from "@/components/ui/
 | `DateInput` | `input.tsx` | Native `type="date"`, value `YYYY-MM-DD`. |
 | `Select` | `select.tsx` | Radix. `options: {value,label}[]` (no empty-string value), `value`, `defaultValue`, `onValueChange`, `placeholder`, `disabled`, `name`. Menu on `surface-overlay`, scales in. Picks up the `Field` wiring. |
 | `SegmentedRating` | `segmented-rating.tsx` | `value: number or null` (null means nothing chosen, there is no default), `onValueChange`, `label` (default "Confidence, 1 low to 5 high"), `error`, `hint`, `required`, `disabled`, `name`. Native radios: Tab enters, arrow keys choose. The chosen step fills with `accent-solid`. |
-| `Dialog` | `dialog.tsx` | `open`, `onOpenChange`, `title`, `description` (required), `footer`, `showClose`, `onOpenAutoFocus`, `role`. Scales in on `surface-overlay`. Traps focus, closes on Escape, returns focus to whatever opened it, fits `100dvh - 2rem` and scrolls its body. |
+| `Dialog` | `dialog.tsx` | `open`, `onOpenChange`, `title`, `description` (required), `footer`, `showClose`, `onOpenAutoFocus`, `role`. Rises in on `surface-overlay`; closes at once. Traps focus, closes on Escape, returns focus to whatever opened it, fits `100dvh - 2rem` and scrolls its body. |
 | `ConfirmDialog` | `confirm-dialog.tsx` | `open`, `onOpenChange`, `title`, `description` (say exactly what will happen), `confirmLabel`, `cancelLabel`, `onConfirm`, `destructive` (default true). Role `alertdialog`. Focus starts on Cancel. |
 | `ToastProvider`, `useToast()` | `toast.tsx` | Mount `ToastProvider` once near the root. `useToast().toast({ title, description, tone, duration, action })` returns an id, `dismiss(id)` closes it, `dismissAll()` closes all. `action: { label, onAction, altText }`. `duration` in ms, default 5000; the app uses 8000 for delete with Undo. Rises in, fades out, swipe right to dismiss. |
 | `Badge` | `badge.tsx` | `variant`: `neutral`, `accent`, `success`, `warning`, `danger`, `info`, `sample` (dashed outline). Pill, 13 px, tabular numbers. |
