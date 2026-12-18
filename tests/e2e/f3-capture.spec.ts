@@ -2,7 +2,7 @@
 //   E2E_SHOTS_DIR=C:\path\to\shots E2E_BASE_URL=http://127.0.0.1:3100 npm run test:e2e -- f3-capture
 // Asserts one thing: after the dialog body is scrolled to its end, the footer never covers Confidence.
 import path from "node:path";
-import { entryDialog, expect, loadSample, openApp, test } from "./helpers";
+import { addEntry, entryDialog, expect, gotoView, loadSample, openApp, test } from "./helpers";
 
 const DIR = process.env.E2E_SHOTS_DIR;
 test.skip(!DIR, "set E2E_SHOTS_DIR to capture screenshots");
@@ -37,6 +37,18 @@ for (const scheme of ["light", "dark"] as const) {
       await shot("06-dialog-errors");
       await clear();
       await shot("06b-dialog-errors-scrolled");
+    });
+
+    test("two toasts stacked on desktop: workspace with sample data, analytics", async ({ page }) => {
+      test.skip(test.info().project.name !== "desktop", "the toast column is a desktop layout");
+      await openApp(page);
+      await loadSample(page);
+      await addEntry(page, { subject: "Mathematics", topic: "Limits", minutes: 30, confidence: 4 });
+      await expect(page.getByRole("button", { name: "Dismiss notification" })).toHaveCount(2);
+      await page.screenshot({ path: path.join(DIR!, `desktop-${scheme}-30-workspace-two-toasts.png`) });
+      await gotoView(page, "analytics");
+      await expect(page.getByRole("button", { name: "Dismiss notification" })).toHaveCount(2);
+      await page.screenshot({ path: path.join(DIR!, `desktop-${scheme}-31-analytics-two-toasts.png`) });
     });
 
     test("filled workspace", async ({ page }) => {
