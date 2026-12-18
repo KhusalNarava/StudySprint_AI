@@ -24,9 +24,16 @@ No environment variables are needed. `.env.example` lists the names the optional
 
 ## Tools and AI disclosure
 
-This app is built with AI assistance: Claude models, run through Kiro Crew agents. A human owner makes the decisions and reviews the work. The app itself calls no AI service and sends no data anywhere: no AI SDK is installed and the app code makes no network requests.
+This app is built with AI assistance. AI tools used:
 
-Libraries installed: next, react, react-dom, zod, recharts, lucide-react, @radix-ui/react-dialog, @radix-ui/react-select, @radix-ui/react-toast, clsx, tailwind-merge. Dev: typescript, tailwindcss, @tailwindcss/turbopack, eslint, eslint-config-next, vitest, @vitejs/plugin-react, jsdom, @testing-library/react, @testing-library/jest-dom, @testing-library/user-event, @playwright/test, @types/node, @types/react, @types/react-dom.
+- Claude models (Anthropic) and Grok (xAI), run through Kiro and Kiro Crew agents, wrote, tested and reviewed the code.
+- UI UX Pro Max (`uipro-cli` 2.2.3), an AI design checklist, guided the visual design pass. It is a development aid only. It is not part of this repository and not part of the app.
+
+A human owner makes the decisions and reviews the work. The app itself calls no AI service and sends no data anywhere: no AI SDK is installed and the app code makes no network requests.
+
+Fonts: Inter (SIL Open Font License), bundled in `app/fonts`; nothing is loaded from the network.
+
+Libraries installed: next, react, react-dom, zod, recharts, lucide-react, @radix-ui/react-dialog, @radix-ui/react-select, @radix-ui/react-toast, clsx, tailwind-merge. Dev: typescript, tailwindcss, @tailwindcss/turbopack, eslint, eslint-config-next, vitest, @vitejs/plugin-react, jsdom, @testing-library/react, @testing-library/jest-dom, @testing-library/user-event, @playwright/test, @axe-core/playwright (accessibility checks in the browser tests), @types/node, @types/react, @types/react-dom.
 
 Planning documents: `SPEC.md`, `docs/PRD.md`, `docs/TRD.md`, `docs/UI_UX.md`, `docs/CONFLICT_LOG.md`.
 
