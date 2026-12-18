@@ -178,7 +178,7 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
           <ReferenceArea x1={medianMinutes} x2={xMax} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.stronghold, position: "insideTopRight", ...AXIS_LABEL }} />
           <ReferenceArea x1={0} x2={medianMinutes} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.neglected_risk, position: "insideBottomLeft", ...AXIS_LABEL }} />
           <ReferenceArea x1={medianMinutes} x2={xMax} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.effort_trap, position: "insideBottomRight", ...AXIS_LABEL }} />
-          <ReferenceLine x={medianMinutes} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Median ${formatTime(medianMinutes)}`, position: "insideTopRight", ...AXIS_LABEL }} />
+          <ReferenceLine x={medianMinutes} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Median ${formatTime(medianMinutes)}`, position: "insideTopLeft", ...AXIS_LABEL }} />
           <ReferenceLine y={lowThreshold} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Low: ${formatAverage(lowThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
           <ReferenceLine y={highThreshold} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `High: ${formatAverage(highThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
           <Tooltip content={MatrixTooltip} cursor={false} isAnimationActive={false} />
