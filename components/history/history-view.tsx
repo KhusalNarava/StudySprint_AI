@@ -19,6 +19,7 @@ import {
   sortHistory,
   type SessionFilters,
 } from "@/lib/selectors";
+import { RECOVERY_KEY } from "@/lib/storage";
 import type { StudySession } from "@/lib/types";
 import { DataControls, SampleBanner, useDataActions } from "./data-controls";
 import { describeEntry, formatDisplayDate } from "./format";
@@ -45,6 +46,15 @@ function HistorySkeleton() {
       </div>
     </div>
   );
+}
+
+/** True when unreadable data was kept aside: Clear all data is then the way to remove it. */
+function hasRecoveryCopy(): boolean {
+  try {
+    return window.localStorage.getItem(RECOVERY_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
 /** F2 to F4: the saved entries, with edit, delete with Undo, filters and data controls. */
@@ -175,6 +185,7 @@ export function HistoryView() {
                 className="tnum text-sm text-ink-subtle"
               >
                 Showing {visible.length} of {total} entries
+                {activeCount > 0 ? <span>.</span> : null}
                 {activeCount > 0 ? (
                   <span>
                     {" "}
@@ -206,6 +217,7 @@ export function HistoryView() {
         canLoadSample={total > 0 && data.sampleCount === 0}
         onLoadSample={data.requestLoadSample}
         onClearAll={data.requestClearAll}
+        canClear={total > 0 || hasRecoveryCopy()}
       />
       {data.dialogs}
     </div>

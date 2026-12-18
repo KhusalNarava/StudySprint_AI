@@ -282,6 +282,7 @@ describe("Filters (F4)", () => {
     await renderHistoryApp();
     await user.type(screen.getByLabelText("Search subject or topic"), "zzz");
     expect(screen.getByText("No entries match these filters")).toBeInTheDocument();
+    expect(showing(0, 4).textContent).toBe("Showing 0 of 4 entries. 1 filter active.");
     expect(screen.queryByText("No study entries yet")).toBeNull();
     expect(screen.getByRole("button", { name: "Reset Filters" })).toBeInTheDocument();
     // The entries are still saved.
@@ -294,6 +295,10 @@ describe("Filters (F4)", () => {
     expect(screen.getByText("No study entries yet")).toBeInTheDocument();
     expect(screen.queryByText("No entries match these filters")).toBeNull();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeInTheDocument();
+    // Clear all data stays visible so the page does not jump, but it is off with nothing to clear.
+    const clear = screen.getByRole("button", { name: "Clear all data" });
+    expect(clear).toBeDisabled();
+    expect(clear).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("button", { name: "Add your first session" }));
     expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
   });

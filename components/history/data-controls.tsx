@@ -134,10 +134,12 @@ export interface DataControlsProps {
   canLoadSample: boolean;
   onLoadSample: () => void;
   onClearAll: () => void;
+  /** Clear all data is off (but still shown) when there are no entries to clear. */
+  canClear: boolean;
 }
 
 /** Where saved data lives, and the controls for loading sample data and clearing everything. */
-export function DataControls({ canLoadSample, onLoadSample, onClearAll }: DataControlsProps) {
+export function DataControls({ canLoadSample, onLoadSample, onClearAll, canClear }: DataControlsProps) {
   return (
     <section aria-labelledby="your-data-heading" className="border-t border-line pt-6">
       <h2 id="your-data-heading" className="text-sm font-medium text-ink-muted">
@@ -154,7 +156,7 @@ export function DataControls({ canLoadSample, onLoadSample, onClearAll }: DataCo
             Load sample data
           </Button>
         ) : null}
-        <Button variant="danger" onClick={onClearAll}>
+        <Button variant="danger" onClick={onClearAll} disabled={!canClear} aria-disabled={!canClear}>
           <Trash2 aria-hidden className="size-4" />
           Clear all data
         </Button>
