@@ -19,15 +19,15 @@ function alertsRegion() {
 }
 
 describe("Smart alerts on the workspace (F6)", () => {
-  it("gives every alert an icon-and-text title, a tone and one 'Log a session' action", async () => {
+  it("gives every alert a text label and tone, and one 'Log a session' action on the first alert only", async () => {
     seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
     await renderWorkspace();
     const list = alertsRegion().getAllByRole("listitem");
     expect(list.length).toBeGreaterThanOrEqual(3);
-    for (const item of list) {
-      expect(within(item).getAllByRole("button", { name: /^Log a session/ })).toHaveLength(1);
-      expect(item.querySelector("svg")).not.toBeNull();
-    }
+    list.forEach((item, index) => {
+      expect(within(item).queryAllByRole("button", { name: /^Log a session/ })).toHaveLength(index === 0 ? 1 : 0);
+      expect(within(item).getByText(/^(Heads up|Information|Good news)$/)).toBeInTheDocument();
+    });
   });
 
   it("shows an inactivity alert for a subject last studied 3 days ago and not at 2 days", async () => {
@@ -104,12 +104,10 @@ describe("Smart alerts on the workspace (F6)", () => {
     expect(alertsRegion().getByText(/Weekly goal reached\. You logged 1 hour 30 minutes/)).toBeInTheDocument();
   });
 
-  it("shows a low-confidence alert with its subject prefilled", async () => {
-    const user = userEvent.setup();
+  it("shows a low-confidence alert as a compact row without a button", async () => {
     seed({ sessions: [makeSession({ subject: "Hard topic", date: TODAY, minutes: 30, selfReportedConfidence: 1 })] });
     await renderWorkspace();
-    await user.click(screen.getByRole("button", { name: "Log a session for Hard topic" }));
-    await screen.findByRole("dialog", { name: "Log a session" });
-    expect(dialog().getByLabelText(/^Subject/)).toHaveValue("Hard topic");
+    const row = alertsRegion().getByRole("heading", { name: /Confidence is lowest in Hard topic/ }).closest("section") as HTMLElement;
+    expect(within(row).queryByRole("button")).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { computeAlerts, extendAlertActions, type Alert, type AlertKind } from "@/lib/alerts";
 import { groupBySubject } from "@/lib/selectors";
 import { ALERT_ACTION_HANDLERS, useAlertActionExtensions, type AlertActionContext } from "./alert-actions";
-import { WorkspaceAlertCard, type AlertTone } from "./alert-card";
+import { WorkspaceAlertCard, WorkspaceAlertRow, type AlertTone } from "./alert-card";
 
 // Calm tones: nothing here uses the danger style.
 const TONES: Record<AlertKind, AlertTone> = {
@@ -30,7 +30,10 @@ function alertTitle(kind: AlertKind, subject: string | undefined): string {
   }
 }
 
-/** F6: the alerts that the saved entries support right now, each with its real actions. */
+/**
+ * F6: the alerts that the saved entries support right now. The first is a raised card and keeps
+ * its real actions. The rest are compact rows without buttons, so the page shows one action.
+ */
 export function AlertList() {
   const { state, today } = useStudy();
   const { openNew } = useEntryDialog();
@@ -48,14 +51,28 @@ export function AlertList() {
     );
   }
 
+  const [first, ...rest] = alerts;
+  const subjectOf = (alert: Alert) => (alert.subjectKey ? names.get(alert.subjectKey) : undefined);
+
   return (
-    <ul className="flex flex-col gap-2">
-      {alerts.map((alert) => (
-        <li key={alert.id}>
-          <AlertItem alert={alert} subject={alert.subjectKey ? names.get(alert.subjectKey) : undefined} context={context} />
+    <div className="flex flex-col gap-3">
+      <ul>
+        <li>
+          <AlertItem alert={first} subject={subjectOf(first)} context={context} />
         </li>
-      ))}
-    </ul>
+      </ul>
+      {rest.length > 0 ? (
+        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+          {rest.map((alert) => (
+            <li key={alert.id}>
+              <WorkspaceAlertRow tone={TONES[alert.kind]} title={alertTitle(alert.kind, subjectOf(alert))}>
+                {alert.message}
+              </WorkspaceAlertRow>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 

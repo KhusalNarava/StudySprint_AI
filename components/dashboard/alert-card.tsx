@@ -34,7 +34,7 @@ export function WorkspaceAlertCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="min-w-0 animate-rise-in rounded-lg border border-line bg-surface p-4 shadow-card transition-colors duration-fast ease-out hover:border-line-hover hover:bg-surface-2"
+      className="min-w-0 animate-rise-in rounded-lg border border-line-hover bg-surface-2 p-4 shadow-raised"
     >
       <p aria-hidden className={cn("flex items-center gap-2 text-xs font-medium", text)}>
         <span className={cn("size-1.5 rounded-full", dot)} />
@@ -46,6 +46,41 @@ export function WorkspaceAlertCard({
       </h3>
       <div className="mt-1 text-sm text-ink-muted">{children}</div>
       {hasActions ? <div className="mt-3 flex flex-wrap gap-2">{actions}</div> : null}
+    </section>
+  );
+}
+
+/**
+ * The quieter version for every alert after the first: one compact row, still with the tone dot
+ * and the text label. It wraps on a narrow screen instead of cutting the reason off. It has no
+ * button; the page already has one "Log a session".
+ */
+export function WorkspaceAlertRow({
+  tone,
+  title,
+  children,
+}: {
+  tone: AlertTone;
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  const { label, dot, text } = tones[tone];
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-4 py-2.5 transition-colors duration-fast ease-out hover:bg-surface-2"
+    >
+      <p aria-hidden className={cn("flex shrink-0 items-center gap-1.5 text-xs font-medium", text)}>
+        <span className={cn("size-1.5 rounded-full", dot)} />
+        {label}
+      </p>
+      <h3 id={titleId} className="text-sm font-medium text-ink">
+        <span className="sr-only">{label}: </span>
+        {title}
+      </h3>
+      <p className="min-w-0 text-sm text-ink-subtle">{children}</p>
     </section>
   );
 }
