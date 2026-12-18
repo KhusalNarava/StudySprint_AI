@@ -18,15 +18,19 @@ import { GlyphShape } from "./quadrant-glyph";
 
 export const MATRIX_CHART_HEIGHT = 380;
 
-// Room under and beside the plot for the axis titles. The y range runs a little past 1 to 5 so
-// markers at the ends are not cut off.
+// The y range runs a little past 1 to 5 so markers at the ends are not cut off.
 const Y_MIN = 0.5;
 const Y_MAX = 5.5;
 const Y_TICKS = [1, 2, 3, 4, 5];
 const MAX_LABEL_CHARS = 22;
-// Every piece of text inside the chart is set to the muted ink token here, so it never falls back to the library greys.
-const AXIS_TICK = { fontSize: 12, fill: CHART_TEXT_FILL };
-const AXIS_LABEL = { fontSize: 12, fill: CHART_TEXT_FILL };
+const MAX_LABEL_CHARS_COMPACT = 12;
+// Every piece of text inside the chart takes the subtle ink token, so it never falls back to library greys.
+// Size comes from the type scale (text-xs on the wrapper below), never from a number here.
+const AXIS_TICK = { fill: CHART_TEXT_FILL };
+const AXIS_LABEL = { fill: CHART_TEXT_FILL };
+// Hairlines: grid at the line token, quadrant dividers one step stronger and dashed.
+const GRID_STROKE = "var(--line)";
+const DIVIDER_STROKE = "var(--line-strong)";
 
 interface MatrixPoint {
   subjectKey: string;
@@ -61,9 +65,9 @@ const LABEL_OFFSETS = [0, 1, -1, 2, -2, 3, -3];
 
 // Picks the first row (straight across, then one up or down, ...) where this name does not touch
 // an earlier name. shortcut: widths are estimated from the character count; upgrade to measured text if fonts change.
-function placeLabel(index: number, boxes: Map<number, LabelBox>, cx: number, cy: number, chars: number, onLeft: boolean) {
+function placeLabel(index: number, boxes: Map<number, LabelBox>, cx: number, cy: number, chars: number, onLeft: boolean, gap: number) {
   const width = chars * LABEL_CHAR_PX;
-  const left = onLeft ? cx - 14 - width : cx + 14;
+  const left = onLeft ? cx - gap - width : cx + gap;
   const right = left + width;
   let y = cy;
   for (const step of LABEL_OFFSETS) {
@@ -81,8 +85,8 @@ function MatrixTooltip({ active, payload }: { active?: boolean; payload?: readon
   const point = active ? payload?.[0]?.payload : undefined;
   if (!isMatrixPoint(point)) return null;
   return (
-    <div className="max-w-60 rounded-md border border-line-strong bg-surface p-3 text-sm text-ink shadow-overlay">
-      <p className="font-semibold">{point.subject}</p>
+    <div className="max-w-60 rounded-lg border border-line-hover bg-surface-overlay p-3 text-sm text-ink shadow-overlay">
+      <p className="break-words font-semibold">{point.subject}</p>
       <p className="tnum text-ink-muted">
         {formatTime(point.minutes)} in {plural(point.sessions, "session")}
       </p>
@@ -96,14 +100,23 @@ export interface MatrixChartProps {
   matrix: EffortConfidenceMatrix;
   /** Shorter plot on a phone. Defaults to the desktop height. */
   height?: number;
+  /**
+   * Phone layout: shorter marker names, no y-axis title, and no median/low/high captions inside the
+   * plot (the section writes them under the chart instead). The chart is described by its figure caption.
+   */
+  compact?: boolean;
 }
 
 /**
  * The scatter chart: minutes studied (x) against average confidence (y), one marker per
  * subject. Quadrant lines come from the library's median and thresholds. The chart is
  * decoration for the sighted; the table beside it holds the same numbers for everyone.
+ *
+ * Markers draw in with the scale-in motion token (staggered by the fast duration). That is CSS, so the
+ * global prefers-reduced-motion rule switches it off with no script. The library's own
+ * animation stays off because it cannot read that preference or the duration tokens.
  */
-export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT }: MatrixChartProps) {
+export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = false }: MatrixChartProps) {
   const points: MatrixPoint[] = matrix.subjects.map((subject) => ({
     subjectKey: subject.subjectKey,
     subject: subject.subject,
@@ -117,33 +130,32 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT }: MatrixChar
   const { medianMinutes, lowThreshold, highThreshold } = matrix;
   // Filled in order while the markers are drawn, so each name can step aside from the ones before it.
   const labelBoxes = new Map<number, LabelBox>();
+  const markerRadius = compact ? 6 : 7;
+  const labelGap = markerRadius + 7;
+  const maxLabelChars = compact ? MAX_LABEL_CHARS_COMPACT : MAX_LABEL_CHARS;
 
   return (
     <div
       className={
-        "w-full min-w-0 overflow-hidden " +
-        "[&_.recharts-cartesian-axis-tick-value]:fill-ink-muted [&_.recharts-cartesian-axis-tick-value]:text-xs " +
-        "[&_.recharts-label]:fill-ink-muted [&_.recharts-label]:text-xs " +
-        "[&_.recharts-cartesian-axis-line]:stroke-line-strong [&_.recharts-cartesian-axis-tick-line]:stroke-line-strong " +
-        "[&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-reference-line-line]:stroke-ink-muted"
+        "w-full min-w-0 animate-fade-in overflow-hidden " +
+        "[&_.recharts-cartesian-axis-tick-value]:text-xs [&_.recharts-label]:text-xs " +
+        "[&_.recharts-cartesian-axis-line]:stroke-line [&_.recharts-label]:font-medium"
       }
       style={{ height }}
     >
-      <ResponsiveContainer
-        width="100%"
-        height={height}
-        initialDimension={{ width: 640, height }}
-      >
-        <ScatterChart accessibilityLayer={false} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" />
+      <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 640, height }}>
+        <ScatterChart accessibilityLayer={false} margin={{ top: 12, right: compact ? 12 : 20, bottom: 8, left: 4 }}>
+          <CartesianGrid vertical={false} stroke={GRID_STROKE} />
           <XAxis
             type="number"
             dataKey="minutes"
             name="Minutes studied"
             domain={[0, xMax]}
             allowDecimals={false}
-            height={52}
+            height={compact ? 44 : 52}
             tick={AXIS_TICK}
+            tickLine={false}
+            tickMargin={4}
             label={{ value: "Time studied in this window (minutes)", position: "insideBottom", offset: 0, ...AXIS_LABEL }}
           />
           <YAxis
@@ -152,17 +164,23 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT }: MatrixChar
             name="Average confidence"
             domain={[Y_MIN, Y_MAX]}
             ticks={Y_TICKS}
-            width={52}
+            width={compact ? 32 : 52}
             tick={AXIS_TICK}
-            label={{ value: "Average confidence (1 to 5)", angle: -90, position: "insideLeft", offset: 12, style: { textAnchor: "middle" }, ...AXIS_LABEL }}
+            tickLine={false}
+            tickMargin={4}
+            label={
+              compact
+                ? undefined
+                : { value: "Average confidence (1 to 5)", angle: -90, position: "insideLeft", offset: 12, style: { textAnchor: "middle" }, ...AXIS_LABEL }
+            }
           />
           <ReferenceArea x1={0} x2={medianMinutes} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.high_efficiency, position: "insideTopLeft", ...AXIS_LABEL }} />
           <ReferenceArea x1={medianMinutes} x2={xMax} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.stronghold, position: "insideTopRight", ...AXIS_LABEL }} />
           <ReferenceArea x1={0} x2={medianMinutes} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.neglected_risk, position: "insideBottomLeft", ...AXIS_LABEL }} />
           <ReferenceArea x1={medianMinutes} x2={xMax} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.effort_trap, position: "insideBottomRight", ...AXIS_LABEL }} />
-          <ReferenceLine x={medianMinutes} strokeDasharray="6 4" label={{ value: `Median ${formatTime(medianMinutes)}`, position: "insideTopRight", ...AXIS_LABEL }} />
-          <ReferenceLine y={lowThreshold} strokeDasharray="6 4" label={{ value: `Low: ${formatAverage(lowThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
-          <ReferenceLine y={highThreshold} strokeDasharray="6 4" label={{ value: `High: ${formatAverage(highThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
+          <ReferenceLine x={medianMinutes} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Median ${formatTime(medianMinutes)}`, position: "insideTopRight", ...AXIS_LABEL }} />
+          <ReferenceLine y={lowThreshold} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Low: ${formatAverage(lowThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
+          <ReferenceLine y={highThreshold} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `High: ${formatAverage(highThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
           <Tooltip content={MatrixTooltip} cursor={false} isAnimationActive={false} />
           <Scatter
             data={points}
@@ -170,20 +188,27 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT }: MatrixChar
             shape={(shape) => {
               const point = shape.payload;
               if (!isMatrixPoint(point) || shape.cx === undefined || shape.cy === undefined) return <g />;
+              const index = points.indexOf(point);
               const labelOnLeft = point.minutes > xMax * 0.7;
-              const shown = truncateMiddle(point.subject, MAX_LABEL_CHARS);
-              const labelY = placeLabel(points.indexOf(point), labelBoxes, shape.cx, shape.cy, [...shown].length, labelOnLeft);
+              const shown = truncateMiddle(point.subject, maxLabelChars);
+              const labelY = placeLabel(index, labelBoxes, shape.cx, shape.cy, [...shown].length, labelOnLeft, labelGap);
               return (
-                <g>
-                  <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={7} />
+                <g
+                  className="origin-center animate-scale-in [transform-box:fill-box]"
+                  style={{ animationDelay: `calc(var(--duration-fast) * ${Math.max(index, 0)})` }}
+                >
+                  <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={markerRadius} />
                   <text
-                    x={shape.cx + (labelOnLeft ? -14 : 14)}
+                    x={shape.cx + (labelOnLeft ? -labelGap : labelGap)}
                     y={labelY}
                     dominantBaseline="central"
                     textAnchor={labelOnLeft ? "end" : "start"}
-                    fontSize={12}
-                    fontWeight={500}
+                    className="text-xs font-medium"
                     fill="var(--ink)"
+                    stroke="var(--surface)"
+                    strokeWidth={3}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
                   >
                     <title>{point.subject}</title>
                     {shown}

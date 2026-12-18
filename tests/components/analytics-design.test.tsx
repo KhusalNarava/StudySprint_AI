@@ -1,0 +1,43 @@
+import { screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { buildSampleSessions } from "@/lib/sample-data";
+import "./_cleanup";
+import { TODAY, fixedNow, logged, renderAnalytics, section, seedState, summaryValue } from "./analytics-utils";
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+describe("Analytics design pass", () => {
+  it("puts each long explanation behind a How this works disclosure that is closed at first", async () => {
+    seedState(buildSampleSessions(TODAY, fixedNow()));
+    await renderAnalytics();
+    for (const name of ["Reporting window", "Effort vs. confidence", "Revision freshness", "Confidence trajectory", "Insights"]) {
+      const summary = section(name).getByText("How this works");
+      const details = summary.closest("details");
+      expect(details, name).not.toBeNull();
+      expect(details).not.toHaveAttribute("open");
+    }
+  });
+
+  it("keeps the numerals and units together in the summary tiles", async () => {
+    seedState([logged("Physics", 1, 250, 3)]);
+    await renderAnalytics();
+    expect(summaryValue("Time studied")).toBe("4 h 10 min");
+  });
+
+  it("draws the trajectory scale as decoration only, with the words kept as text", async () => {
+    const data = [2, 2, 2, 4, 4, 4].map((rating, index) => logged("Rising", 12 - index, 30, rating as 2 | 4));
+    seedState(data);
+    await renderAnalytics();
+    const row = within(section("Confidence trajectory").getByText("Rising").closest("li") as HTMLElement);
+    expect(row.getByText("Improving")).toBeInTheDocument();
+    expect(row.getByText("Ring: before. Dot: now.").closest("[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("shows an inviting preview of the page when there is no data", async () => {
+    await renderAnalytics();
+    const preview = screen.getByRole("list", { name: "What this page will show" });
+    expect(within(preview).getAllByRole("listitem")).toHaveLength(3);
+  });
+});

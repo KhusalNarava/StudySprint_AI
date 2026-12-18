@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe("Chart label text (U1-01)", () => {
   it("uses the muted ink design token", () => {
-    expect(CHART_TEXT_FILL).toBe("var(--ink-muted)");
+    expect(CHART_TEXT_FILL).toBe("var(--ink-subtle)");
   });
 
   it("cuts long names in the middle so names that start alike stay different", () => {

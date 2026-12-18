@@ -1,12 +1,12 @@
 // Text helpers for chart labels. Subject names can be long; the full name always stays available
 // in a <title> and in the table beside the chart, so shortening here never hides information.
 
-/** Colour for every piece of SVG text in a chart: the muted ink token (4.5:1 or more in light and dark). */
-export const CHART_TEXT_FILL = "var(--ink-muted)";
+/** Colour for every piece of SVG text in a chart: the subtle ink token (4.5:1 or more on the card surface, dark and light). */
+export const CHART_TEXT_FILL = "var(--ink-subtle)";
 
 /**
- * Shortens `name` to at most `max` characters by cutting out the middle ("Physics Pap…er 2"),
- * so two names that start alike stay different at the end.
+ * Shortens `name` to at most `max` characters by cutting out the middle, so two names that
+ * start alike ("Physics Paper 1", "Physics Paper 2") stay different at the end.
  */
 export function truncateMiddle(name: string, max: number): string {
   const chars = [...name];

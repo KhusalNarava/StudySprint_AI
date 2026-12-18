@@ -1,14 +1,14 @@
 import type { Quadrant } from "@/lib/analytics";
 
-// Colour comes from design tokens (Okabe-Ito chart palette). Colour is never the only cue:
-// every group also has its own marker shape and a written name.
+// Colour comes from the chart tokens. Colour is never the only cue: every group also has its own
+// marker shape and a written name. Placed groups are a soft tint inside a solid outline.
 const GLYPH_CLASS: Record<Quadrant, string> = {
-  effort_trap: "fill-chart-2 stroke-chart-2",
-  neglected_risk: "fill-chart-4 stroke-chart-4",
-  stronghold: "fill-chart-3 stroke-chart-3",
-  high_efficiency: "fill-chart-1 stroke-chart-1",
+  effort_trap: "fill-chart-2/30 stroke-chart-2",
+  neglected_risk: "fill-chart-4/30 stroke-chart-4",
+  stronghold: "fill-chart-3/30 stroke-chart-3",
+  high_efficiency: "fill-chart-1/30 stroke-chart-1",
   // Hollow, so "not placed yet" reads differently from every placed group.
-  developing: "fill-surface stroke-ink-muted",
+  developing: "fill-surface stroke-ink-subtle",
 };
 
 export interface GlyphShapeProps {
