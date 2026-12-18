@@ -98,7 +98,7 @@ export function EntryForm({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
-      className="grid gap-x-4 gap-y-5 sm:grid-cols-2"
+      className="grid gap-x-4 gap-y-4 sm:grid-cols-2 sm:gap-y-5"
     >
       <Field label="Date" requirement="required" error={errors.date}>
         <DateInput
@@ -163,6 +163,7 @@ export function EntryForm({
         label="Confidence (required)"
         hint="How well do you feel you know this? 1 is low, 5 is high."
         required
+        className="sm:col-span-2"
         value={values.confidence}
         error={errors.confidence}
         onValueChange={(value) => change("confidence", value)}
