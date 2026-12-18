@@ -21,7 +21,7 @@ function WorkspaceSkeleton() {
       <VisuallyHidden>Loading your study workspace</VisuallyHidden>
       <div className="flex flex-col gap-4">
         <Skeleton className="h-11 w-48" />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <Skeleton className="h-44 md:col-span-2 lg:col-span-1" />
           <Skeleton className="h-44" />
           <Skeleton className="h-44" />
@@ -92,20 +92,22 @@ export function WorkspaceView() {
 
       {hasEntries ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-            <p className="min-w-0 text-sm text-ink-subtle">{WINDOW_NOTE}</p>
-            <Button size="lg" onClick={() => openNew()}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
+            <p className="min-w-0 flex-1 text-sm text-ink-subtle">{WINDOW_NOTE}</p>
+            {/* The shell header carries "Log a session" from sm up (a plus icon only below that), so the page keeps one button for the phone. */}
+            <Button size="lg" className="w-full sm:hidden" onClick={() => openNew()}>
               <Plus aria-hidden className="size-5" />
               Log a session
             </Button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-5">
-            <div className="min-w-0 md:col-span-2 lg:col-span-1 [&>section]:h-full">
-              <WeeklyGoalCard hasEntries />
+          {/* The weekly goal is the hero. The two small cards sit beside it on a laptop and below it on a phone, each only as tall as its text. */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-5">
+            <WeeklyGoalCard hasEntries />
+            <div className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1 lg:gap-5">
+              <LastSevenDaysCard minutes={weeklyLoggedMinutes(state.sessions, today)} />
+              <WeakestSubjectCard weakest={weakestSubject(state.sessions, today)} />
             </div>
-            <LastSevenDaysCard minutes={weeklyLoggedMinutes(state.sessions, today)} />
-            <WeakestSubjectCard weakest={weakestSubject(state.sessions, today)} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-5">

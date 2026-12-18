@@ -1,7 +1,7 @@
 "use client";
 
 import { Target } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useStudy } from "@/components/providers/study-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -18,10 +18,25 @@ function hoursText(minutes: number): string {
 }
 
 /**
- * The weekly goal as a ring. It is a progress bar for assistive technology (same name and
- * value text as before). The arc fills from empty on first show; reduced motion shows it at once.
+ * The weekly goal as the focal point of the workspace: a large ring beside the number that
+ * matters, hours studied this week. The ring is a progress bar for assistive technology (same
+ * name and value text as before). The arc fills from empty on first show; reduced motion shows it at once.
  */
-function GoalRing({ percent, valueText, met }: { percent: number; valueText: string; met: boolean }) {
+function GoalRing({
+  percent,
+  valueText,
+  loggedLabel,
+  goalLabel,
+  met,
+  children,
+}: {
+  percent: number;
+  valueText: string;
+  loggedLabel: string;
+  goalLabel: string;
+  met: boolean;
+  children?: ReactNode;
+}) {
   const labelId = useId();
   const arcRef = useRef<SVGCircleElement>(null);
   const clamped = Math.min(Math.max(Number.isFinite(percent) ? percent : 0, 0), 100);
@@ -35,7 +50,7 @@ function GoalRing({ percent, valueText, met }: { percent: number; valueText: str
   }, [clamped]);
 
   return (
-    <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+    <div className="flex min-w-0 items-center gap-4 sm:gap-8">
       <div
         role="progressbar"
         aria-labelledby={labelId}
@@ -43,17 +58,17 @@ function GoalRing({ percent, valueText, met }: { percent: number; valueText: str
         aria-valuemax={100}
         aria-valuenow={Math.round(clamped)}
         aria-valuetext={valueText}
-        className="relative size-24 shrink-0 sm:size-28"
+        className="relative size-32 shrink-0 sm:size-44"
       >
         <svg viewBox="0 0 40 40" aria-hidden className="size-full -rotate-90">
-          <circle cx="20" cy="20" r="16" fill="none" strokeWidth="3.5" className="stroke-surface-4" />
+          <circle cx="20" cy="20" r="17" fill="none" strokeWidth="2.5" className="stroke-surface-4" />
           <circle
             ref={arcRef}
             cx="20"
             cy="20"
-            r="16"
+            r="17"
             fill="none"
-            strokeWidth="3.5"
+            strokeWidth="2.5"
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={100}
@@ -64,19 +79,23 @@ function GoalRing({ percent, valueText, met }: { percent: number; valueText: str
             )}
           />
         </svg>
-        <span aria-hidden className="tnum absolute inset-0 flex items-center justify-center text-xl font-semibold text-ink">
+        <span aria-hidden className="tnum absolute inset-0 flex items-center justify-center text-2xl font-semibold text-ink sm:text-3xl">
           {Math.round(percent)}%
         </span>
       </div>
       <div className="min-w-0">
-        <p id={labelId} className="text-sm font-medium text-ink">
+        <p id={labelId} className="text-sm font-medium text-ink-muted">
           Studied this week
         </p>
-        <p className="tnum mt-0.5 text-xs text-ink-subtle">{valueText}</p>
+        <p className="tnum mt-1 break-words text-3xl font-semibold text-ink md:text-display">{loggedLabel}</p>
+        <p className="tnum mt-1 text-sm text-ink-subtle">of {goalLabel}</p>
+        {children ? <div className="mt-3">{children}</div> : null}
       </div>
     </div>
   );
-}
+}const HERO_CLASSES =
+  "h-full border-accent/30 shadow-[inset_0_1px_0_0_var(--edge-highlight),0_16px_48px_-20px_color-mix(in_srgb,var(--accent)_45%,transparent)] sm:p-6";
+
 /** F5: the weekly goal, how far the last 7 days have come, and the control to change the goal. */
 export function WeeklyGoalCard({ hasEntries }: { hasEntries: boolean }) {
   const { state, dispatch, today } = useStudy();
@@ -129,21 +148,28 @@ export function WeeklyGoalCard({ hasEntries }: { hasEntries: boolean }) {
   }
 
   return (
-    <SectionCard title="Weekly goal" icon={Target} tone={hasEntries ? "raised" : "default"}>
+    <SectionCard
+      title="Weekly goal"
+      icon={Target}
+      tone={hasEntries ? "raised" : "default"}
+      // The one hero of the workspace: an accent hairline and a soft accent halo, both from tokens.
+      className={hasEntries ? HERO_CLASSES : undefined}
+    >
       {hasEntries ? (
-        <div className="flex flex-col gap-3">
-          <GoalRing
-            percent={progress.percent}
-            valueText={`${minutesToHoursLabel(progress.loggedMinutes)} of ${goalLabel}`}
-            met={met}
-          />
+        <GoalRing
+          percent={progress.percent}
+          valueText={`${minutesToHoursLabel(progress.loggedMinutes)} of ${goalLabel}`}
+          loggedLabel={minutesToHoursLabel(progress.loggedMinutes)}
+          goalLabel={goalLabel}
+          met={met}
+        >
           <p className="tnum text-sm text-ink-muted">
             {progress.percent}% of your goal.{" "}
             {met
               ? "Weekly goal reached."
               : `${minutesToHoursLabel(progress.remainingMinutes)} left to reach it.`}
           </p>
-        </div>
+        </GoalRing>
       ) : null}
 
       {editing ? (
