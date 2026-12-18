@@ -98,7 +98,7 @@ export function EntryForm({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
-      className="grid gap-x-4 gap-y-4 sm:grid-cols-2 sm:gap-y-5"
+      className="grid gap-x-4 gap-y-3 sm:grid-cols-2 sm:gap-y-5"
     >
       <Field label="Date" requirement="required" error={errors.date}>
         <DateInput
@@ -133,7 +133,7 @@ export function EntryForm({
       <Field
         label="Topic"
         requirement="optional"
-        hint="What you worked on, for example Linear equations."
+        hint="What you worked on."
         error={errors.topic}
         className="sm:col-span-2"
       >
@@ -161,7 +161,7 @@ export function EntryForm({
       <SegmentedRating
         name="confidence"
         label="Confidence (required)"
-        hint="How well do you feel you know this? 1 is low, 5 is high."
+        hint="1 is low, 5 is high."
         required
         className="sm:col-span-2"
         value={values.confidence}

@@ -71,7 +71,7 @@ export function Select({
               <RadixSelect.Item
                 key={option.value}
                 value={option.value}
-                className="relative flex min-h-9 cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm text-ink-muted outline-none transition-colors duration-fast pointer-coarse:min-h-11 pointer-coarse:text-base data-[highlighted]:bg-surface-4 data-[highlighted]:text-ink data-[state=checked]:text-ink data-[disabled]:opacity-50"
+                className="relative flex min-h-9 cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm text-ink-muted transition-colors duration-fast pointer-coarse:min-h-11 pointer-coarse:text-base data-[highlighted]:bg-surface-4 data-[highlighted]:text-ink data-[state=checked]:text-ink data-[disabled]:opacity-50"
               >
                 <span className="absolute left-2 inline-flex size-4 items-center justify-center text-accent">
                   <RadixSelect.ItemIndicator>
