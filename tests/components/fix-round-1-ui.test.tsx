@@ -72,6 +72,6 @@ describe("Date fields (U1-05)", () => {
     await renderHistoryApp();
     const from = screen.getByLabelText("From date");
     expect(from.className).toContain("focus-within:outline-2");
-    expect(from.className).toContain("focus-within:outline-accent");
+    expect(from.className).toContain("focus-within:outline-focus-ring");
   });
 });

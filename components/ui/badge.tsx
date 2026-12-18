@@ -11,7 +11,7 @@ export type BadgeVariant =
   | "sample";
 
 const variants: Record<BadgeVariant, string> = {
-  neutral: "border-line bg-surface-muted text-ink-muted",
+  neutral: "border-line-hover bg-surface-3 text-ink-muted",
   accent: "border-transparent bg-accent-soft text-accent-soft-ink",
   success: "border-transparent bg-success-soft text-success",
   warning: "border-transparent bg-warning-soft text-warning",
@@ -34,7 +34,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium",
+        "tnum inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-px text-xs font-medium [&_svg]:shrink-0",
         variants[variant],
         className,
       )}

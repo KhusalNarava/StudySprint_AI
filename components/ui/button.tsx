@@ -5,23 +5,27 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent font-medium " +
-  "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 " +
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
+  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-md border font-medium " +
+  "transition-[color,background-color,border-color,box-shadow,transform] duration-fast ease-out " +
+  "active:scale-98 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 " +
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
+  primary:
+    "border-transparent bg-accent-solid text-on-accent shadow-card hover:bg-accent-solid-hover active:bg-accent-solid-pressed",
   secondary:
-    "border-line-strong bg-surface text-ink hover:bg-surface-muted",
-  ghost: "text-ink hover:bg-surface-muted",
-  danger: "bg-danger-solid text-on-danger hover:opacity-90",
+    "border-line-hover bg-surface-2 text-ink shadow-card hover:border-line-strong hover:bg-surface-3 active:bg-surface-4",
+  ghost:
+    "border-transparent text-ink-muted hover:bg-surface-3 hover:text-ink active:bg-surface-4",
+  danger:
+    "border-transparent bg-danger-solid text-on-danger shadow-card hover:brightness-110 active:brightness-95",
 };
 
-// md and lg are always at least 44px. sm is 36px for a mouse and 44px on touch screens.
+// A mouse gets compact controls (32 / 36 / 44 px). Touch screens (pointer: coarse) always get 44 px or more.
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-9 min-w-9 px-3 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-  md: "min-h-11 min-w-11 px-4 text-sm",
-  lg: "min-h-12 min-w-12 px-5 text-base",
+  sm: "min-h-8 min-w-8 px-2.5 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+  md: "min-h-9 min-w-9 px-3.5 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+  lg: "min-h-11 min-w-11 px-5 text-base",
 };
 
 export function buttonClasses(

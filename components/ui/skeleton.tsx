@@ -12,7 +12,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden
-      className={cn("rounded-md bg-surface-muted", className)}
+      className={cn("rounded-md bg-surface-3", className)}
       {...props}
     />
   );

@@ -5,10 +5,11 @@ import { cn } from "./cn";
 import { useFieldControl } from "./field";
 
 export const controlClasses =
-  "block min-h-11 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink " +
-  "placeholder:text-ink-subtle transition-colors duration-150 " +
-  "disabled:cursor-not-allowed disabled:opacity-60 " +
-  "aria-[invalid=true]:border-danger aria-[invalid=true]:border-2";
+  "block min-h-10 w-full min-w-0 rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-base text-ink shadow-card " +
+  "placeholder:text-ink-subtle transition-[border-color,background-color,box-shadow] duration-fast ease-out " +
+  "hover:border-ink-subtle hover:bg-surface-3 focus-visible:border-accent focus-visible:bg-surface-2 " +
+  "pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-50 " +
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-danger";
 
 type InputProps = ComponentPropsWithRef<"input">;
 
@@ -52,7 +53,7 @@ export function NumberInput({
         controlClasses,
         "tnum",
         // Chrome puts focus on a part inside the date field, so :focus-visible on the field itself is not enough.
-        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring",
         className,
       )}
       {...props}
@@ -73,7 +74,7 @@ export function DateInput({
         controlClasses,
         "tnum",
         // Chrome puts focus on a part inside the date field, so :focus-visible on the field itself is not enough.
-        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring",
         className,
       )}
       {...props}

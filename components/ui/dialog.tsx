@@ -46,7 +46,7 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
+        <RadixDialog.Overlay className="fixed inset-0 z-(--z-overlay) bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <RadixDialog.Content
           role={role}
           onOpenAutoFocus={(event) => {
@@ -67,17 +67,18 @@ export function Dialog({
             openerRef.current = null;
           }}
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col",
-            "overflow-hidden rounded-lg border border-line bg-surface text-ink shadow-overlay",
+            "fixed left-1/2 top-1/2 z-(--z-overlay) flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col",
+            "overflow-hidden rounded-xl border border-line-hover bg-surface-overlay text-ink shadow-overlay",
+            "data-[state=closed]:animate-scale-out data-[state=open]:animate-scale-in",
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5">
+          <div className="flex items-start justify-between gap-3 px-6 pb-2 pt-6">
             <div className="min-w-0">
-              <RadixDialog.Title className="font-serif text-xl font-semibold text-ink">
+              <RadixDialog.Title className="text-lg font-semibold text-ink">
                 {title}
               </RadixDialog.Title>
-              <RadixDialog.Description className="mt-1 text-sm text-ink-muted">
+              <RadixDialog.Description className="mt-1 text-sm text-ink-subtle">
                 {description}
               </RadixDialog.Description>
             </div>
@@ -85,20 +86,20 @@ export function Dialog({
               <RadixDialog.Close asChild>
                 <IconButton
                   aria-label="Close"
-                  icon={<X aria-hidden className="size-5" />}
+                  icon={<X aria-hidden className="size-4" />}
                   size="sm"
-                  className="-mr-2 -mt-2"
+                  className="-mr-2 -mt-1.5"
                 />
               </RadixDialog.Close>
             ) : null}
           </div>
           {children ? (
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               {children}
             </div>
           ) : null}
           {footer ? (
-            <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4">
+            <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
               {footer}
             </div>
           ) : null}

@@ -107,21 +107,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 if (!open) dismiss(item.id);
               }}
               className={cn(
-                "flex items-start gap-3 rounded-lg border border-line-strong bg-surface p-3 text-ink shadow-overlay",
+                "flex items-start gap-3 rounded-lg border border-line-hover bg-surface-overlay p-3 pl-3.5 text-ink shadow-overlay",
+                "data-[state=open]:animate-toast-in data-[state=closed]:animate-fade-out",
                 "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x)",
+                "data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-[translate] data-[swipe=cancel]:duration-base",
                 "data-[swipe=end]:translate-x-(--radix-toast-swipe-end-x)",
               )}
             >
               <Icon
                 aria-hidden
-                className={cn("mt-0.5 size-5 shrink-0", toneClass[tone])}
+                className={cn("mt-0.5 size-4.5 shrink-0", toneClass[tone])}
               />
-              <div className="min-w-0 flex-1">
-                <RadixToast.Title className="text-sm font-medium">
+              <div className="min-w-0 flex-1 py-px">
+                <RadixToast.Title className="text-sm font-medium text-ink">
                   {item.title}
                 </RadixToast.Title>
                 {item.description ? (
-                  <RadixToast.Description className="mt-0.5 text-sm text-ink-muted">
+                  <RadixToast.Description className="mt-0.5 text-sm text-ink-subtle">
                     {item.description}
                   </RadixToast.Description>
                 ) : null}
@@ -150,7 +152,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </RadixToast.Root>
           );
         })}
-        <RadixToast.Viewport className="fixed inset-x-4 bottom-(--shell-bottom-inset) z-[70] m-0 flex list-none flex-col gap-2 p-0 outline-none lg:left-auto lg:right-4 lg:w-96" />
+        <RadixToast.Viewport className="fixed inset-x-4 bottom-(--shell-bottom-inset) z-(--z-toast) m-0 flex list-none flex-col gap-2 p-0 outline-none lg:left-auto lg:right-6 lg:w-96" />
       </RadixToast.Provider>
     </ToastContext.Provider>
   );

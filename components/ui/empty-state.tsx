@@ -25,17 +25,19 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-3 rounded-lg border border-dashed border-line-strong px-5 py-8 sm:items-center sm:text-center",
+        "flex animate-fade-in flex-col items-start gap-3 rounded-lg border border-dashed border-line-hover px-5 py-10 sm:items-center sm:text-center",
         className,
       )}
     >
       {Icon ? (
-        <Icon aria-hidden className="size-8 text-ink-subtle" strokeWidth={1.5} />
+        <span className="inline-flex size-10 items-center justify-center rounded-lg border border-line-hover bg-surface-2 text-ink-subtle shadow-card">
+          <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+        </span>
       ) : null}
-      <Heading className="font-serif text-lg font-semibold text-ink">
+      <Heading className="text-lg font-semibold text-ink">
         {title}
       </Heading>
-      <p className="max-w-prose text-sm text-ink-muted">{description}</p>
+      <p className="max-w-prose text-sm text-ink-subtle">{description}</p>
       {action ? <div className="mt-1">{action}</div> : null}
     </div>
   );

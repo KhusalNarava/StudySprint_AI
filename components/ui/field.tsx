@@ -82,7 +82,7 @@ export function Field({
         </label>
         {children}
         {hasHint ? (
-          <p id={hintId} className="text-xs text-ink-muted">
+          <p id={hintId} className="text-xs text-ink-subtle">
             {hint}
           </p>
         ) : null}

@@ -8,25 +8,25 @@ const tones = {
   info: {
     icon: Info,
     label: "Information",
-    box: "border-line bg-info-soft",
+    box: "border-transparent bg-info-soft",
     text: "text-info",
   },
   success: {
     icon: CheckCircle2,
     label: "Good news",
-    box: "border-line bg-success-soft",
+    box: "border-transparent bg-success-soft",
     text: "text-success",
   },
   warning: {
     icon: AlertTriangle,
     label: "Heads up",
-    box: "border-line bg-warning-soft",
+    box: "border-transparent bg-warning-soft",
     text: "text-warning",
   },
   danger: {
     icon: OctagonAlert,
     label: "Needs attention",
-    box: "border-line bg-danger-soft",
+    box: "border-transparent bg-danger-soft",
     text: "text-danger",
   },
 } as const;
@@ -61,11 +61,11 @@ export function AlertCard({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("flex min-w-0 gap-3 rounded-lg border p-4", box, className)}
+      className={cn("flex min-w-0 animate-rise-in gap-3 rounded-lg border p-4 shadow-card", box, className)}
     >
-      <Icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", text)} />
+      <Icon aria-hidden className={cn("mt-0.5 size-4.5 shrink-0", text)} />
       <div className="min-w-0 flex-1">
-        <Heading id={titleId} className="text-base font-semibold text-ink">
+        <Heading id={titleId} className="text-sm font-semibold text-ink">
           <span className="sr-only">{label}: </span>
           {title}
         </Heading>

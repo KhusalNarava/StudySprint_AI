@@ -72,11 +72,11 @@ export function SegmentedRating({
             />
             <span
               className={cn(
-                "tnum flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface text-base font-medium text-ink",
-                "transition-colors duration-150 hover:bg-surface-muted",
-                "peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent",
-                "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
-                "peer-disabled:cursor-not-allowed peer-disabled:opacity-60",
+                "tnum flex min-h-10 min-w-10 cursor-pointer select-none items-center justify-center rounded-md border border-line-strong bg-surface-2 text-base font-medium text-ink-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                "transition-[color,background-color,border-color,transform] duration-fast ease-out hover:bg-surface-3 hover:text-ink active:scale-98",
+                "peer-checked:border-accent-solid peer-checked:bg-accent-solid peer-checked:text-on-accent peer-checked:shadow-card",
+                "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring",
+                "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
               )}
             >
               {step}
@@ -85,7 +85,7 @@ export function SegmentedRating({
         ))}
       </div>
       <p
-        className="mt-1 flex max-w-sm justify-between text-xs text-ink-muted"
+        className="mt-1.5 flex max-w-sm justify-between text-xs text-ink-subtle"
         aria-hidden
       >
         <span>1 = low</span>

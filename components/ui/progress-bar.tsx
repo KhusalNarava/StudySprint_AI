@@ -44,12 +44,12 @@ export function ProgressBar({
         aria-valuemax={safeMax}
         aria-valuenow={safeValue}
         aria-valuetext={valueText}
-        className="h-2.5 w-full overflow-hidden rounded-full border border-line-strong bg-surface-muted"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-4"
       >
         <div
           className={cn(
-            "h-full rounded-full transition-[width] duration-150",
-            tone === "success" ? "bg-success" : "bg-accent",
+            "h-full origin-left rounded-full transition-[width] duration-slow ease-out motion-safe:animate-grow-x",
+            tone === "success" ? "bg-success" : "bg-accent-solid",
           )}
           style={{ width: `${percent}%` }}
         />

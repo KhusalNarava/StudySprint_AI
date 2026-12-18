@@ -49,7 +49,7 @@ export function Select({
         aria-label={ariaLabel}
         className={cn(
           controlClasses,
-          "flex items-center justify-between gap-2 text-left data-[placeholder]:text-ink-subtle",
+          "flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-ink-subtle data-[state=open]:border-accent",
           className,
         )}
       >
@@ -57,23 +57,23 @@ export function Select({
           <RadixSelect.Value placeholder={placeholder} />
         </span>
         <RadixSelect.Icon>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-muted" />
+          <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-subtle" />
         </RadixSelect.Icon>
       </RadixSelect.Trigger>
       <RadixSelect.Portal>
         <RadixSelect.Content
           position="popper"
           sideOffset={4}
-          className="z-[60] max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-line-strong bg-surface text-ink shadow-overlay"
+          className="z-(--z-popover) max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] origin-(--radix-select-content-transform-origin) overflow-hidden rounded-lg border border-line-hover bg-surface-overlay text-ink shadow-overlay data-[state=open]:animate-scale-in"
         >
           <RadixSelect.Viewport className="p-1">
             {options.map((option) => (
               <RadixSelect.Item
                 key={option.value}
                 value={option.value}
-                className="relative flex min-h-11 cursor-default select-none items-center rounded-sm py-2 pl-8 pr-3 text-base outline-none data-[highlighted]:bg-accent-soft data-[highlighted]:text-accent-soft-ink data-[disabled]:opacity-60"
+                className="relative flex min-h-9 cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm text-ink-muted outline-none transition-colors duration-fast pointer-coarse:min-h-11 pointer-coarse:text-base data-[highlighted]:bg-surface-4 data-[highlighted]:text-ink data-[state=checked]:text-ink data-[disabled]:opacity-50"
               >
-                <span className="absolute left-2 inline-flex size-4 items-center justify-center">
+                <span className="absolute left-2 inline-flex size-4 items-center justify-center text-accent">
                   <RadixSelect.ItemIndicator>
                     <Check aria-hidden className="size-4" />
                   </RadixSelect.ItemIndicator>
