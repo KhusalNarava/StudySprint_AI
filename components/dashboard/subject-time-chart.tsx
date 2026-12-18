@@ -20,33 +20,34 @@ export function SubjectTimeChart({ rows }: { rows: readonly SubjectMinutes[] }) 
 
   return (
     <div>
-      <ul
+      <div
         role="img"
         aria-label="Bar chart of study time per subject over the last 7 days. The same numbers are in the table below."
-        className="flex flex-col gap-3"
       >
-        {rows.map((row, index) => {
-          const percent = Math.max(MIN_BAR_PERCENT, Math.round((row.minutes / max) * 100));
-          const time = minutesToHoursLabel(row.minutes);
-          return (
-            <li
-              key={row.subjectKey}
-              title={`${row.subject}: ${time}`}
-              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5"
-            >
-              <span className="min-w-0 truncate text-sm text-ink">{row.subject}</span>
-              <span className="tnum text-sm font-medium text-ink-muted">{time}</span>
-              <span className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-3">
-                <span
-                  className={`block h-full min-w-1 origin-left animate-grow-x rounded-full ${BAR_COLORS[index % BAR_COLORS.length]}`}
-                  // Each bar starts a little after the one above it: a third of the fast duration per row.
-                  style={{ width: `${percent}%`, animationDelay: "calc(var(--row) * var(--duration-fast) / 3)", "--row": index } as CSSProperties}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+        <ul className="flex flex-col gap-3">
+          {rows.map((row, index) => {
+            const percent = Math.max(MIN_BAR_PERCENT, Math.round((row.minutes / max) * 100));
+            const time = minutesToHoursLabel(row.minutes);
+            return (
+              <li
+                key={row.subjectKey}
+                title={`${row.subject}: ${time}`}
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5"
+              >
+                <span className="min-w-0 truncate text-sm text-ink">{row.subject}</span>
+                <span className="tnum text-sm font-medium text-ink-muted">{time}</span>
+                <span className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-3">
+                  <span
+                    className={`block h-full min-w-1 origin-left animate-grow-x rounded-full ${BAR_COLORS[index % BAR_COLORS.length]}`}
+                    // Each bar starts a little after the one above it: a third of the fast duration per row.
+                    style={{ width: `${percent}%`, animationDelay: "calc(var(--row) * var(--duration-fast) / 3)", "--row": index } as CSSProperties}
+                  />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       <details className="group mt-4 text-sm">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm font-medium text-accent hover:text-ink [&::-webkit-details-marker]:hidden">
