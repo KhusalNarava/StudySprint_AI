@@ -111,13 +111,16 @@ export function WorkspaceView() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-5">
-            <section aria-labelledby="alerts-heading" className="flex min-w-0 flex-col gap-3">
-              <h2 id="alerts-heading" className="flex items-center gap-2 text-sm font-medium text-ink-muted">
-                <Bell aria-hidden className="size-4 text-ink-subtle" strokeWidth={1.75} />
-                Alerts
-              </h2>
-              <AlertList />
-            </section>
+            <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+              <section aria-labelledby="alerts-heading" className="flex flex-col gap-3">
+                <h2 id="alerts-heading" className="flex items-center gap-2 text-sm font-medium text-ink-muted">
+                  <Bell aria-hidden className="size-4 text-ink-subtle" strokeWidth={1.75} />
+                  Alerts
+                </h2>
+                <AlertList />
+              </section>
+              <ExamCard />
+            </div>
 
             <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
               <SectionCard title="Study time per subject" icon={BarChart3}>
@@ -129,7 +132,6 @@ export function WorkspaceView() {
                   </p>
                 )}
               </SectionCard>
-              <ExamCard />
             </div>
           </div>
         </>
