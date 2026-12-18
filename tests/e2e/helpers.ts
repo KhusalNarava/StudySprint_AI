@@ -44,6 +44,14 @@ export async function openApp(page: Page, hash = ""): Promise<void> {
   await waitReady(page);
 }
 
+/** On a phone the History filters are folded until opened or a filter is active. */
+export async function showHistoryFilters(page: Page): Promise<void> {
+  const subject = page.getByRole("combobox", { name: "Subject" });
+  if (await subject.isVisible()) return;
+  const toggle = page.getByRole("button", { name: /^Filters \(/ });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
 export async function waitReady(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText(/^Loading (your|the)/)).toHaveCount(0);

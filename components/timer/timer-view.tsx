@@ -237,7 +237,7 @@ function TimerPanel() {
   const setupLocked = phase !== "idle";
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <p className="text-base text-ink-muted">
         The timer measures real time that has passed, even if this tab is in the background. It never saves anything
         by itself: when you finish you choose whether to log the session.
@@ -304,7 +304,7 @@ function TimerPanel() {
             <p className="text-sm text-ink-muted">
               Time left
             </p>
-            <p className="tnum text-display font-semibold text-ink">
+            <p className="tnum text-display font-semibold text-ink lg:text-7xl lg:leading-none">
               {formatClockMs(remaining, "up")}
             </p>
           </div>

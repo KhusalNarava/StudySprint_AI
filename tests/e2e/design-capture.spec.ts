@@ -3,7 +3,7 @@
 // Nothing is asserted except that each screen can be reached; the pictures are judged by a person.
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { addEntry, entryDialog, expect, gotoView, loadSample, openApp, test } from "./helpers";
+import { addEntry, entryDialog, expect, gotoView, loadSample, openApp, showHistoryFilters, test } from "./helpers";
 
 const DIR = process.env.E2E_SHOTS_DIR;
 test.skip(!DIR, "set E2E_SHOTS_DIR to capture screenshots");
@@ -52,6 +52,7 @@ for (const scheme of ["light", "dark"] as const) {
       await loadSample(page);
       await shot(page, "10-workspace-sample");
       await gotoView(page, "history");
+      await showHistoryFilters(page);
       await shot(page, "11-history-sample");
       await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("zzz");
       await expect(page.getByRole("heading", { name: "No entries match these filters" })).toBeVisible();

@@ -16,8 +16,9 @@ import { MatrixChart } from "./matrix-chart";
 import { QuadrantGlyph } from "./quadrant-glyph";
 import { useMinWidth } from "./use-min-width";
 
-/** Below this width the chart is left out and the table-style list comes first. */
-export const CHART_MIN_WIDTH_PX = 640;
+/** Below this width the chart is left out. Phones still get a shorter chart. */
+export const CHART_MIN_WIDTH_PX = 320;
+const WIDE_CHART_PX = 640;
 const TABLE_MIN_WIDTH_PX = 768;
 
 function HistoryLink({ subject }: { subject: MatrixSubject }) {
@@ -101,7 +102,12 @@ function MatrixStack({ matrix, labelId }: { matrix: EffortConfidenceMatrix; labe
               <dd>{formatAverage(subject.averageConfidence)}</dd>
             </div>
           </dl>
-          <p className="mt-2 text-sm text-ink-muted">{describeMatrixReason(subject, matrix)}</p>
+          <details className="mt-2 text-sm">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent">
+              Why this group
+            </summary>
+            <p className="text-ink-muted">{describeMatrixReason(subject, matrix)}</p>
+          </details>
           <div className="mt-3">
             <HistoryLink subject={subject} />
           </div>
@@ -145,6 +151,7 @@ export function MatrixSection({ matrix, windowSentence }: MatrixSectionProps) {
   const headingId = useId();
   const tableLabelId = useId();
   const showChart = useMinWidth(CHART_MIN_WIDTH_PX);
+  const wideChart = useMinWidth(WIDE_CHART_PX);
   const showTable = useMinWidth(TABLE_MIN_WIDTH_PX);
   const low = formatAverage(matrix.lowThreshold);
   const high = formatAverage(matrix.highThreshold);
@@ -196,7 +203,7 @@ export function MatrixSection({ matrix, windowSentence }: MatrixSectionProps) {
                 aria-label={`Scatter chart with ${plural(matrix.subjects.length, "subject")}. The same numbers are in the table below.`}
                 className="min-w-0 rounded-lg border border-line bg-surface p-2"
               >
-                <MatrixChart matrix={matrix} />
+                <MatrixChart matrix={matrix} height={wideChart ? undefined : 240} />
               </div>
             </figure>
           ) : (

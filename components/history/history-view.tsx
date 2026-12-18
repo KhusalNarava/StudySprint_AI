@@ -3,6 +3,7 @@
 import { History as HistoryIcon, SearchX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { readSubjectFromHash } from "@/components/analytics/history-link";
+import { useMinWidth } from "@/components/analytics/use-min-width";
 import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { useStudy } from "@/components/providers/study-provider";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,8 @@ export function HistoryView() {
     ...NO_FILTERS,
     subjectKey: typeof window === "undefined" ? "" : readSubjectFromHash(window.location.hash),
   }));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const wideFilters = useMinWidth(768);
   const countRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -83,6 +86,7 @@ export function HistoryView() {
     : { ...filters, subjectKey: "" };
   const visible = filterSessions(sortHistory(state.sessions), effective);
   const activeCount = activeFilterCount(effective);
+  const filtersShown = wideFilters || filtersOpen || activeCount > 0;
   const rangeBackwards = isDateRangeBackwards(effective.from, effective.to);
 
   // Whatever was focused (a deleted row, the Reset button) is gone, so keep focus on the page.
@@ -131,15 +135,29 @@ export function HistoryView() {
       ) : (
         <>
           <section aria-labelledby="history-filters-heading" className="flex flex-col gap-3">
-            <h2 id="history-filters-heading" className="font-serif text-lg font-semibold text-ink">
+            <h2
+              id="history-filters-heading"
+              className={wideFilters ? "font-serif text-lg font-semibold text-ink" : "sr-only"}
+            >
               Filters
             </h2>
-            <HistoryFilters
-              filters={effective}
-              subjects={subjects}
-              onChange={setFilters}
-              rangeError={rangeBackwards ? RANGE_ERROR : null}
-            />
+            {wideFilters ? null : (
+              <Button
+                variant="secondary"
+                aria-expanded={filtersShown}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                Filters ({activeCount})
+              </Button>
+            )}
+            {filtersShown ? (
+              <HistoryFilters
+                filters={effective}
+                subjects={subjects}
+                onChange={setFilters}
+                rangeError={rangeBackwards ? RANGE_ERROR : null}
+              />
+            ) : null}
           </section>
 
           <section aria-labelledby="history-entries-heading" className="flex flex-col gap-3">

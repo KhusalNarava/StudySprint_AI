@@ -94,6 +94,8 @@ function MatrixTooltip({ active, payload }: { active?: boolean; payload?: readon
 
 export interface MatrixChartProps {
   matrix: EffortConfidenceMatrix;
+  /** Shorter plot on a phone. Defaults to the desktop height. */
+  height?: number;
 }
 
 /**
@@ -101,7 +103,7 @@ export interface MatrixChartProps {
  * subject. Quadrant lines come from the library's median and thresholds. The chart is
  * decoration for the sighted; the table beside it holds the same numbers for everyone.
  */
-export function MatrixChart({ matrix }: MatrixChartProps) {
+export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT }: MatrixChartProps) {
   const points: MatrixPoint[] = matrix.subjects.map((subject) => ({
     subjectKey: subject.subjectKey,
     subject: subject.subject,
@@ -119,17 +121,18 @@ export function MatrixChart({ matrix }: MatrixChartProps) {
   return (
     <div
       className={
-        "h-[380px] w-full min-w-0 overflow-hidden " +
+        "w-full min-w-0 overflow-hidden " +
         "[&_.recharts-cartesian-axis-tick-value]:fill-ink-muted [&_.recharts-cartesian-axis-tick-value]:text-xs " +
         "[&_.recharts-label]:fill-ink-muted [&_.recharts-label]:text-xs " +
         "[&_.recharts-cartesian-axis-line]:stroke-line-strong [&_.recharts-cartesian-axis-tick-line]:stroke-line-strong " +
         "[&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-reference-line-line]:stroke-ink-muted"
       }
+      style={{ height }}
     >
       <ResponsiveContainer
         width="100%"
-        height={MATRIX_CHART_HEIGHT}
-        initialDimension={{ width: 640, height: MATRIX_CHART_HEIGHT }}
+        height={height}
+        initialDimension={{ width: 640, height }}
       >
         <ScatterChart accessibilityLayer={false} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" />

@@ -15,6 +15,7 @@ import {
   openAddDialog,
   openApp,
   region,
+  showHistoryFilters,
   test,
   waitReady,
 } from "./helpers";
@@ -272,6 +273,7 @@ test.describe("step 7 - QA-14, QA-15: filters", () => {
     await loadSample(page);
     await expect(page.getByText("Showing 25 of 25 entries")).toBeVisible();
     await expect(page.getByRole("button", { name: "Reset Filters" })).toHaveCount(0);
+    await showHistoryFilters(page);
 
     await page.getByRole("combobox", { name: "Subject" }).selectOption({ label: "Physics" });
     await expect(page.getByText(/Showing 7 of 25 entries/)).toBeVisible();
@@ -292,6 +294,7 @@ test.describe("step 7 - QA-14, QA-15: filters", () => {
     await expect(page.getByRole("heading", { name: "No study entries yet" })).toHaveCount(0); // distinct from "no records ever"
 
     await page.getByRole("button", { name: "Reset Filters" }).click();
+    await showHistoryFilters(page);
     await expect(page.getByText("Showing 25 of 25 entries")).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Subject" })).toHaveValue("");
     await expect(page.getByRole("textbox", { name: "From date" })).toHaveValue("");
@@ -301,6 +304,7 @@ test.describe("step 7 - QA-14, QA-15: filters", () => {
   test("a backwards date range is explained instead of silently showing nothing", async ({ page }) => {
     await openApp(page, "#history");
     await loadSample(page);
+    await showHistoryFilters(page);
     await page.getByRole("textbox", { name: "From date" }).fill(daysAgo(1));
     await page.getByRole("textbox", { name: "To date" }).fill(daysAgo(5));
     await expect(page.getByText(/From date is after the To date/)).toBeVisible();
@@ -310,6 +314,7 @@ test.describe("step 7 - QA-14, QA-15: filters", () => {
   test("text search matches subject or topic, case-insensitively", async ({ page }) => {
     await openApp(page, "#history");
     await loadSample(page);
+    await showHistoryFilters(page);
     await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("WAVES");
     await expect(page.getByText(/Showing 2 of 25 entries/)).toBeVisible();
     await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("chem");

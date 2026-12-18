@@ -65,7 +65,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
       </a>
 
       <header className="sticky top-0 z-20 border-b border-line bg-canvas">
-        <div className="mx-auto flex min-h-15 max-w-screen-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 lg:px-6">
+        <div className="mx-auto flex h-15 max-w-screen-2xl flex-nowrap items-center justify-between gap-x-4 px-4 lg:px-6">
           <p className="flex min-w-0 items-center gap-2 font-serif text-lg font-semibold text-ink">
             <GraduationCap
               aria-hidden
