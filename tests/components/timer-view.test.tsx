@@ -278,6 +278,18 @@ describe("finishing and logging", () => {
     expect(storedSessions()[0]).toMatchObject({ subject: "Physics", topic: "Optics", minutes: 1, date: TODAY, selfReportedConfidence: 4 });
   });
 
+  it("a finished 15 minute chip timer hands 15 minutes to the log form", async () => {
+    const user = userEvent.setup();
+    await renderTimer();
+    await user.type(screen.getByLabelText(/^Subject/), "Physics");
+    click("15 min");
+    click("Start");
+    advance(15 * 60_000);
+    click("Log this session");
+    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
+    expect(form.getByLabelText(/^Minutes studied/)).toHaveValue("15");
+  });
+
   it("keeps the timer after the form opens and after it is cancelled", async () => {
     const user = userEvent.setup();
     await renderTimer();

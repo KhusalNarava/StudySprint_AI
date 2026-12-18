@@ -173,7 +173,8 @@ const headingProbe = () => {
   });
   return {
     h1: document.querySelectorAll("h1").length,
-    banner: document.querySelectorAll("header, [role=banner]").length,
+    // A <header> inside article, aside, main, nav or section is not a banner landmark (HTML-AAM); only the page header is.
+    banner: Array.from(document.querySelectorAll("header, [role=banner]")).filter((el) => el.matches("[role=banner]") || !el.parentElement?.closest("article, aside, main, nav, section")).length,
     nav: document.querySelectorAll("nav, [role=navigation]").length,
     main: document.querySelectorAll("main, [role=main]").length,
     skips,
@@ -445,31 +446,37 @@ test.describe("chart text", () => {
       await openApp(page);
       await loadSample(page);
       const bad: string[] = [];
+      // The workspace chart is drawn from plain HTML rows (subject name and time); the matrix is a Recharts SVG.
       for (const view of ["workspace", "analytics"] as const) {
         await gotoView(page, view);
-        // Wait until the chart is fully drawn: the workspace chart has the axis title, the matrix has its quadrant names.
-        await expect(page.locator("svg text", { hasText: view === "workspace" ? /^Time studied/ : /Effort Trap/ }).first()).toBeVisible();
-        await expect(page.locator("svg text", { hasText: /^(0|1)$/ }).first()).toBeVisible(); // and the first axis ticks
-        bad.push(...(await page.evaluate(() => {
+        if (view === "workspace") {
+          await expect(page.locator('ul[role="img"] li > span:nth-child(-n+2)').first()).toBeVisible();
+        } else {
+          // Wait until the chart is fully drawn: the matrix has its quadrant names, then the first axis ticks.
+          await expect(page.locator("svg text", { hasText: /Effort Trap/ }).first()).toBeVisible();
+          await expect(page.locator("svg text", { hasText: /^(0|1)$/ }).first()).toBeVisible();
+        }
+        bad.push(...(await page.evaluate((selector) => {
           const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
           const L = (v: number[]) => v.map((x) => ((x /= 255) <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
           const out: string[] = [];
-          for (const t of Array.from(document.querySelectorAll("svg text"))) {
+          const found = document.querySelectorAll(selector);
+          if (found.length === 0) out.push(`no text found for ${selector}`);
+          for (const t of Array.from(found)) {
             let holder: Element | null = t.parentElement;
             while (holder && !(((getComputedStyle(holder).backgroundColor.match(/[\d.]+/g) ?? [])[3] ?? "1") !== "0" && getComputedStyle(holder).backgroundColor !== "rgba(0, 0, 0, 0)")) holder = holder.parentElement;
             const bg = rgb(getComputedStyle(holder ?? document.documentElement).backgroundColor);
-            const fg = rgb(getComputedStyle(t).fill);
+            const fg = rgb(t instanceof SVGElement ? getComputedStyle(t).fill : getComputedStyle(t).color);
             const ratio = (Math.max(L(fg), L(bg)) + 0.05) / (Math.min(L(fg), L(bg)) + 0.05);
             if (ratio < 4.5) out.push(`"${(t.textContent ?? "").trim().slice(0, 24)}" ${ratio.toFixed(2)}`);
           }
           return Array.from(new Set(out)).slice(0, 6);
-        })).map((s) => `${view}: ${s}`));
+        }, view === "workspace" ? 'ul[role="img"] li > span:nth-child(-n+2)' : "svg text")).map((s) => `${view}: ${s}`));
       }
       expect(bad).toEqual([]);
     });
   }
 });
-
 test.describe("motion and colour scheme", () => {
   test("reduced motion removes transitions and animations", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
