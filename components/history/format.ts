@@ -1,29 +1,16 @@
-import { parseLocalDate } from "@/lib/date";
+import { formatDisplayDate } from "@/lib/date";
 import { minutesToHoursLabel } from "@/lib/schemas";
 import type { StudySession } from "@/lib/types";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-/** "17 Dec 2026" in the student's own language and order. Falls back to the key itself. */
-export function formatDisplayDate(dateKey: string): string {
-  const date = parseLocalDate(dateKey);
-  return date ? dateFormat.format(date) : dateKey;
-}
+export { formatDisplayDate };
 
 export function entriesLabel(count: number): string {
   return count === 1 ? "1 entry" : `${count} entries`;
 }
 
-/** "90 min" and, from one hour up, the same time as hours and minutes ("1 h 30 min"). */
-export function formatMinutes(minutes: number): { minutes: string; hours: string | null } {
-  return {
-    minutes: `${minutes} min`,
-    hours: minutes >= 60 ? minutesToHoursLabel(minutes) : null,
-  };
+/** One value: "45 min" under an hour, "1 h" or "1 h 30 min" from one hour up. */
+export function formatMinutes(minutes: number): string {
+  return minutesToHoursLabel(minutes);
 }
 
 /** Plain words for the rating column, for example "3 of 5" or "self 3, verified 4". */

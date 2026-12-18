@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "@/lib/date";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addLocalDays } from "../lib/date";
 import { generateInsights, insightsEmptyReason, type InsightCard, type InsightState } from "../lib/insights";
@@ -62,7 +63,7 @@ describe("populated data (sample sessions)", () => {
     expect(card?.title).toContain("History");
     expect(card?.body).toContain("2.33 out of 5");
     expect(card?.body).toContain("8 days ago");
-    expect(card?.evidence.join(" | ")).toContain("Last studied: " + ago(8));
+    expect(card?.evidence.join(" | ")).toContain("Last studied: " + formatDisplayDate(ago(8)));
     expect(card?.action).toEqual({ kind: "open_subject", subjectKey: "history" });
   });
 

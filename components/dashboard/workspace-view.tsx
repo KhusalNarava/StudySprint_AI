@@ -50,22 +50,27 @@ export function WorkspaceView() {
           <div>
             <Button size="lg" onClick={() => openNew()}>
               <Plus aria-hidden className="size-5" />
-              Log a study session
+              Log a session
             </Button>
           </div>
 
+          <p className="text-sm text-ink-muted">{WINDOW_NOTE}</p>
+
           <WeeklyGoalCard hasEntries />
 
-          <SectionCard title="Alerts">
+          <section aria-labelledby="alerts-heading" className="flex flex-col gap-3">
+            <h2 id="alerts-heading" className="font-serif text-lg font-semibold text-ink">
+              Alerts
+            </h2>
             <AlertList />
-          </SectionCard>
+          </section>
 
           <div className="grid gap-4 md:grid-cols-2">
             <LastSevenDaysCard minutes={weeklyLoggedMinutes(state.sessions, today)} />
             <WeakestSubjectCard weakest={weakestSubject(state.sessions, today)} />
           </div>
 
-          <SectionCard title="Study time per subject" description={WINDOW_NOTE}>
+          <SectionCard title="Study time per subject">
             {subjectRows.length > 0 ? (
               <SubjectTimeChart rows={subjectRows} />
             ) : (
@@ -83,7 +88,7 @@ export function WorkspaceView() {
             description="Add your first study entry to see your weekly progress, alerts and subject totals, or load fictional sample data to see how the app works."
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                <Button onClick={() => openNew()}>Add your first study entry</Button>
+                <Button onClick={() => openNew()}>Add your first session</Button>
                 <Button variant="secondary" onClick={data.requestLoadSample}>
                   Load sample data
                 </Button>

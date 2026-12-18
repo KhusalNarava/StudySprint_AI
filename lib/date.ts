@@ -97,6 +97,18 @@ export function daysBetweenLocalDates(from: string, to: string): number {
   return toDayNumber(b) - toDayNumber(a);
 }
 
+const displayDateFormat = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** The one way a date is written for the student, in their own language and order (for example "Dec 17, 2026"). Falls back to the key itself. */
+export function formatDisplayDate(dateKey: string): string {
+  const date = parseLocalDate(dateKey);
+  return date ? displayDateFormat.format(date) : dateKey;
+}
+
 // True when both keys are real dates and `from` is after `to`. Date keys sort the same as the days they name.
 export function isDateRangeBackwards(from: string, to: string): boolean {
   return isValidDateKey(from) && isValidDateKey(to) && from > to;

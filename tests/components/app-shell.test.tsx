@@ -84,15 +84,15 @@ describe("AppShell", () => {
     expect(resolveViewId("")).toBe("workspace");
   });
 
-  it("renders the Add study entry button only when onAddEntry is given", async () => {
+  it("renders the Log a session button only when onAddEntry is given", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<AppShell />);
-    expect(screen.queryByRole("button", { name: /add study entry/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /log a session/i })).toBeNull();
     unmount();
 
     const onAddEntry = vi.fn();
     render(<AppShell onAddEntry={onAddEntry} />);
-    await user.click(screen.getByRole("button", { name: /add study entry/i }));
+    await user.click(screen.getByRole("button", { name: /log a session/i }));
     expect(onAddEntry).toHaveBeenCalledTimes(1);
   });
 });

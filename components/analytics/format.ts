@@ -6,24 +6,12 @@ import {
   type Quadrant,
   type TrajectoryDirection,
 } from "@/lib/analytics";
-import { parseLocalDate } from "@/lib/date";
+import { formatDisplayDate } from "@/lib/date";
 import { minutesToHoursLabel } from "@/lib/schemas";
 
-// Fixed English month names, so the wording never depends on the browser's locale.
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-
-/** "19 Nov", or "19 Nov 2026" with the year. Falls back to the key itself. */
-export function formatDay(dateKey: string, withYear: boolean): string {
-  const date = parseLocalDate(dateKey);
-  if (!date) return dateKey;
-  const text = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return withYear ? `${text} ${date.getFullYear()}` : text;
-}
-
-/** "Last 30 days: 19 Nov to 18 Dec". The year is added to both dates when they differ. */
+/** "Last 30 days: Nov 19, 2026 to Dec 18, 2026". Dates are written like everywhere else in the app. */
 export function formatWindowSentence(window: AnalyticsWindow): string {
-  const sameYear = window.start.slice(0, 4) === window.end.slice(0, 4);
-  return `Last ${window.days} days: ${formatDay(window.start, !sameYear)} to ${formatDay(window.end, !sameYear)}`;
+  return `Last ${window.days} days: ${formatDisplayDate(window.start)} to ${formatDisplayDate(window.end)}`;
 }
 
 /** "45 min", "1 h", "1 h 30 min". A half minute (a median) is shown as it is. */

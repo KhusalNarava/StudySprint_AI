@@ -13,7 +13,7 @@ import {
   sessionsInAnalyticsWindow,
   subjectStats,
 } from "./analytics";
-import { daysBetweenLocalDates, isValidDateKey, isWithinRollingSevenDays } from "./date";
+import { daysBetweenLocalDates, formatDisplayDate, isValidDateKey, isWithinRollingSevenDays } from "./date";
 import { DEFAULT_INACTIVITY_THRESHOLD_DAYS, effectiveConfidence, minutesBySubject, weakestSubject, weeklyProgress } from "./selectors";
 import type { StudySprintState } from "./types";
 
@@ -107,7 +107,7 @@ export function generateInsights(state: InsightState, today: string): InsightCar
       evidence: [
         `Average confidence: ${formatAverage(neglected.averageConfidence)} (${plural(neglected.sessions, "session")}, ${windowLabel()})`,
         `Time logged: ${formatDuration(neglected.minutes)} (median across subjects: ${formatDuration(matrix.medianMinutes)})`,
-        `Last studied: ${neglected.lastStudiedDate} (${plural(gap, "day")} ago)`,
+        `Last studied: ${formatDisplayDate(neglected.lastStudiedDate)} (${plural(gap, "day")} ago)`,
       ],
       action: { kind: "open_subject", subjectKey: neglected.subjectKey },
     });
@@ -171,7 +171,7 @@ export function generateInsights(state: InsightState, today: string): InsightCar
       evidence: [
         `Logged this week: ${formatDuration(progress.loggedMinutes)} of ${formatDuration(progress.goalMinutes)}`,
         `Remaining: ${formatDuration(progress.remainingMinutes)}`,
-        `${weakest.subject}: average confidence ${formatAverage(weakest.averageConfidence)}, last studied ${weakest.lastStudiedDate}`,
+        `${weakest.subject}: average confidence ${formatAverage(weakest.averageConfidence)}, last studied ${formatDisplayDate(weakest.lastStudiedDate)}`,
       ],
       action: { kind: "open_alerts" },
     });

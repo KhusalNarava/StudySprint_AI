@@ -111,7 +111,7 @@ export function HistoryView() {
   }
 
   return (
-    <div ref={rootRef} tabIndex={-1} className="flex flex-col gap-6 outline-none">
+    <div ref={rootRef} tabIndex={-1} className="flex flex-col gap-6">
       {data.sampleCount > 0 ? <SampleBanner onRemove={data.requestRemoveSample} /> : null}
 
       {total === 0 ? (
@@ -121,7 +121,7 @@ export function HistoryView() {
           description="Add your first study entry to start your history, or load fictional sample data to see how the app works."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => openNew()}>Add your first study entry</Button>
+              <Button onClick={() => openNew()}>Add your first session</Button>
               <Button variant="secondary" onClick={data.requestLoadSample}>
                 Load sample data
               </Button>
@@ -151,7 +151,7 @@ export function HistoryView() {
                 ref={countRef}
                 tabIndex={-1}
                 aria-live="polite"
-                className="text-sm text-ink-muted outline-none"
+                className="text-sm text-ink-muted"
               >
                 Showing {visible.length} of {total} entries
                 {activeCount > 0 ? (

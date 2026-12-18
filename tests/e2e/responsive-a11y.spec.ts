@@ -221,7 +221,7 @@ test.describe("no horizontal overflow", () => {
     await openApp(page);
     await resize(page, 320);
     await addEntry(page, { subject: "Extraordinarily-long-subject-name-without-spaces-1234567890", topic: "A very long topic ".repeat(4), minutes: 25, confidence: 3 });
-    await page.getByRole("banner").getByRole("button", { name: "Add study entry" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
     expect(await page.evaluate(overflowProbe)).toEqual([]);
     const box = await entryDialog(page).boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -256,7 +256,7 @@ test.describe("touch targets", () => {
         if (small.length) problems.push(`${view}: ${small.join("; ")}`);
       }
       await gotoView(page, "workspace");
-      await page.getByRole("banner").getByRole("button", { name: "Add study entry" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
       await expect(entryDialog(page)).toBeVisible();
       const dlgSmall = await page.evaluate(targetProbe);
       if (dlgSmall.length) problems.push(`add dialog: ${dlgSmall.join("; ")}`);
@@ -267,8 +267,6 @@ test.describe("touch targets", () => {
 
 test.describe("keyboard", () => {
   test("every control shows a visible focus ring when reached by Tab (each view and the add dialog)", async ({ page }) => {
-    // U1-05: date inputs get no focus outline (only Chrome's own segment highlight). Remove this line once fixed.
-    test.fail(true, "U1-05 date inputs show no focus ring");
     await openApp(page);
     await loadSample(page);
     const problems: string[] = [];
@@ -286,7 +284,7 @@ test.describe("keyboard", () => {
       expect(seen.size, `${view} has focusable controls`).toBeGreaterThan(5);
     }
     await gotoView(page, "workspace");
-    await page.getByRole("banner").getByRole("button", { name: "Add study entry" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
     for (let i = 0; i < 14; i++) {
       await page.keyboard.press("Tab");
       const info = await page.evaluate(focusProbe);
@@ -311,7 +309,7 @@ test.describe("keyboard", () => {
       throw new Error(`could not reach ${match} by Tab; stuck on ${await active()}`);
     }
     // ADD
-    await tabTo(/Add study entry/);
+    await tabTo(/Log a session/);
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
     await tabTo(/\|subject\|/);
@@ -343,7 +341,7 @@ test.describe("keyboard", () => {
     // Focus did not fall to <body> after the delete.
     expect(await active()).not.toMatch(/^body/);
     // Escape closes a dialog and returns focus to its opener.
-    await tabTo(/Add your first study entry/);
+    await tabTo(/Add your first session/);
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
     await expect(entryDialog(page).locator(":focus")).toHaveCount(1); // focus has moved into the dialog
@@ -358,7 +356,7 @@ test.describe("keyboard", () => {
 
   test("Escape closes the add dialog and returns focus to the button that opened it", async ({ page }) => {
     await openApp(page);
-    const opener = page.getByRole("button", { name: "Add your first study entry" });
+    const opener = page.getByRole("button", { name: "Add your first session" });
     await opener.focus();
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
@@ -380,8 +378,6 @@ test.describe("keyboard", () => {
   });
 
   test("on a deep link (/#history) the first Tab reaches the skip link", async ({ page }) => {
-    // U1-04: after opening /#history the first Tab lands in the main content, skipping the skip link, header and nav.
-    test.fail(true, "U1-04 first Tab on a hash URL skips the skip link");
     await openApp(page, "#history");
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
@@ -409,7 +405,7 @@ test.describe("structure and labels", () => {
   }
   test("the add dialog and the exam dialog are labelled and described", async ({ page }) => {
     await openApp(page);
-    await page.getByRole("banner").getByRole("button", { name: "Add study entry" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
     await expect(entryDialog(page)).toHaveAccessibleDescription(/Record what you studied/);
     expect(await page.evaluate(labelProbe)).toEqual([]);
     await page.keyboard.press("Escape");
@@ -432,7 +428,7 @@ test.describe("contrast of rendered text", () => {
         const bad = await page.evaluate(contrastProbe);
         if (bad.length) problems.push(`${view}: ${bad.join("; ")}`);
       }
-      await page.getByRole("banner").getByRole("button", { name: "Add study entry" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
       await page.getByRole("button", { name: "Save entry" }).click(); // show the error colours
       const bad = await page.evaluate(contrastProbe);
       if (bad.length) problems.push(`entry dialog with errors: ${bad.join("; ")}`);
@@ -445,8 +441,6 @@ test.describe("chart text", () => {
   test.skip(({ isMobile }) => isMobile, "chart is drawn from 768px up; run once on desktop");
   for (const scheme of SCHEMES) {
     test(`${scheme}: axis and tick labels in the charts meet 4.5:1`, async ({ page }) => {
-      // U1-01: Recharts default greys (#666 ticks, #808080 axis title) are used for SVG text. Remove once fixed.
-      test.fail(true, "U1-01 chart axis text fails contrast");
       await page.emulateMedia({ colorScheme: scheme });
       await openApp(page);
       await loadSample(page);

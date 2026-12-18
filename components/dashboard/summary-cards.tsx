@@ -3,12 +3,13 @@ import { type WeakestSubject } from "@/lib/selectors";
 import { formatAverage } from "@/lib/analytics";
 import { SectionCard } from "./section-card";
 
-export const WINDOW_NOTE = "Last 7 days: today and the 6 days before";
+/** Said once at the top of the workspace. The cards below do not repeat it. */
+export const WINDOW_NOTE = "The numbers below cover the last 7 days: today and the 6 days before.";
 
 /** Total study time in the rolling 7-day window. */
 export function LastSevenDaysCard({ minutes }: { minutes: number }) {
   return (
-    <SectionCard title="Last 7 days" description={WINDOW_NOTE}>
+    <SectionCard title="Last 7 days">
       <p className="tnum font-serif text-3xl font-semibold text-ink">{minutesToHoursLabel(minutes)}</p>
       <p className="mt-0.5 text-sm text-ink-muted">
         {minutes === 0 ? "Nothing logged in this period yet." : "Studied in total."}
@@ -20,7 +21,7 @@ export function LastSevenDaysCard({ minutes }: { minutes: number }) {
 /** The subject with the lowest average confidence in the window, or an honest "not enough data". */
 export function WeakestSubjectCard({ weakest }: { weakest: WeakestSubject | null }) {
   return (
-    <SectionCard title="Weakest subject" description={WINDOW_NOTE}>
+    <SectionCard title="Weakest subject">
       {weakest ? (
         <>
           <p className="break-words font-serif text-xl font-semibold text-ink">{weakest.subject}</p>

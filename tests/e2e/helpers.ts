@@ -80,7 +80,7 @@ export async function fillEntry(page: Page, e: EntryInput): Promise<void> {
 }
 
 export async function openAddDialog(page: Page): Promise<void> {
-  await page.getByRole("banner").getByRole("button", { name: "Add study entry" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
   await expect(entryDialog(page)).toBeVisible();
 }
 

@@ -49,7 +49,7 @@ for (const populated of [false, true]) {
           return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
         };
         const find = () => {
-          const add = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Add study entry");
+          const add = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Log a session");
           const nav = document.querySelector("nav a");
           if (add && nav && !w.__armed) {
             w.__armed = true;
@@ -69,7 +69,7 @@ for (const populated of [false, true]) {
         const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
         const fcp = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null;
         const w = window as unknown as { __cls: number; __shifts: unknown[]; __first?: { add: Rect; nav: Rect } };
-        const add = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Add study entry")!;
+        const add = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Log a session")!;
         const r = add.getBoundingClientRect();
         const rn = document.querySelector("nav a")!.getBoundingClientRect();
         return {

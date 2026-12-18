@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatAverage, type EffortConfidenceMatrix, type Quadrant } from "@/lib/analytics";
+import { CHART_TEXT_FILL, truncateMiddle } from "./chart-text";
 import { QUADRANT_LABEL, formatTime, plural } from "./format";
 import { GlyphShape } from "./quadrant-glyph";
 
@@ -22,7 +23,10 @@ export const MATRIX_CHART_HEIGHT = 380;
 const Y_MIN = 0.5;
 const Y_MAX = 5.5;
 const Y_TICKS = [1, 2, 3, 4, 5];
-const MAX_LABEL_CHARS = 14;
+const MAX_LABEL_CHARS = 22;
+// Every piece of text inside the chart is set to the muted ink token here, so it never falls back to the library greys.
+const AXIS_TICK = { fontSize: 12, fill: CHART_TEXT_FILL };
+const AXIS_LABEL = { fontSize: 12, fill: CHART_TEXT_FILL };
 
 interface MatrixPoint {
   subjectKey: string;
@@ -44,11 +48,33 @@ function isMatrixPoint(value: unknown): value is MatrixPoint {
   );
 }
 
-// shortcut: long subject names are cut in the chart (the full name is in the tooltip and the
-// table). Upgrade to collision-aware labels if charts ever need to show many subjects.
-function shortName(name: string): string {
-  const chars = [...name];
-  return chars.length > MAX_LABEL_CHARS ? `${chars.slice(0, MAX_LABEL_CHARS - 1).join("")}…` : name;
+// Where a marker's name was drawn, so a later name that would sit on top of it moves up or down.
+interface LabelBox {
+  left: number;
+  right: number;
+  y: number;
+}
+
+const LABEL_ROW_PX = 14;
+const LABEL_CHAR_PX = 7;
+const LABEL_OFFSETS = [0, 1, -1, 2, -2, 3, -3];
+
+// Picks the first row (straight across, then one up or down, ...) where this name does not touch
+// an earlier name. shortcut: widths are estimated from the character count; upgrade to measured text if fonts change.
+function placeLabel(index: number, boxes: Map<number, LabelBox>, cx: number, cy: number, chars: number, onLeft: boolean) {
+  const width = chars * LABEL_CHAR_PX;
+  const left = onLeft ? cx - 14 - width : cx + 14;
+  const right = left + width;
+  let y = cy;
+  for (const step of LABEL_OFFSETS) {
+    y = cy + step * LABEL_ROW_PX;
+    const clash = Array.from(boxes.entries()).some(
+      ([other, box]) => other < index && box.left < right && left < box.right && Math.abs(box.y - y) < LABEL_ROW_PX,
+    );
+    if (!clash) break;
+  }
+  boxes.set(index, { left, right, y });
+  return y;
 }
 
 function MatrixTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: unknown }[] }) {
@@ -87,11 +113,13 @@ export function MatrixChart({ matrix }: MatrixChartProps) {
   const largest = Math.max(matrix.medianMinutes, ...points.map((point) => point.minutes));
   const xMax = Math.max(60, Math.ceil((largest * 1.25) / 30) * 30);
   const { medianMinutes, lowThreshold, highThreshold } = matrix;
+  // Filled in order while the markers are drawn, so each name can step aside from the ones before it.
+  const labelBoxes = new Map<number, LabelBox>();
 
   return (
     <div
       className={
-        "h-[380px] w-full min-w-0 " +
+        "h-[380px] w-full min-w-0 overflow-hidden " +
         "[&_.recharts-cartesian-axis-tick-value]:fill-ink-muted [&_.recharts-cartesian-axis-tick-value]:text-xs " +
         "[&_.recharts-label]:fill-ink-muted [&_.recharts-label]:text-xs " +
         "[&_.recharts-cartesian-axis-line]:stroke-line-strong [&_.recharts-cartesian-axis-tick-line]:stroke-line-strong " +
@@ -112,7 +140,8 @@ export function MatrixChart({ matrix }: MatrixChartProps) {
             domain={[0, xMax]}
             allowDecimals={false}
             height={52}
-            label={{ value: "Time studied in this window (minutes)", position: "insideBottom", offset: 0 }}
+            tick={AXIS_TICK}
+            label={{ value: "Time studied in this window (minutes)", position: "insideBottom", offset: 0, ...AXIS_LABEL }}
           />
           <YAxis
             type="number"
@@ -121,15 +150,16 @@ export function MatrixChart({ matrix }: MatrixChartProps) {
             domain={[Y_MIN, Y_MAX]}
             ticks={Y_TICKS}
             width={52}
-            label={{ value: "Average confidence (1 to 5)", angle: -90, position: "insideLeft", offset: 12, style: { textAnchor: "middle" } }}
+            tick={AXIS_TICK}
+            label={{ value: "Average confidence (1 to 5)", angle: -90, position: "insideLeft", offset: 12, style: { textAnchor: "middle" }, ...AXIS_LABEL }}
           />
-          <ReferenceArea x1={0} x2={medianMinutes} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.high_efficiency, position: "insideTopLeft" }} />
-          <ReferenceArea x1={medianMinutes} x2={xMax} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.stronghold, position: "insideTopRight" }} />
-          <ReferenceArea x1={0} x2={medianMinutes} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.neglected_risk, position: "insideBottomLeft" }} />
-          <ReferenceArea x1={medianMinutes} x2={xMax} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.effort_trap, position: "insideBottomRight" }} />
-          <ReferenceLine x={medianMinutes} strokeDasharray="6 4" label={{ value: `Median ${formatTime(medianMinutes)}`, position: "insideTopRight" }} />
-          <ReferenceLine y={lowThreshold} strokeDasharray="6 4" label={{ value: `Low: ${formatAverage(lowThreshold)}`, position: "insideBottomRight" }} />
-          <ReferenceLine y={highThreshold} strokeDasharray="6 4" label={{ value: `High: ${formatAverage(highThreshold)}`, position: "insideBottomRight" }} />
+          <ReferenceArea x1={0} x2={medianMinutes} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.high_efficiency, position: "insideTopLeft", ...AXIS_LABEL }} />
+          <ReferenceArea x1={medianMinutes} x2={xMax} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.stronghold, position: "insideTopRight", ...AXIS_LABEL }} />
+          <ReferenceArea x1={0} x2={medianMinutes} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.neglected_risk, position: "insideBottomLeft", ...AXIS_LABEL }} />
+          <ReferenceArea x1={medianMinutes} x2={xMax} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.effort_trap, position: "insideBottomRight", ...AXIS_LABEL }} />
+          <ReferenceLine x={medianMinutes} strokeDasharray="6 4" label={{ value: `Median ${formatTime(medianMinutes)}`, position: "insideTopRight", ...AXIS_LABEL }} />
+          <ReferenceLine y={lowThreshold} strokeDasharray="6 4" label={{ value: `Low: ${formatAverage(lowThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
+          <ReferenceLine y={highThreshold} strokeDasharray="6 4" label={{ value: `High: ${formatAverage(highThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
           <Tooltip content={MatrixTooltip} cursor={false} isAnimationActive={false} />
           <Scatter
             data={points}
@@ -138,17 +168,22 @@ export function MatrixChart({ matrix }: MatrixChartProps) {
               const point = shape.payload;
               if (!isMatrixPoint(point) || shape.cx === undefined || shape.cy === undefined) return <g />;
               const labelOnLeft = point.minutes > xMax * 0.7;
+              const shown = truncateMiddle(point.subject, MAX_LABEL_CHARS);
+              const labelY = placeLabel(points.indexOf(point), labelBoxes, shape.cx, shape.cy, [...shown].length, labelOnLeft);
               return (
                 <g>
                   <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={7} />
                   <text
                     x={shape.cx + (labelOnLeft ? -14 : 14)}
-                    y={shape.cy}
+                    y={labelY}
                     dominantBaseline="central"
                     textAnchor={labelOnLeft ? "end" : "start"}
-                    className="fill-ink text-xs font-medium"
+                    fontSize={12}
+                    fontWeight={500}
+                    fill="var(--ink)"
                   >
-                    {shortName(point.subject)}
+                    <title>{point.subject}</title>
+                    {shown}
                   </text>
                 </g>
               );

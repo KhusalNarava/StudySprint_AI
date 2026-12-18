@@ -68,7 +68,7 @@ export function WeeklyGoalCard({ hasEntries }: { hasEntries: boolean }) {
   }
 
   return (
-    <SectionCard title="Weekly goal" description="Measured over the last 7 days">
+    <SectionCard title="Weekly goal">
       {hasEntries ? (
         <div className="flex flex-col gap-2">
           <ProgressBar

@@ -29,7 +29,7 @@ function dialog() {
 }
 
 async function openForm(user: User) {
-  await user.click(screen.getByRole("button", { name: "Add study entry" }));
+  await user.click(screen.getByRole("button", { name: "Log a session" }));
   await screen.findByRole("dialog", { name: "Add study entry" });
 }
 
@@ -90,7 +90,7 @@ describe("Add study entry form (F1)", () => {
   it("gives focus back to the button that opened it", async () => {
     const user = userEvent.setup();
     await renderHistoryApp();
-    const opener = screen.getByRole("button", { name: "Add study entry" });
+    const opener = screen.getByRole("button", { name: "Log a session" });
     await openForm(user);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -236,7 +236,7 @@ describe("Edit study entry (F3)", () => {
 
     expect(await screen.findByText("Updated: Chemistry, 75 min")).toBeInTheDocument();
     const row = screen.getAllByRole("row")[1];
-    expect(within(row).getByText("75 min")).toBeInTheDocument();
+    expect(within(row).getByText("1 h 15 min")).toBeInTheDocument();
     expect(within(row).getByText("1 h 15 min")).toBeInTheDocument();
     expect(within(row).getByText("5 of 5 (self-reported)")).toBeInTheDocument();
     const [stored] = storedSessions();

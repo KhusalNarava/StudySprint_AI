@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { SubjectFreshness } from "@/lib/analytics";
-import { formatDay, plural } from "./format";
+import { formatDisplayDate } from "@/lib/date";
+import { plural } from "./format";
 
 export interface FreshnessSectionProps {
   /** Lowest freshness first, as the library returns it. */
@@ -57,7 +58,7 @@ export function FreshnessSection({ freshness, onRevise }: FreshnessSectionProps)
                   valueText={`${item.freshness} out of 100 (estimate)`}
                 />
                 <p className="mt-2 text-sm text-ink-muted">
-                  Last studied {formatDay(item.lastStudiedDate, true)} ({plural(item.daysSince, "day")} ago). Latest
+                  Last studied {formatDisplayDate(item.lastStudiedDate)} ({plural(item.daysSince, "day")} ago). Latest
                   confidence used: {item.latestEffectiveConfidence} of 5.
                 </p>
               </div>

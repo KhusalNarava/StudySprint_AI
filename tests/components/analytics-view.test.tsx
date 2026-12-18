@@ -1,3 +1,4 @@
+import { formatDisplayDate } from "@/lib/date";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
@@ -32,6 +33,11 @@ function windowSelect() {
   return screen.getByLabelText("Change window");
 }
 
+// The window sentence writes its dates like everywhere else in the app (formatDisplayDate).
+function windowSentence(days: number, start: string, end: string): string {
+  return `Last ${days} days: ${formatDisplayDate(start)} to ${formatDisplayDate(end)}`;
+}
+
 describe("Analytics view: states", () => {
   it("shows a calm skeleton, never the empty state, before saved data is read", () => {
     seedState([logged("Physics", 1, 30, 3)]);
@@ -52,7 +58,7 @@ describe("Analytics view: states", () => {
   it("with no sessions shows an intentional empty state, no charts and no numbers", async () => {
     await renderAnalytics();
     expect(screen.getByRole("heading", { level: 2, name: "No study entries to analyse yet" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add your first study entry" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add your first session" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeInTheDocument();
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
@@ -63,7 +69,7 @@ describe("Analytics view: states", () => {
   it("opens the entry form from the empty state", async () => {
     const user = userEvent.setup();
     await renderAnalytics();
-    await user.click(screen.getByRole("button", { name: "Add your first study entry" }));
+    await user.click(screen.getByRole("button", { name: "Add your first session" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
@@ -106,7 +112,7 @@ describe("Analytics view: reporting window", () => {
   it("states the window in words, from the library's window", async () => {
     seedState([logged("Physics", 1, 30, 3)]);
     await renderAnalytics();
-    expect(screen.getByText("Last 30 days: 19 Nov to 18 Dec")).toBeInTheDocument();
+    expect(screen.getByText(windowSentence(30, "2026-11-19", "2026-12-18"))).toBeInTheDocument();
     expect(windowSelect()).toHaveValue("30");
     expect(within(windowSelect()).getAllByRole("option").map((option) => option.textContent)).toEqual([
       "Last 7 days",
@@ -129,11 +135,11 @@ describe("Analytics view: reporting window", () => {
     await renderAnalytics();
 
     const expected: Array<[string, string, string, string, string]> = [
-      ["7", "Last 7 days: 12 Dec to 18 Dec", "30 min", "1", "1"],
-      ["14", "Last 14 days: 5 Dec to 18 Dec", "1 h 10 min", "2", "2"],
-      ["30", "Last 30 days: 19 Nov to 18 Dec", "2 h", "3", "3"],
-      ["60", "Last 60 days: 20 Oct to 18 Dec", "3 h", "4", "4"],
-      ["90", "Last 90 days: 20 Sep to 18 Dec", "4 h 10 min", "5", "5"],
+      ["7", windowSentence(7, "2026-12-12", "2026-12-18"), "30 min", "1", "1"],
+      ["14", windowSentence(14, "2026-12-05", "2026-12-18"), "1 h 10 min", "2", "2"],
+      ["30", windowSentence(30, "2026-11-19", "2026-12-18"), "2 h", "3", "3"],
+      ["60", windowSentence(60, "2026-10-20", "2026-12-18"), "3 h", "4", "4"],
+      ["90", windowSentence(90, "2026-09-20", "2026-12-18"), "4 h 10 min", "5", "5"],
     ];
     for (const [days, sentence, time, sessions, subjects] of expected) {
       await user.selectOptions(windowSelect(), days);
@@ -149,7 +155,7 @@ describe("Analytics view: reporting window", () => {
     seedState([logged("Physics", 5, 30, 3), logged("Chemistry", 20, 30, 3)], { analyticsWindowDays: 7 });
     await renderAnalytics();
     expect(windowSelect()).toHaveValue("7");
-    expect(screen.getByText("Last 7 days: 12 Dec to 18 Dec")).toBeInTheDocument();
+    expect(screen.getByText(windowSentence(7, "2026-12-12", "2026-12-18"))).toBeInTheDocument();
     expect(summaryValue("Sessions")).toBe("1");
   });
 

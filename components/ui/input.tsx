@@ -48,7 +48,13 @@ export function NumberInput({
       type="text"
       inputMode={inputMode}
       autoComplete="off"
-      className={cn(controlClasses, "tnum", className)}
+      className={cn(
+        controlClasses,
+        "tnum",
+        // Chrome puts focus on a part inside the date field, so :focus-visible on the field itself is not enough.
+        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+        className,
+      )}
       {...props}
     />
   );
@@ -63,7 +69,13 @@ export function DateInput({
   return (
     <input
       type="date"
-      className={cn(controlClasses, "tnum", className)}
+      className={cn(
+        controlClasses,
+        "tnum",
+        // Chrome puts focus on a part inside the date field, so :focus-visible on the field itself is not enough.
+        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+        className,
+      )}
       {...props}
     />
   );

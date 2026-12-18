@@ -155,7 +155,7 @@ describe("hostile text is shown as text only", () => {
   it("entry form: a hostile subject typed by the student is saved and toasted as text", async () => {
     const user = userEvent.setup();
     await renderAt("#workspace", "Study workspace");
-    await user.click(screen.getAllByRole("button", { name: "Add study entry" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Log a session" })[0]);
     const form = within(screen.getByRole("dialog"));
     fireEvent.change(form.getByLabelText(/^Subject/), { target: { value: "<b onmouseover=alert(3)>x</b>" } });
     fireEvent.change(form.getByLabelText(/^Minutes studied/), { target: { value: "30" } });

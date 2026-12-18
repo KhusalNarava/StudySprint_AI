@@ -122,7 +122,7 @@ describe("Save cannot double-submit (R1-04)", () => {
     window.location.hash = "#history";
     render(<StudyApp now={fixedNow} />);
     await screen.findByRole("heading", { level: 1, name: "History" });
-    fireEvent.click(await screen.findByRole("button", { name: "Add study entry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Log a session" }));
     const dialog = await screen.findByRole("dialog", { name: "Add study entry" });
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
@@ -144,7 +144,7 @@ describe("Stored entry cap (S1-03, CONFLICT_LOG D6)", () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...createInitialState(), sessions: full }));
     window.location.hash = "#timer";
     render(<StudyApp now={fixedNow} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add study entry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Log a session" }));
     const dialog = await screen.findByRole("dialog", { name: "Add study entry" });
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });

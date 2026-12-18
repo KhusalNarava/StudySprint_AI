@@ -3,6 +3,7 @@
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { minutesToHoursLabel } from "@/lib/schemas";
 import type { SubjectMinutes } from "@/lib/selectors";
+import { wrapLabel } from "@/components/analytics/chart-text";
 
 // Five colours that stay apart for colour-blind readers. They cycle; the label on each bar
 // and the table below carry the same facts, so colour is never the only cue.
@@ -16,7 +17,7 @@ const CHART_COLORS = [
 
 const ROW_HEIGHT = 40;
 const AXIS_HEIGHT = 44;
-const TICK_CHARS = 12;
+const TICK_LINE_CHARS = 13;
 
 interface TickProps {
   x?: number | string;
@@ -24,20 +25,24 @@ interface TickProps {
   payload?: { value?: string | number };
 }
 
-// Long subject names are cut to fit the axis. The full name is in the tooltip text and the table.
+// Long subject names wrap onto two lines; anything longer is cut in the middle. The full name is in
+// the <title> of each label (shown on hover) and in the table below.
 function SubjectTick({ x = 0, y = 0, payload }: TickProps) {
   const tickX = Number(x);
   const tickY = Number(y);
   const name = String(payload?.value ?? "");
-  const shown = name.length > TICK_CHARS ? `${name.slice(0, TICK_CHARS - 1)}…` : name;
+  const lines = wrapLabel(name, TICK_LINE_CHARS, 2);
   return (
-    <text x={tickX} y={tickY} dy={4} textAnchor="end" fontSize={13} fill="var(--ink)">
+    <text x={tickX} y={tickY} dy={lines.length > 1 ? -2 : 4} textAnchor="end" fontSize={13} fill="var(--ink)">
       <title>{name}</title>
-      {shown}
+      {lines.map((line, index) => (
+        <tspan key={index} x={tickX} dy={index === 0 ? 0 : 15}>
+          {line}
+        </tspan>
+      ))}
     </text>
   );
 }
-
 function formatLabel(value: unknown): string {
   return typeof value === "number" ? minutesToHoursLabel(value) : "";
 }
@@ -55,7 +60,7 @@ export function SubjectTimeChart({ rows }: { rows: readonly SubjectMinutes[] }) 
       <div
         role="img"
         aria-label="Bar chart of study time per subject over the last 7 days. The same numbers are in the table below."
-        className="w-full"
+        className="w-full min-w-0 overflow-hidden"
         style={{ height }}
       >
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 280, height }}>
@@ -84,7 +89,7 @@ export function SubjectTimeChart({ rows }: { rows: readonly SubjectMinutes[] }) 
             <YAxis
               type="category"
               dataKey="subject"
-              width={88}
+              width={104}
               tick={SubjectTick}
               stroke="var(--line-strong)"
               interval={0}

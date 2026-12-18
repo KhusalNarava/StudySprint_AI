@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WINDOW_NOTE } from "@/components/dashboard/summary-cards";
 import { WorkspaceView } from "@/components/dashboard/workspace-view";
 import { EntryDialogProvider } from "@/components/entry/entry-dialog";
 import { StudyProvider } from "@/components/providers/study-provider";
@@ -46,24 +47,24 @@ describe("Study workspace: loading and empty states", () => {
     );
     expect(html).toContain("Loading your study workspace");
     expect(html).not.toContain("No study entries yet");
-    expect(html).not.toContain("Log a study session");
+    expect(html).not.toContain("Log a session");
   });
 
   it("with no entries shows an intentional empty state, two real actions and no fake totals", async () => {
     await renderWorkspace();
     expect(screen.getByRole("heading", { level: 2, name: "No study entries yet" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add your first study entry" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add your first session" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeEnabled();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.queryByText("Last 7 days")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Log a study session" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("button", { name: "Log a session" })).not.toBeInTheDocument();
   });
 
   it("opens the entry form from the first action", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    await user.click(screen.getByRole("button", { name: "Add your first study entry" }));
+    await user.click(screen.getByRole("button", { name: "Add your first session" }));
     expect(await screen.findByRole("dialog", { name: "Add study entry" })).toBeInTheDocument();
   });
 
@@ -93,7 +94,9 @@ describe("Study workspace with sample data", () => {
 
     const last7 = screen.getByRole("region", { name: "Last 7 days" });
     expect(within(last7).getByText(minutesToHoursLabel(progress.loggedMinutes))).toBeInTheDocument();
-    expect(within(last7).getByText("Last 7 days: today and the 6 days before")).toBeInTheDocument();
+    // The window is stated once, at the top, and not again on each card.
+    expect(screen.getAllByText(WINDOW_NOTE)).toHaveLength(1);
+    expect(within(last7).queryByText(WINDOW_NOTE)).toBeNull();
 
     expect(chartTableRows()).toEqual(
       minutesBySubject(sessions, TODAY).map((row) => [row.subject, minutesToHoursLabel(row.minutes)]),
@@ -168,7 +171,7 @@ describe("Study workspace updates at once", () => {
     expect(chartTableRows()).toEqual([["Chemistry", "1 h"]]);
 
     // Add.
-    await user.click(screen.getByRole("button", { name: "Log a study session" }));
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Log a session" }));
     await screen.findByRole("dialog", { name: "Add study entry" });
     await fillAndSaveEntry(user, { subject: "Biology", minutes: "30", confidence: 3 });
     expect(chartTableRows()).toEqual([

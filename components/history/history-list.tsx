@@ -72,13 +72,7 @@ function RowActions({
 }
 
 function Time({ minutes }: { minutes: number }) {
-  const text = formatMinutes(minutes);
-  return (
-    <>
-      <span className="tnum">{text.minutes}</span>
-      {text.hours ? <span className="tnum block text-xs text-ink-muted">{text.hours}</span> : null}
-    </>
-  );
+  return <span className="tnum">{formatMinutes(minutes)}</span>;
 }
 
 function SampleBadge({ session }: { session: StudySession }) {

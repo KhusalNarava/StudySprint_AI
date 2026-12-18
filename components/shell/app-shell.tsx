@@ -1,17 +1,12 @@
 "use client";
 
 import { GraduationCap, Plus } from "lucide-react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { resolveViewId, views, type ViewId } from "./views";
 
 const MAIN_ID = "main-content";
-
-function subscribeToHash(onChange: () => void): () => void {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
 
 const getHash = () => window.location.hash;
 // The server cannot see the hash, so it renders the default view; the client then syncs.
@@ -26,6 +21,19 @@ export interface AppShellProps {
 }
 
 export function AppShell({ onAddEntry }: AppShellProps) {
+  // True once the student has changed the view. The first render uses the default view (the server
+  // cannot see the hash), so opening "/#history" changes the view once without anyone navigating.
+  // That change must not move focus, or the first Tab would skip the skip link. The flag is set
+  // inside the subscription, before React is told, so it is already true when the view changes.
+  const navigated = useRef(false);
+  const subscribeToHash = useCallback((onChange: () => void) => {
+    const onHashChange = () => {
+      navigated.current = true;
+      onChange();
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
   const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
   const activeId: ViewId = resolveViewId(hash);
   const active = views.find((view) => view.id === activeId) ?? views[0];
@@ -34,13 +42,12 @@ export function AppShell({ onAddEntry }: AppShellProps) {
   const mainRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousId = useRef<ViewId>(activeId);
-
   // After a navigation, move focus to the new page heading so keyboard and screen reader
-  // users land on the new content. Skipped on first load.
+  // users land on the new content. Not done for the view the page was opened on.
   useEffect(() => {
     if (previousId.current === activeId) return;
     previousId.current = activeId;
-    headingRef.current?.focus();
+    if (navigated.current) headingRef.current?.focus();
   }, [activeId]);
 
   return (
@@ -68,9 +75,9 @@ export function AppShell({ onAddEntry }: AppShellProps) {
             <span className="truncate">StudySprint AI</span>
           </p>
           {onAddEntry ? (
-            <Button onClick={onAddEntry}>
+            <Button onClick={onAddEntry} aria-label="Log a session">
               <Plus aria-hidden className="size-4" />
-              Add study entry
+              <span aria-hidden className="hidden sm:inline">Log a session</span>
             </Button>
           ) : null}
         </div>
@@ -120,13 +127,13 @@ export function AppShell({ onAddEntry }: AppShellProps) {
           id={MAIN_ID}
           ref={mainRef}
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 pb-28 pt-6 outline-none lg:px-8 lg:pb-12"
+          className="min-w-0 flex-1 px-4 pb-28 pt-6 lg:px-8 lg:pb-12"
         >
           <div className="w-full max-w-5xl">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="mb-6 font-serif text-2xl font-semibold text-ink outline-none"
+              className="mb-6 font-serif text-2xl font-semibold text-ink"
             >
               {active.title}
             </h1>

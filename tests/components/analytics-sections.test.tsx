@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { formatDay } from "@/components/analytics/format";
+import { formatDisplayDate } from "@/lib/date";
 import { confidenceTrajectory, revisionFreshness } from "@/lib/analytics";
 import { generateInsights, insightsEmptyReason } from "@/lib/insights";
 import { buildSampleSessions } from "@/lib/sample-data";
@@ -38,7 +38,7 @@ describe("Revision freshness", () => {
       const days = item.daysSince === 1 ? "1 day" : `${item.daysSince} days`;
       expect(
         within(card).getByText(
-          `Last studied ${formatDay(item.lastStudiedDate, true)} (${days} ago). Latest confidence used: ${item.latestEffectiveConfidence} of 5.`,
+          `Last studied ${formatDisplayDate(item.lastStudiedDate)} (${days} ago). Latest confidence used: ${item.latestEffectiveConfidence} of 5.`,
         ),
       ).toBeInTheDocument();
     }

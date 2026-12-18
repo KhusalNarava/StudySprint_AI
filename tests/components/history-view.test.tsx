@@ -77,8 +77,8 @@ describe("History list (F2)", () => {
     seedSessions(FOUR);
     await renderHistoryApp();
     const rowB = screen.getAllByRole("row")[3];
-    expect(within(rowB).getByText("60 min")).toBeInTheDocument();
     expect(within(rowB).getByText("1 h")).toBeInTheDocument();
+    expect(within(rowB).queryByText("60 min")).toBeNull();
     expect(within(rowB).getByText("self 2, verified 4 (out of 5)")).toBeInTheDocument();
     expect(within(screen.getAllByRole("row")[2]).getByText("1 h 30 min")).toBeInTheDocument();
     expect(within(screen.getAllByRole("row")[1]).getByText("5 of 5 (self-reported)")).toBeInTheDocument();
@@ -276,7 +276,7 @@ describe("Filters (F4)", () => {
     expect(screen.getByText("No study entries yet")).toBeInTheDocument();
     expect(screen.queryByText("No entries match these filters")).toBeNull();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add your first study entry" }));
+    await user.click(screen.getByRole("button", { name: "Add your first session" }));
     expect(await screen.findByRole("dialog", { name: "Add study entry" })).toBeInTheDocument();
   });
 

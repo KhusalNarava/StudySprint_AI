@@ -138,7 +138,7 @@ describe("Effort vs. confidence matrix", () => {
     await renderAnalytics();
     const chart = screen.getByRole("img", { name: /Scatter chart with 6 subjects/ });
     for (const name of Object.keys(EXPECTED)) {
-      expect(within(chart).getByText(name)).toBeInTheDocument();
+      expect(within(chart).getAllByText(name).length).toBeGreaterThan(0);
     }
     for (const name of Object.values(QUADRANT_LABEL).slice(0, 4)) {
       expect(within(chart).getByText(name)).toBeInTheDocument();

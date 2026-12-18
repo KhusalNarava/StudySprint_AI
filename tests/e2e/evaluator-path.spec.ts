@@ -28,7 +28,7 @@ test.describe("step 1 - QA-01: clean first open", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(/sign in|log in|password|welcome to|get started/i)).toHaveCount(0);
     // The primary action is above the fold and the empty state explains the next step.
-    const add = page.getByRole("banner").getByRole("button", { name: "Add study entry" });
+    const add = page.getByRole("banner").getByRole("button", { name: "Log a session" });
     const box = await add.boundingBox();
     expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
     await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
@@ -218,14 +218,14 @@ test.describe("step 5 - QA-12: edit updates everything at once", () => {
     await dlg.getByRole("button", { name: "Save changes" }).click();
     await expect(dlg.getByText("Enter minutes between 1 and 1440.")).toBeVisible();
     await dlg.getByRole("button", { name: "Cancel" }).click();
-    await expect(historyRows(page).filter({ hasText: "Chemistry" })).toContainText("60 min");
+    await expect(historyRows(page).filter({ hasText: "Chemistry" })).toContainText("1 h");
     // A good edit.
     await page.getByRole("button", { name: /^Edit entry: Chemistry/ }).click();
     await dlg.getByRole("textbox", { name: /^Minutes/ }).fill("120");
     await dlg.getByRole("radiogroup").locator("label").filter({ hasText: /^5$/ }).click();
     await dlg.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Updated: Chemistry, 120 min")).toBeVisible();
-    await expect(historyRows(page).filter({ hasText: "Chemistry" })).toContainText("120 min");
+    await expect(historyRows(page).filter({ hasText: "Chemistry" })).toContainText("2 h");
 
     await gotoView(page, "workspace");
     await expect(region(page, "Last 7 days")).toContainText("2 h 30 min");
@@ -516,7 +516,7 @@ test.describe("step 12 - Phase 2 screens", () => {
   test("Analytics with no data at all is an empty state with a next action", async ({ page }) => {
     await openApp(page, "#analytics");
     await expect(page.getByRole("heading", { name: "No study entries to analyse yet" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add your first study entry" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add your first session" })).toBeVisible();
   });
 
   test("QA-29 Focus Timer: start, pause, resume, reset, and Log this session hands a reviewable form over", async ({ page }) => {
