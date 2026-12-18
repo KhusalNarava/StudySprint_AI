@@ -155,3 +155,41 @@ describe("Stored entry cap (S1-03, CONFLICT_LOG D6)", () => {
     expect(storedSessions()).toHaveLength(MAX_STORED_SESSIONS);
   });
 });
+
+describe("Clear All in another tab (R2-02)", () => {
+  it("closes this tab's Undo message, drops its timer, and a late Undo cannot bring the entry back", async () => {
+    const user = userEvent.setup();
+    seedSessions([a, b]);
+    window.sessionStorage.setItem(
+      TIMER_STORAGE_KEY,
+      JSON.stringify({ phase: "paused", targetMs: 1_500_000, startedAtMs: null, accumulatedMs: 120_000, pausedAtMs: 5 }),
+    );
+    await renderHistoryApp();
+    await user.click(screen.getAllByRole("button", { name: /^Delete entry: Chemistry/ })[0]);
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeInTheDocument();
+
+    // The other tab ran Clear All: its saved data is gone and this tab hears the storage event.
+    window.localStorage.removeItem(STORAGE_KEY);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: null }));
+    });
+
+    expect(await screen.findByText("No study entries yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(window.sessionStorage.getItem(TIMER_STORAGE_KEY)).toBeNull();
+    expect(storedSessions()).toHaveLength(0);
+  });
+
+  it("a change made by another tab that keeps the data leaves the Undo message alone", async () => {
+    const user = userEvent.setup();
+    seedSessions([a, b]);
+    await renderHistoryApp();
+    await user.click(screen.getAllByRole("button", { name: /^Delete entry: Chemistry/ })[0]);
+    await screen.findByRole("button", { name: "Undo" });
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: window.localStorage.getItem(STORAGE_KEY) }));
+    });
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+  });
+});

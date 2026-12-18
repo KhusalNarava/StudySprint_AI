@@ -15,6 +15,7 @@ import { todayLocalKey } from "@/lib/date";
 import {
   STORAGE_KEY,
   clearState,
+  clearTimerKey,
   createInitialState,
   loadState,
   saveState,
@@ -43,6 +44,8 @@ interface StudyContextValue {
   now: Clock;
   /** Goes up by one each time Clear All runs. A screen that holds its own copy of cleared data uses it as a React key to start fresh. */
   clearEpoch: number;
+  /** Goes up by one when another tab clears all data. Messages that could bring cleared data back (Undo) are closed when it changes. */
+  externalClearEpoch: number;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
@@ -59,10 +62,11 @@ interface Model {
   /** The student closed the save warning. It comes back after a later successful save fails again. */
   saveWarningDismissed: boolean;
   clearEpoch: number;
+  externalClearEpoch: number;
 }
 
 type ModelAction =
-  | { type: "LOADED"; state: StudySprintState; notice: string | null; today: string }
+  | { type: "LOADED"; state: StudySprintState; notice: string | null; today: string; clearedElsewhere?: boolean }
   | { type: "STUDY"; action: StudyAction; now: Date }
   | { type: "SET_TODAY"; today: string }
   | { type: "SAVE_RESULT"; ok: boolean }
@@ -78,6 +82,7 @@ function initialModel(): Model {
     saveFailed: false,
     saveWarningDismissed: false,
     clearEpoch: 0,
+    externalClearEpoch: 0,
   };
 }
 
@@ -90,6 +95,9 @@ function modelReducer(model: Model, action: ModelAction): Model {
         hydrated: true,
         today: action.today,
         notice: action.notice ?? model.notice,
+        ...(action.clearedElsewhere
+          ? { clearEpoch: model.clearEpoch + 1, externalClearEpoch: model.externalClearEpoch + 1 }
+          : {}),
       };
     case "STUDY": {
       // Nothing may change data before the saved data has been read, or it would be overwritten.
@@ -177,6 +185,9 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
     if (!hydrated) return;
     const onStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
+      // The saved data was removed (Clear All in another tab): this tab's running timer and Undo messages are stale too.
+      const clearedElsewhere = event.key === null || event.newValue === null;
+      if (clearedElsewhere) clearTimerKey();
       const result = loadState(undefined, now());
       persisted.current = result.state;
       modelDispatch({
@@ -184,6 +195,7 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
         state: result.state,
         notice: result.source === "recovered" ? result.notice : null,
         today: todayLocalKey(now()),
+        clearedElsewhere,
       });
     };
     window.addEventListener("storage", onStorage);
@@ -216,8 +228,8 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
   }, [hydrated, now]);
 
   const value = useMemo<StudyContextValue>(
-    () => ({ state, dispatch, hydrated, today: model.today, now, clearEpoch: model.clearEpoch }),
-    [state, dispatch, hydrated, model.today, now, model.clearEpoch],
+    () => ({ state, dispatch, hydrated, today: model.today, now, clearEpoch: model.clearEpoch, externalClearEpoch: model.externalClearEpoch }),
+    [state, dispatch, hydrated, model.today, now, model.clearEpoch, model.externalClearEpoch],
   );
 
   return (

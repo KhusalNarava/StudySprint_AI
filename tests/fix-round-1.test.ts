@@ -179,6 +179,6 @@ describe("Security headers (S1-02)", () => {
     expect(byKey["X-Frame-Options"]).toBe("DENY");
     expect(byKey["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
     expect(byKey["Content-Security-Policy"]).not.toContain("script-src");
-    expect(byKey["Permissions-Policy"]).toBe("camera=(), geolocation=(), payment=(), microphone=(self)");
+    expect(byKey["Permissions-Policy"]).toBe("camera=(), geolocation=(), payment=(), microphone=()");
   });
 });

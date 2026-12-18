@@ -144,7 +144,7 @@ export function saveState(state: StudySprintState, storage?: StorageLike): SaveR
 }
 
 // The running timer lives in this tab's sessionStorage. Best effort: a blocked store must not stop Clear All.
-function clearTimerKey(): void {
+export function clearTimerKey(): void {
   try {
     if (typeof window !== "undefined") window.sessionStorage.removeItem(TIMER_STORAGE_KEY);
   } catch {

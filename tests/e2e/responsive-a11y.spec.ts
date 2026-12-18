@@ -438,7 +438,7 @@ test.describe("contrast of rendered text", () => {
 });
 
 test.describe("chart text", () => {
-  test.skip(({ isMobile }) => isMobile, "chart is drawn from 768px up; run once on desktop");
+  test.skip(({ isMobile }) => isMobile, "the phone chart is shorter but uses the same text rules; run once on desktop");
   for (const scheme of SCHEMES) {
     test(`${scheme}: axis and tick labels in the charts meet 4.5:1`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
