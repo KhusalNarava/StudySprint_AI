@@ -116,7 +116,7 @@ export function SampleBanner({ onRemove }: { onRemove: () => void }) {
   return (
     <div
       role="status"
-      className="flex animate-rise-in flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line-hover bg-surface-2 px-4 py-2.5 text-sm text-ink-muted shadow-card"
+      className="flex animate-rise-in flex-col items-start gap-2 rounded-lg border border-line-hover bg-surface-2 px-4 py-2.5 text-sm text-ink-muted shadow-card"
     >
       <p className="flex min-w-0 items-center gap-2.5">
         <Badge variant="sample">Sample</Badge>

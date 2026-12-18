@@ -206,7 +206,7 @@ function AnalyticsContent({ today }: { today: string }) {
               </p>
             </HowItWorks>
           </div>
-          <Field label="Change window" className="w-full sm:w-52">
+          <Field label="Change window" className="w-full sm:w-52 lg:mr-88">
             <WindowSelect
               value={reportWindow.days}
               choices={choices}
