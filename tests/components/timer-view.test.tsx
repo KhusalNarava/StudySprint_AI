@@ -56,6 +56,19 @@ describe("setup", () => {
     expect(screen.getByText(/measures real time that has passed/)).toBeInTheDocument();
   });
 
+  it("offers a 15 minute chip and fills the ring as time passes", async () => {
+    await renderTimer();
+    click("15 min");
+    expect(timeLeft()).toBe("15:00");
+    const ring = screen.getByRole("progressbar", { name: "Progress" });
+    const arc = () => ring.querySelectorAll("circle")[1].getAttribute("stroke-dashoffset");
+    expect(arc()).toBe("100");
+    click("Start");
+    advance(3 * 60_000);
+    expect(arc()).toBe("80");
+    expect(ring).toHaveAttribute("aria-valuetext", "03:00 of 15:00");
+  });
+
   it("changes the length with a preset", async () => {
     await renderTimer();
     click("45 min");

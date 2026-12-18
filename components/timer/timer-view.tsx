@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2, Pause, Play, Plus, RotateCcw, Square, Timer } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { useStudy } from "@/components/providers/study-provider";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { NumberInput, TextInput } from "@/components/ui/input";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { cn } from "@/components/ui/cn";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { MAX_SUBJECT_LENGTH, MAX_TOPIC_LENGTH } from "@/lib/schemas";
@@ -42,6 +43,10 @@ export const TICK_INTERVAL_MS = 250;
 
 const MS_PER_MINUTE = 60_000;
 
+// shortcut: a 15 minute chip is added here for display only; lib/timer PRESETS stays 25, 45, 60.
+// Move 15 into PRESETS (and its test) if the product owner wants it everywhere.
+const CHIP_PRESETS: readonly number[] = [15, ...PRESETS];
+
 type LastAction = "started" | "paused" | "resumed" | "reset";
 
 const ACTION_TEXT: Record<LastAction, string> = {
@@ -62,10 +67,12 @@ function TimerSkeleton() {
   return (
     <div role="status">
       <VisuallyHidden>Loading the focus timer</VisuallyHidden>
-      <div className="flex max-w-2xl flex-col gap-3">
-        <Skeleton className="h-10" />
-        <Skeleton className="h-48" />
-        <Skeleton className="h-32" />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-5">
+        <Skeleton className="h-96" />
+        <div className="flex flex-col gap-4 lg:gap-5">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-56" />
+        </div>
       </div>
     </div>
   );
@@ -92,7 +99,7 @@ function TimerPanel() {
   const [nowMs, setNowMs] = useState(clock);
   const [customText, setCustomText] = useState(() => {
     const minutes = Math.round(timer.targetMs / MS_PER_MINUTE);
-    return PRESETS.includes(minutes) ? "" : String(minutes);
+    return CHIP_PRESETS.includes(minutes) ? "" : String(minutes);
   });
   const [subject, setSubject] = useState(preferences.selectedSubject ?? "");
   const [topic, setTopic] = useState(preferences.selectedTopic ?? "");
@@ -236,179 +243,219 @@ function TimerPanel() {
   const badge = PHASE_BADGE[phase];
   const setupLocked = phase !== "idle";
 
+  const clampedElapsed = Math.min(Math.max(elapsed, 0), timer.targetMs);
+  const percent = timer.targetMs > 0 ? (clampedElapsed / timer.targetMs) * 100 : 0;
+  const ringTone = phase === "paused" ? "stroke-warning" : completed ? "stroke-success" : "stroke-accent";
+  const PrimaryIcon = phase === "running" ? Pause : phase === "finished" ? (loggable ? Plus : RotateCcw) : Play;
+
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <p className="text-base text-ink-muted">
+    <div className="flex flex-col gap-4 lg:gap-5">
+      <p className="max-w-prose text-sm text-ink-subtle">
         The timer measures real time that has passed, even if this tab is in the background. It never saves anything
         by itself: when you finish you choose whether to log the session.
       </p>
 
-      <section
-        aria-labelledby="timer-heading"
-        className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-4 sm:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="timer-heading" className="font-serif text-lg font-semibold text-ink">
-            Session timer
-          </h2>
-          <Badge variant={badge.variant}>{badge.label}</Badge>
-        </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <section
+            aria-labelledby="timer-heading"
+            className="flex min-w-0 flex-col gap-6 rounded-lg border border-line-hover bg-surface-2 p-4 shadow-card sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="timer-heading" className="flex items-center gap-2 text-sm font-medium text-ink-muted">
+                <Timer aria-hidden className="size-4 text-ink-subtle" strokeWidth={1.75} />
+                Session timer
+              </h2>
+              <Badge variant={badge.variant}>{badge.label}</Badge>
+            </div>
 
-        {setupLocked ? (
-          <p className="text-sm text-ink-muted">
-            Length: <span className="tnum font-medium text-ink">{targetMinutes} min</span>
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <div role="group" aria-labelledby="timer-length-label" className="flex flex-col gap-2">
-              <span id="timer-length-label" className="text-sm font-medium text-ink">
-                Length
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {PRESETS.map((minutes) => {
-                  const selected = customText.trim() === "" && targetMinutes === minutes;
-                  return (
-                    <Button
-                      key={minutes}
-                      variant={selected ? "primary" : "secondary"}
-                      aria-pressed={selected}
-                      onClick={() => handlePreset(minutes)}
-                      className="tnum"
-                    >
-                      {minutes} min
-                    </Button>
-                  );
-                })}
+            <div className="relative mx-auto size-64 sm:size-72">
+              <div
+                role="progressbar"
+                aria-label="Progress"
+                aria-valuemin={0}
+                aria-valuemax={timer.targetMs}
+                aria-valuenow={clampedElapsed}
+                aria-valuetext={`${formatClockMs(elapsed)} of ${formatClockMs(timer.targetMs, "nearest")}`}
+                className="size-full"
+              >
+                <svg viewBox="0 0 100 100" aria-hidden className="size-full -rotate-90">
+                  <circle cx="50" cy="50" r="46" fill="none" strokeWidth="3" className="stroke-surface-4" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    fill="none"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={100 - percent}
+                    className={cn("transition-[stroke-dashoffset,stroke] duration-base ease-out", ringTone)}
+                  />
+                </svg>
+              </div>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <p className="eyebrow">Time left</p>
+                <p className="tnum whitespace-nowrap text-display font-semibold text-ink">
+                  {formatClockMs(remaining, "up")}
+                </p>
               </div>
             </div>
-            <Field
-              label="Custom length (minutes)"
-              hint={`Whole minutes, ${MIN_TIMER_MINUTES} to ${MAX_TIMER_MINUTES}. Leave empty to use a preset.`}
-              error={customError}
-              className="max-w-xs"
+
+            <div className="text-center">
+              <p className="eyebrow">Elapsed</p>
+              <p className="tnum text-xl font-semibold text-ink">{formatClockMs(elapsed)}</p>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button size="lg" onClick={primaryAction} className="min-w-40">
+                <PrimaryIcon aria-hidden className="size-5" />
+                {primaryLabel}
+              </Button>
+              {phase === "running" || phase === "paused" ? (
+                <Button size="lg" variant="secondary" onClick={handleStop}>
+                  <Square aria-hidden className="size-4" />
+                  Stop and review
+                </Button>
+              ) : null}
+              {phase === "running" || phase === "paused" || (phase === "finished" && loggable) ? (
+                <Button size="lg" variant="secondary" onClick={handleReset}>
+                  <RotateCcw aria-hidden className="size-4" />
+                  Reset
+                </Button>
+              ) : null}
+            </div>
+
+            <VisuallyHidden role="status" aria-live="polite">
+              {announcement}
+            </VisuallyHidden>
+          </section>
+
+          {phase === "finished" ? (
+            <section
+              aria-labelledby="timer-summary-heading"
+              className="flex animate-rise-in flex-col gap-2 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5"
             >
-              <NumberInput
-                ref={customRef}
-                value={customText}
-                maxLength={6}
-                placeholder="For example 50"
-                onChange={(event) => handleCustomChange(event.target.value)}
+              <h2
+                id="timer-summary-heading"
+                className="flex items-center gap-2 text-sm font-medium text-ink-muted"
+              >
+                <CheckCircle2
+                  aria-hidden
+                  className={cn("size-4", completed ? "text-success" : "text-ink-subtle")}
+                  strokeWidth={1.75}
+                />
+                Session summary
+              </h2>
+              <p className="text-base text-ink">
+                {completed
+                  ? `Time is up. You focused for ${describeElapsed(elapsed)}.`
+                  : `You stopped early. You focused for ${describeElapsed(elapsed)} of ${targetMinutes} min.`}
+              </p>
+              {loggable ? (
+                <p className="text-sm text-ink-subtle">
+                  {handedOff
+                    ? "The entry form opened with these details. The session is saved only if you press Save entry there. The timer stays here until you reset it."
+                    : `Log this session opens the entry form with ${minutesForLog(elapsed)} min filled in. You review it, add your confidence and save it yourself.`}
+                </p>
+              ) : (
+                <p className="text-sm text-ink-subtle">
+                  Less than a minute was timed, so there is nothing to log. Reset the timer when you are ready to start
+                  again.
+                </p>
+              )}
+            </section>
+          ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5">
+            {setupLocked ? (
+              <p className="text-sm text-ink-muted">
+                Length: <span className="tnum font-medium text-ink">{targetMinutes} min</span>
+              </p>
+            ) : (
+              <>
+                <div role="group" aria-labelledby="timer-length-label" className="flex flex-col gap-2.5">
+                  <span id="timer-length-label" className="text-sm font-medium text-ink-muted">
+                    Length
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {CHIP_PRESETS.map((minutes) => {
+                      const selected = customText.trim() === "" && targetMinutes === minutes;
+                      return (
+                        <Button
+                          key={minutes}
+                          variant="secondary"
+                          aria-pressed={selected}
+                          onClick={() => handlePreset(minutes)}
+                          className={cn(
+                            "tnum",
+                            selected &&
+                              "border-accent bg-accent-soft text-accent-soft-ink hover:border-accent hover:bg-accent-soft",
+                          )}
+                        >
+                          {minutes} min
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <Field
+                  label="Custom length (minutes)"
+                  hint={`Whole minutes, ${MIN_TIMER_MINUTES} to ${MAX_TIMER_MINUTES}. Leave empty to use a preset.`}
+                  error={customError}
+                >
+                  <NumberInput
+                    ref={customRef}
+                    value={customText}
+                    maxLength={6}
+                    placeholder="For example 50"
+                    onChange={(event) => handleCustomChange(event.target.value)}
+                    onBlur={() => saveDetails()}
+                  />
+                </Field>
+              </>
+            )}
+          </div>
+
+          <section
+            aria-labelledby="timer-details-heading"
+            className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5"
+          >
+            <h2 id="timer-details-heading" className="text-sm font-medium text-ink-muted">
+              What are you studying?
+            </h2>
+            <Field label="Subject" requirement="optional" hint="Filled into the entry form when you log the session.">
+              <TextInput
+                value={subject}
+                maxLength={MAX_SUBJECT_LENGTH}
+                list={listId}
+                autoComplete="off"
+                placeholder="For example Mathematics"
+                onChange={(event) => setSubject(event.target.value)}
                 onBlur={() => saveDetails()}
               />
             </Field>
-          </div>
-        )}
-
-        <div className="grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1">
-          <div className="min-w-0">
-            <p className="text-sm text-ink-muted">
-              Time left
-            </p>
-            <p className="tnum text-display font-semibold text-ink lg:text-7xl lg:leading-none">
-              {formatClockMs(remaining, "up")}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-sm text-ink-muted">
-              Elapsed
-            </p>
-            <p className="tnum text-xl font-medium text-ink">
-              {formatClockMs(elapsed)}
-            </p>
-          </div>
+            <datalist id={listId}>
+              {subjectSuggestions(state.sessions).map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            <Field label="Topic" requirement="optional">
+              <TextInput
+                value={topic}
+                maxLength={MAX_TOPIC_LENGTH}
+                autoComplete="off"
+                placeholder="For example Quadratic equations"
+                onChange={(event) => setTopic(event.target.value)}
+                onBlur={() => saveDetails()}
+              />
+            </Field>
+          </section>
         </div>
-
-        <ProgressBar
-          label="Progress"
-          value={elapsed}
-          max={timer.targetMs}
-          valueText={`${formatClockMs(elapsed)} of ${formatClockMs(timer.targetMs, "nearest")}`}
-          tone={completed ? "success" : "accent"}
-        />
-
-        <div className="flex flex-wrap gap-3">
-          <Button size="lg" onClick={primaryAction}>
-            {primaryLabel}
-          </Button>
-          {phase === "running" || phase === "paused" ? (
-            <Button size="lg" variant="secondary" onClick={handleStop}>
-              Stop and review
-            </Button>
-          ) : null}
-          {phase === "running" || phase === "paused" || (phase === "finished" && loggable) ? (
-            <Button size="lg" variant="secondary" onClick={handleReset}>
-              Reset
-            </Button>
-          ) : null}
-        </div>
-
-        <VisuallyHidden role="status" aria-live="polite">
-          {announcement}
-        </VisuallyHidden>
-      </section>
-
-      {phase === "finished" ? (
-        <section
-          aria-labelledby="timer-summary-heading"
-          className="flex flex-col gap-2 rounded-lg border border-line bg-surface-muted p-4 sm:p-6"
-        >
-          <h2 id="timer-summary-heading" className="font-serif text-lg font-semibold text-ink">
-            Session summary
-          </h2>
-          <p className="text-base text-ink">
-            {completed
-              ? `Time is up. You focused for ${describeElapsed(elapsed)}.`
-              : `You stopped early. You focused for ${describeElapsed(elapsed)} of ${targetMinutes} min.`}
-          </p>
-          {loggable ? (
-            <p className="text-sm text-ink-muted">
-              {handedOff
-                ? "The entry form opened with these details. The session is saved only if you press Save entry there. The timer stays here until you reset it."
-                : `Log this session opens the entry form with ${minutesForLog(elapsed)} min filled in. You review it, add your confidence and save it yourself.`}
-            </p>
-          ) : (
-            <p className="text-sm text-ink-muted">
-              Less than a minute was timed, so there is nothing to log. Reset the timer when you are ready to start
-              again.
-            </p>
-          )}
-        </section>
-      ) : null}
-
-      <section
-        aria-labelledby="timer-details-heading"
-        className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:p-6"
-      >
-        <h2 id="timer-details-heading" className="font-serif text-lg font-semibold text-ink">
-          What are you studying?
-        </h2>
-        <Field label="Subject" requirement="optional" hint="Filled into the entry form when you log the session.">
-          <TextInput
-            value={subject}
-            maxLength={MAX_SUBJECT_LENGTH}
-            list={listId}
-            autoComplete="off"
-            placeholder="For example Mathematics"
-            onChange={(event) => setSubject(event.target.value)}
-            onBlur={() => saveDetails()}
-          />
-        </Field>
-        <datalist id={listId}>
-          {subjectSuggestions(state.sessions).map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-        <Field label="Topic" requirement="optional">
-          <TextInput
-            value={topic}
-            maxLength={MAX_TOPIC_LENGTH}
-            autoComplete="off"
-            placeholder="For example Quadratic equations"
-            onChange={(event) => setTopic(event.target.value)}
-            onBlur={() => saveDetails()}
-          />
-        </Field>
-      </section>
+      </div>
 
       <ConfirmDialog
         open={confirmingReset}
