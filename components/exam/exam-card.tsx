@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, GraduationCap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatDisplayDate } from "@/components/history/format";
 import { useStudy } from "@/components/providers/study-provider";
@@ -72,11 +73,13 @@ export function ExamCard() {
 
   if (!profile.enabled) {
     return (
-      <SectionCard title="Exam">
-        <p className="text-sm text-ink-muted">No exam is set. This is optional.</p>
-        <Button ref={mainButtonRef} variant="secondary" className="mt-3" onClick={() => setDialogOpen(true)}>
-          Add an exam date
-        </Button>
+      <SectionCard title="Exam" icon={GraduationCap}>
+        <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-line-hover px-4 py-5">
+          <p className="text-sm text-ink-subtle">No exam is set. This is optional.</p>
+          <Button ref={mainButtonRef} variant="secondary" onClick={() => setDialogOpen(true)}>
+            Add an exam date
+          </Button>
+        </div>
         {dialogs}
       </SectionCard>
     );
@@ -84,18 +87,21 @@ export function ExamCard() {
 
   const countdown = examDaysRemaining(profile.examDate, today);
   return (
-    <SectionCard title="Exam">
+    <SectionCard title="Exam" icon={GraduationCap}>
       <p className="break-words text-sm font-medium text-ink">{profile.examName}</p>
-      <p className="tnum mt-1 font-serif text-2xl font-semibold text-ink">{countdownText(countdown)}</p>
+      <p className="tnum mt-1 text-3xl font-semibold text-ink">{countdownText(countdown)}</p>
       {profile.examDate ? (
-        <p className="mt-0.5 text-sm text-ink-muted">
-          <time dateTime={profile.examDate}>{formatDisplayDate(profile.examDate)}</time>
-          {countdown.kind === "passed" ? `, ${Math.abs(countdown.days)} ${Math.abs(countdown.days) === 1 ? "day" : "days"} ago` : null}
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-subtle">
+          <CalendarDays aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+          <span>
+            <time dateTime={profile.examDate}>{formatDisplayDate(profile.examDate)}</time>
+            {countdown.kind === "passed" ? `, ${Math.abs(countdown.days)} ${Math.abs(countdown.days) === 1 ? "day" : "days"} ago` : null}
+          </span>
         </p>
       ) : (
-        <p className="mt-0.5 text-sm text-ink-muted">Add a date to see the countdown.</p>
+        <p className="mt-1 text-sm text-ink-subtle">Add a date to see the countdown.</p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
         <Button ref={mainButtonRef} variant="secondary" onClick={() => setDialogOpen(true)}>
           Edit exam
         </Button>

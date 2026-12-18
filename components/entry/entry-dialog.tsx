@@ -1,5 +1,6 @@
 "use client";
 
+import { Info } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -162,8 +163,12 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
             ? "Change what you recorded. Nothing is saved until you press Save changes."
             : "Record what you studied. Fields marked required must be filled in."
         }
+        className="sm:max-w-xl"
         footer={
           <>
+            <p aria-hidden className="mr-auto hidden items-center text-xs text-ink-subtle sm:flex">
+              Esc to close
+            </p>
             <Button variant="secondary" onClick={close}>
               Cancel
             </Button>
@@ -174,8 +179,12 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
         }
       >
         {limitMessage ? (
-          <p role="alert" className="mb-4 rounded-md border border-line-strong bg-surface-muted p-3 text-sm text-ink">
-            {limitMessage}
+          <p
+            role="alert"
+            className="mb-5 flex items-start gap-2.5 rounded-md border border-line-hover bg-surface-3 p-3 text-sm text-ink-muted"
+          >
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-info" strokeWidth={1.75} />
+            <span className="min-w-0">{limitMessage}</span>
           </p>
         ) : null}
         {open && request ? (

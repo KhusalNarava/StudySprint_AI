@@ -1,148 +1,80 @@
-"use client";
-
-import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ChevronRight } from "lucide-react";
+import type { CSSProperties } from "react";
 import { minutesToHoursLabel } from "@/lib/schemas";
 import type { SubjectMinutes } from "@/lib/selectors";
-import { wrapLabel } from "@/components/analytics/chart-text";
 
-// Five colours that stay apart for colour-blind readers. They cycle; the label on each bar
-// and the table below carry the same facts, so colour is never the only cue.
-const CHART_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-] as const;
+// Five series colours that stay apart for colour-blind readers. They cycle; the name and the
+// value on every row and the table below carry the same facts, so colour is never the only cue.
+const BAR_COLORS = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const;
 
-const ROW_HEIGHT = 40;
-const AXIS_HEIGHT = 44;
-const TICK_LINE_CHARS = 13;
-
-interface TickProps {
-  x?: number | string;
-  y?: number | string;
-  payload?: { value?: string | number };
-}
-
-// Long subject names wrap onto two lines; anything longer is cut in the middle. The full name is in
-// the <title> of each label (shown on hover) and in the table below.
-function SubjectTick({ x = 0, y = 0, payload }: TickProps) {
-  const tickX = Number(x);
-  const tickY = Number(y);
-  const name = String(payload?.value ?? "");
-  const lines = wrapLabel(name, TICK_LINE_CHARS, 2);
-  return (
-    <text x={tickX} y={tickY} dy={lines.length > 1 ? -2 : 4} textAnchor="end" fontSize={13} fill="var(--ink)">
-      <title>{name}</title>
-      {lines.map((line, index) => (
-        <tspan key={index} x={tickX} dy={index === 0 ? 0 : 15}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  );
-}
-function formatLabel(value: unknown): string {
-  return typeof value === "number" ? minutesToHoursLabel(value) : "";
-}
+// Smallest bar that is still visible, as a share of the track.
+const MIN_BAR_PERCENT = 2;
 
 /**
- * Study time per subject for the last 7 days: a bar chart with a labelled axis, a value on each
- * bar, and the same numbers as a table for screen readers and anyone who prefers text.
+ * Study time per subject for the last 7 days: one row per subject with its name, a bar and the
+ * time, drawn from plain elements so it follows the tokens and the reduced-motion rule. The same
+ * numbers are in a table for screen readers and anyone who prefers text.
  */
 export function SubjectTimeChart({ rows }: { rows: readonly SubjectMinutes[] }) {
-  const data = rows.map((row) => ({ subject: row.subject, minutes: row.minutes }));
-  const height = data.length * ROW_HEIGHT + AXIS_HEIGHT;
+  const max = Math.max(1, ...rows.map((row) => row.minutes));
 
   return (
     <div>
-      <div
+      <ul
         role="img"
         aria-label="Bar chart of study time per subject over the last 7 days. The same numbers are in the table below."
-        className="w-full min-w-0 overflow-hidden"
-        style={{ height }}
+        className="flex flex-col gap-3"
       >
-        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 280, height }}>
-          <BarChart
-            data={data}
-            layout="vertical"
-            margin={{ top: 4, right: 80, bottom: 4, left: 0 }}
-            accessibilityLayer={false}
-            barCategoryGap={8}
-          >
-            <XAxis
-              type="number"
-              dataKey="minutes"
-              allowDecimals={false}
-              tick={{ fontSize: 12, fill: "var(--ink-muted)" }}
-              stroke="var(--line-strong)"
-              label={{
-                value: "Time studied (minutes)",
-                position: "insideBottom",
-                offset: -2,
-                fontSize: 12,
-                fill: "var(--ink-muted)",
-              }}
-              height={AXIS_HEIGHT - 4}
-            />
-            <YAxis
-              type="category"
-              dataKey="subject"
-              width={104}
-              tick={SubjectTick}
-              stroke="var(--line-strong)"
-              interval={0}
-            />
-            <Tooltip
-              cursor={{ fill: "var(--surface-muted)" }}
-              formatter={(value) => [formatLabel(value), "Time"]}
-              contentStyle={{
-                background: "var(--surface)",
-                border: "1px solid var(--line-strong)",
-                borderRadius: 6,
-                color: "var(--ink)",
-              }}
-            />
-            <Bar dataKey="minutes" isAnimationActive={false} radius={[0, 4, 4, 0]}>
-              {data.map((row, index) => (
-                <Cell key={row.subject} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-              ))}
-              <LabelList
-                dataKey="minutes"
-                position="right"
-                formatter={formatLabel}
-                fontSize={12}
-                fill="var(--ink)"
-              />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+        {rows.map((row, index) => {
+          const percent = Math.max(MIN_BAR_PERCENT, Math.round((row.minutes / max) * 100));
+          const time = minutesToHoursLabel(row.minutes);
+          return (
+            <li
+              key={row.subjectKey}
+              title={`${row.subject}: ${time}`}
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5"
+            >
+              <span className="min-w-0 truncate text-sm text-ink">{row.subject}</span>
+              <span className="tnum text-sm font-medium text-ink-muted">{time}</span>
+              <span className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-3">
+                <span
+                  className={`block h-full origin-left animate-grow-x rounded-full ${BAR_COLORS[index % BAR_COLORS.length]}`}
+                  // Each bar starts a little after the one above it: a third of the fast duration per row.
+                  style={{ width: `${percent}%`, animationDelay: "calc(var(--row) * var(--duration-fast) / 3)", "--row": index } as CSSProperties}
+                />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
 
-      <details className="mt-3 text-sm">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-accent underline underline-offset-2">
+      <details className="group mt-4 text-sm">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm font-medium text-accent hover:text-ink [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            aria-hidden
+            className="size-4 transition-transform duration-fast ease-out group-open:rotate-90"
+          />
           View the same data as a table
         </summary>
-        <table className="mt-2 w-full border-collapse text-left">
+        <table className="mt-1 w-full border-collapse text-left">
           <caption className="sr-only">Study time per subject, last 7 days</caption>
           <thead>
-            <tr className="border-b border-line-strong text-ink-muted">
-              <th scope="col" className="py-1.5 pr-3 font-medium">
+            <tr className="border-b border-line text-ink-subtle">
+              <th scope="col" className="py-1.5 pr-3 text-xs font-medium">
                 Subject
               </th>
-              <th scope="col" className="py-1.5 text-right font-medium">
+              <th scope="col" className="py-1.5 text-right text-xs font-medium">
                 Time studied
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.subjectKey} className="border-b border-line">
-                <th scope="row" className="min-w-0 break-words py-1.5 pr-3 font-normal text-ink">
+              <tr key={row.subjectKey} className="border-b border-line last:border-b-0">
+                <th scope="row" className="min-w-0 break-words py-2 pr-3 font-normal text-ink">
                   {row.subject}
                 </th>
-                <td className="tnum py-1.5 text-right text-ink">{minutesToHoursLabel(row.minutes)}</td>
+                <td className="tnum py-2 text-right text-ink-muted">{minutesToHoursLabel(row.minutes)}</td>
               </tr>
             ))}
           </tbody>

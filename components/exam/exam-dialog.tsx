@@ -99,6 +99,7 @@ export function ExamDialog({ open, onOpenChange, profile, onSave }: ExamDialogPr
       onOpenChange={onOpenChange}
       title={profile.enabled ? "Edit exam" : "Add an exam"}
       description="The exam date is optional. A past date is allowed and shows as passed."
+      className="sm:max-w-xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -168,8 +169,8 @@ function ExamForm({
   }
 
   return (
-    <form id={formId} ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <Field label="Exam name" requirement="required" error={errors.examName}>
+    <form id={formId} ref={formRef} noValidate onSubmit={submit} className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+      <Field label="Exam name" requirement="required" error={errors.examName} className="sm:col-span-2">
         <TextInput
           name="examName"
           value={values.examName}
@@ -204,7 +205,7 @@ function ExamForm({
           onChange={(event) => change("targetOutcome", event.target.value)}
         />
       </Field>
-      <Field label="Study intensity" error={errors.intensity}>
+      <Field label="Study intensity" error={errors.intensity} className="sm:col-span-2">
         <IntensitySelect value={values.intensity} onChange={(value) => change("intensity", value)} />
       </Field>
       <Field
@@ -212,6 +213,7 @@ function ExamForm({
         requirement="required"
         hint={`Whole minutes you can study each day, 1 to ${MAX_SESSION_MINUTES}.`}
         error={errors.dailyAvailableMinutes}
+        className="sm:col-span-2"
       >
         <NumberInput
           name="dailyAvailableMinutes"

@@ -2,11 +2,12 @@
 
 import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { useStudy } from "@/components/providers/study-provider";
-import { AlertCard, type AlertTone } from "@/components/ui/alert-card";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { computeAlerts, extendAlertActions, type Alert, type AlertKind } from "@/lib/alerts";
 import { groupBySubject } from "@/lib/selectors";
 import { ALERT_ACTION_HANDLERS, useAlertActionExtensions, type AlertActionContext } from "./alert-actions";
+import { WorkspaceAlertCard, type AlertTone } from "./alert-card";
 
 // Calm tones: nothing here uses the danger style.
 const TONES: Record<AlertKind, AlertTone> = {
@@ -40,11 +41,15 @@ export function AlertList() {
   const alerts = extendAlertActions(computeAlerts(state, today), extraActions);
 
   if (alerts.length === 0) {
-    return <p className="text-sm text-ink-muted">No alerts right now.</p>;
+    return (
+      <p className="rounded-lg border border-dashed border-line-hover px-4 py-6 text-center text-sm text-ink-subtle">
+        No alerts right now.
+      </p>
+    );
   }
 
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col gap-2">
       {alerts.map((alert) => (
         <li key={alert.id}>
           <AlertItem alert={alert} subject={alert.subjectKey ? names.get(alert.subjectKey) : undefined} context={context} />
@@ -70,17 +75,19 @@ function AlertItem({
       <Button
         key={`${action.id}:${action.subjectKey ?? ""}`}
         variant="secondary"
+        size="sm"
         aria-label={subject ? `${action.label} for ${subject}` : undefined}
         onClick={() => handler(action, context)}
       >
+        {action.id === "log_session" ? <Plus aria-hidden className="size-4" /> : null}
         {action.label}
       </Button>,
     ];
   });
 
   return (
-    <AlertCard tone={TONES[alert.kind]} title={alertTitle(alert.kind, subject)} actions={actions}>
+    <WorkspaceAlertCard tone={TONES[alert.kind]} title={alertTitle(alert.kind, subject)} actions={actions}>
       {alert.message}
-    </AlertCard>
+    </WorkspaceAlertCard>
   );
 }

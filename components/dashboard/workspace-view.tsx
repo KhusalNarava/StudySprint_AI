@@ -1,12 +1,11 @@
 "use client";
 
-import { LayoutDashboard, Plus } from "lucide-react";
+import { BarChart3, Bell, LayoutDashboard, Plus, Target } from "lucide-react";
 import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { ExamCard } from "@/components/exam/exam-card";
 import { SampleBanner, useDataActions } from "@/components/history/data-controls";
 import { useStudy } from "@/components/providers/study-provider";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { minutesBySubject, weakestSubject, weeklyLoggedMinutes } from "@/lib/selectors";
@@ -22,10 +21,56 @@ function WorkspaceSkeleton() {
       <VisuallyHidden>Loading your study workspace</VisuallyHidden>
       <div className="flex flex-col gap-4">
         <Skeleton className="h-11 w-48" />
-        <Skeleton className="h-32" />
-        <Skeleton className="h-24" />
-        <Skeleton className="h-48" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <Skeleton className="h-44 md:col-span-2 lg:col-span-1" />
+          <Skeleton className="h-44" />
+          <Skeleton className="h-44" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-48" />
+          <Skeleton className="h-48" />
+        </div>
       </div>
+    </div>
+  );
+}
+
+const PREVIEW_POINTS = [
+  { icon: Target, text: "A weekly goal ring that fills as you log time." },
+  { icon: Bell, text: "Calm reminders when a subject has been quiet." },
+  { icon: BarChart3, text: "Study time per subject, with your confidence." },
+] as const;
+
+/** The first thing a new student sees: one clear action, the sample-data option, and what comes next. */
+function WorkspaceEmpty({ onAdd, onLoadSample }: { onAdd: () => void; onLoadSample: () => void }) {
+  return (
+    <div className="flex animate-fade-in flex-col items-center gap-6 rounded-xl border border-line-hover bg-surface-2 px-5 py-10 text-center shadow-card sm:px-8 sm:py-14">
+      <span className="inline-flex size-12 items-center justify-center rounded-lg border border-line-hover bg-surface-3 text-accent shadow-card">
+        <LayoutDashboard aria-hidden className="size-6" strokeWidth={1.75} />
+      </span>
+      <div className="flex max-w-xl flex-col gap-2">
+        <h2 className="text-2xl font-semibold text-ink">No study entries yet</h2>
+        <p className="text-base text-ink-muted">
+          Add your first session to see your weekly progress, alerts and subject totals, or load fictional sample data to see how the app works.
+        </p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button size="lg" onClick={onAdd}>
+          <Plus aria-hidden className="size-5" />
+          Add your first session
+        </Button>
+        <Button size="lg" variant="secondary" onClick={onLoadSample}>
+          Load sample data
+        </Button>
+      </div>
+      <ul className="mt-2 grid w-full max-w-3xl gap-3 border-t border-line pt-6 text-left sm:grid-cols-3">
+        {PREVIEW_POINTS.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-start gap-2.5 text-sm text-ink-subtle">
+            <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-subtle" strokeWidth={1.75} />
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -42,66 +87,61 @@ export function WorkspaceView() {
   const subjectRows = minutesBySubject(state.sessions, today);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:gap-5">
       {data.sampleCount > 0 ? <SampleBanner onRemove={data.requestRemoveSample} /> : null}
 
       {hasEntries ? (
         <>
-          <div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <p className="min-w-0 text-sm text-ink-subtle">{WINDOW_NOTE}</p>
             <Button size="lg" onClick={() => openNew()}>
               <Plus aria-hidden className="size-5" />
               Log a session
             </Button>
           </div>
 
-          <p className="text-sm text-ink-muted">{WINDOW_NOTE}</p>
-
-          <WeeklyGoalCard hasEntries />
-
-          <section aria-labelledby="alerts-heading" className="flex flex-col gap-3">
-            <h2 id="alerts-heading" className="font-serif text-lg font-semibold text-ink">
-              Alerts
-            </h2>
-            <AlertList />
-          </section>
-
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-5">
+            <div className="min-w-0 md:col-span-2 lg:col-span-1 [&>section]:h-full">
+              <WeeklyGoalCard hasEntries />
+            </div>
             <LastSevenDaysCard minutes={weeklyLoggedMinutes(state.sessions, today)} />
             <WeakestSubjectCard weakest={weakestSubject(state.sessions, today)} />
           </div>
 
-          <SectionCard title="Study time per subject">
-            {subjectRows.length > 0 ? (
-              <SubjectTimeChart rows={subjectRows} />
-            ) : (
-              <p className="text-sm text-ink-muted">
-                No study time in the last 7 days yet. Log a session to see it here.
-              </p>
-            )}
-          </SectionCard>
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-5">
+            <section aria-labelledby="alerts-heading" className="flex min-w-0 flex-col gap-3">
+              <h2 id="alerts-heading" className="flex items-center gap-2 text-sm font-medium text-ink-muted">
+                <Bell aria-hidden className="size-4 text-ink-subtle" strokeWidth={1.75} />
+                Alerts
+              </h2>
+              <AlertList />
+            </section>
+
+            <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+              <SectionCard title="Study time per subject" icon={BarChart3}>
+                {subjectRows.length > 0 ? (
+                  <SubjectTimeChart rows={subjectRows} />
+                ) : (
+                  <p className="text-sm text-ink-subtle">
+                    No study time in the last 7 days yet. Log a session to see it here.
+                  </p>
+                )}
+              </SectionCard>
+              <ExamCard />
+            </div>
+          </div>
         </>
       ) : (
         <>
-          <EmptyState
-            icon={LayoutDashboard}
-            title="No study entries yet"
-            description="Add your first session to see your weekly progress, alerts and subject totals, or load fictional sample data to see how the app works."
-            action={
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button onClick={() => openNew()}>Add your first session</Button>
-                <Button variant="secondary" onClick={data.requestLoadSample}>
-                  Load sample data
-                </Button>
-              </div>
-            }
-          />
-          <WeeklyGoalCard hasEntries={false} />
+          <WorkspaceEmpty onAdd={() => openNew()} onLoadSample={data.requestLoadSample} />
+          <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+            <WeeklyGoalCard hasEntries={false} />
+            <ExamCard />
+          </div>
         </>
       )}
 
-      <ExamCard />
-
-      <p className="text-sm text-ink-muted">
+      <p className="text-center text-xs text-ink-subtle">
         Your entries are stored in this browser on this device, not in an account.
       </p>
       {data.dialogs}

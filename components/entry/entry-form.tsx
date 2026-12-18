@@ -98,7 +98,7 @@ export function EntryForm({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
-      className="flex flex-col gap-4"
+      className="grid gap-x-4 gap-y-5 sm:grid-cols-2"
     >
       <Field label="Date" requirement="required" error={errors.date}>
         <DateInput
@@ -124,18 +124,18 @@ export function EntryForm({
           placeholder="For example Mathematics"
           onChange={(event) => change("subject", event.target.value)}
         />
+        <datalist id={listId}>
+          {subjectSuggestions.map((subject) => (
+            <option key={subject} value={subject} />
+          ))}
+        </datalist>
       </Field>
-      <datalist id={listId}>
-        {subjectSuggestions.map((subject) => (
-          <option key={subject} value={subject} />
-        ))}
-      </datalist>
-
       <Field
         label="Topic"
         requirement="optional"
         hint="What you worked on, for example Linear equations."
         error={errors.topic}
+        className="sm:col-span-2"
       >
         <TextInput
           name="topic"
