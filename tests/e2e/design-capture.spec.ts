@@ -42,7 +42,7 @@ for (const scheme of ["light", "dark"] as const) {
       await gotoView(page, "history");
       await loadSample(page);
       await page.getByRole("button", { name: "Clear all data" }).click();
-      await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
       await shot(page, "07-confirm-clear-all", false);
       await page.keyboard.press("Escape");
     });
