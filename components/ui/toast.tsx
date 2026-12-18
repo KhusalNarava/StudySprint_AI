@@ -152,7 +152,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </RadixToast.Root>
           );
         })}
-        <RadixToast.Viewport className="fixed inset-x-4 bottom-(--shell-bottom-inset) z-(--z-toast) m-0 flex list-none flex-col gap-2 p-0 outline-none lg:left-auto lg:right-6 lg:w-96" />
+        {/* Desktop: a narrow column at the right, under the header, so it stays off the plot.
+            Phone: only the newest message shows, above the tab bar. */}
+        <RadixToast.Viewport className="fixed inset-x-4 bottom-(--shell-bottom-inset) z-(--z-toast) m-0 flex list-none flex-col gap-2 p-0 outline-none max-lg:[&>li:not(:last-child)]:hidden lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-[calc(3.5rem+0.75rem)] lg:w-80" />
       </RadixToast.Provider>
     </ToastContext.Provider>
   );
