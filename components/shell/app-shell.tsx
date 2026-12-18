@@ -59,24 +59,25 @@ export function AppShell({ onAddEntry }: AppShellProps) {
           event.preventDefault();
           mainRef.current?.focus();
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[80] focus:rounded-md focus:bg-accent focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-on-accent"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-(--z-skip) focus:rounded-md focus:bg-accent-solid focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-on-accent focus:shadow-overlay"
       >
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas">
-        <div className="mx-auto flex h-15 max-w-screen-2xl flex-nowrap items-center justify-between gap-x-4 px-4 lg:px-6">
-          <p className="flex min-w-0 items-center gap-2 font-serif text-lg font-semibold text-ink">
-            <GraduationCap
+      <header className="sticky top-0 z-(--z-header) border-b border-line bg-canvas">
+        <div className="mx-auto flex h-14 max-w-screen-2xl flex-nowrap items-center justify-between gap-x-4 px-4 lg:px-6">
+          <p className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-ink">
+            <span
               aria-hidden
-              className="size-6 shrink-0 text-accent"
-              strokeWidth={1.75}
-            />
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-solid text-on-accent shadow-card"
+            >
+              <GraduationCap className="size-4" strokeWidth={2} />
+            </span>
             <span className="truncate">StudySprint AI</span>
           </p>
           {onAddEntry ? (
             <Button onClick={onAddEntry} aria-label="Log a session">
-              <Plus aria-hidden className="size-4" />
+              <Plus aria-hidden className="size-4" strokeWidth={2.25} />
               <span aria-hidden className="hidden sm:inline">Log a session</span>
             </Button>
           ) : null}
@@ -88,12 +89,12 @@ export function AppShell({ onAddEntry }: AppShellProps) {
           aria-label="Main"
           className={cn(
             // Phone: tab bar fixed to the bottom edge.
-            "fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]",
+            "fixed inset-x-0 bottom-0 z-(--z-nav) border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]",
             // Desktop: rail beside the content.
-            "lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-16 lg:w-56 lg:shrink-0 lg:self-start lg:border-t-0 lg:bg-transparent lg:px-3 lg:py-6 lg:pb-6",
+            "lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:w-60 lg:shrink-0 lg:self-start lg:border-r lg:border-t-0 lg:bg-canvas lg:px-3 lg:py-5",
           )}
         >
-          <ul className="flex lg:flex-col lg:gap-1">
+          <ul className="flex lg:flex-col lg:gap-0.5">
             {views.map((view) => {
               const isActive = view.id === activeId;
               const Icon = view.icon;
@@ -103,16 +104,22 @@ export function AppShell({ onAddEntry }: AppShellProps) {
                     href={`#${view.id}`}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-xs font-medium leading-tight transition-colors duration-150",
-                      "lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-md lg:px-3 lg:text-left lg:text-sm",
+                      "group relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-center text-xs font-medium leading-tight",
+                      "transition-[color,background-color] duration-fast ease-out",
+                      "lg:min-h-9 lg:flex-row lg:justify-start lg:gap-2.5 lg:rounded-md lg:px-2.5 lg:text-left lg:text-sm",
+                      // Phone: a short accent bar on the top edge marks the active tab, on top of colour and weight.
+                      "before:absolute before:inset-x-1/4 before:top-0 before:h-0.5 before:rounded-full before:bg-accent-solid before:opacity-0 before:transition-opacity before:duration-base lg:before:hidden",
                       isActive
-                        ? "bg-accent-soft font-semibold text-accent-soft-ink"
-                        : "text-ink-muted hover:bg-surface-muted hover:text-ink",
+                        ? "font-semibold text-ink before:opacity-100 lg:bg-surface-3"
+                        : "text-ink-subtle hover:text-ink lg:hover:bg-surface-2",
                     )}
                   >
                     <Icon
                       aria-hidden
-                      className="size-5 shrink-0"
+                      className={cn(
+                        "size-5 shrink-0 transition-colors duration-fast lg:size-4",
+                        isActive ? "text-accent" : "text-ink-subtle group-hover:text-ink-muted",
+                      )}
                       strokeWidth={isActive ? 2.25 : 1.75}
                     />
                     <span className="min-w-0">{view.label}</span>
@@ -127,17 +134,20 @@ export function AppShell({ onAddEntry }: AppShellProps) {
           id={MAIN_ID}
           ref={mainRef}
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 pb-28 pt-6 lg:px-8 lg:pb-12"
+          className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-8"
         >
-          <div className="w-full max-w-5xl">
+          <div className="mx-auto w-full max-w-6xl">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="mb-6 font-serif text-2xl font-semibold text-ink"
+              className="mb-6 text-2xl font-semibold text-ink lg:mb-8"
             >
               {active.title}
             </h1>
-            <ActiveView onAddEntry={onAddEntry} />
+            {/* Keyed on the view so each new view eases in once. Reduced motion shows it at once. */}
+            <div key={active.id} className="animate-rise-in">
+              <ActiveView onAddEntry={onAddEntry} />
+            </div>
           </div>
         </main>
       </div>
