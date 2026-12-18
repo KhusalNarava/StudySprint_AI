@@ -1,92 +1,160 @@
 @import "tailwindcss";
 
 /*
- * StudySprint AI design tokens. See docs/DESIGN_SYSTEM.md.
- * Every colour in the product comes from this file. Components use the
- * semantic utilities (bg-surface, text-ink-muted, border-line ...), never raw colours.
- * Light values live in the first :root block, dark values in the media block.
- * tests/components/tokens.test.ts reads both blocks and checks WCAG contrast.
+ * StudySprint AI design tokens. Rules and usage: docs/DESIGN_SYSTEM.md.
+ *
+ * This is the ONLY file allowed to hold raw colours, raw durations and raw font sizes.
+ * Components use the semantic utilities (bg-surface-2, text-ink-muted, border-line,
+ * duration-fast, animate-rise-in ...). `npm run check:tokens` fails on anything else.
+ *
+ * Dark is the default look and lives in the first :root block. The light theme lives in the
+ * prefers-color-scheme: light block. tests/components/tokens.test.ts reads both blocks and
+ * checks WCAG AA contrast, so keep every colour as a 6-digit hex on its own line.
  */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --canvas: #f6f5f2;
-  --surface: #ffffff;
-  --surface-muted: #eeece8;
-  --line: #d8d5cf;
-  --line-strong: #7f7c75;
+  /* Surfaces: canvas, then a four-step ladder. Each step is one lift. */
+  --canvas: #010102;
+  --surface: #0f1011;
+  --surface-2: #141516;
+  --surface-3: #18191a;
+  --surface-4: #1e1f21;
+  /* Legacy name kept for screens not restyled yet. Same value as surface-3. */
+  --surface-muted: #18191a;
+  /* Floating things: dialogs, menus, toasts. */
+  --surface-overlay: #18191a;
 
-  --ink: #1b1a18;
-  --ink-muted: #55524b;
-  --ink-subtle: #66635b;
+  /* Lines. line = hairline divider, line-hover = lifted or hovered card,
+     line-strong = control border (3:1 on every ground). */
+  --line: #23252a;
+  --line-hover: #34343a;
+  --line-strong: #6b6f78;
 
-  --accent: #1d4e89;
-  --accent-hover: #163e6e;
+  /* Ink scale. ink-faint is for disabled parts only, never for text that must be read. */
+  --ink: #f7f8f8;
+  --ink-muted: #d0d6e0;
+  --ink-subtle: #8a8f98;
+  --ink-faint: #62666d;
+
+  /* One accent. accent = text, icons, links, focus ring. accent-solid = filled buttons. */
+  --accent: #9ba3ff;
+  --accent-solid: #5763d0;
+  --accent-solid-hover: #5e6ad2;
+  --accent-solid-pressed: #4f59c4;
   --on-accent: #ffffff;
-  --accent-soft: #e3ecf7;
-  --accent-soft-ink: #153a68;
+  --accent-soft: #1b1d36;
+  --accent-soft-ink: #c4c9ff;
 
-  --success: #1c6b3b;
-  --success-soft: #e2f2e8;
-  --warning: #7d5200;
-  --warning-soft: #faefd2;
-  --danger: #b0241c;
-  --danger-soft: #fae6e3;
-  --danger-solid: #b0241c;
+  /* Status. Text colour, soft fill, solid fill and the text on the solid fill. */
+  --success: #4ec27a;
+  --success-soft: #0f2418;
+  --success-solid: #1a7f3c;
+  --on-success: #ffffff;
+  --warning: #e5b453;
+  --warning-soft: #2a2110;
+  --warning-solid: #e5b453;
+  --on-warning: #1a1405;
+  --danger: #f0817c;
+  --danger-soft: #2c1515;
+  --danger-solid: #c0362c;
   --on-danger: #ffffff;
-  --info: #3b4a5e;
-  --info-soft: #e7ebf0;
+  --info: #8fb4e6;
+  --info-soft: #121c2a;
+  --info-solid: #3f5f87;
+  --on-info: #ffffff;
 
-  --chart-1: #0072b2;
-  --chart-2: #d55e00;
-  --chart-3: #00806a;
-  --chart-4: #b5517f;
-  --chart-5: #8a6a00;
+  /* Chart series, in order. Lavender, teal, amber, rose, sky. */
+  --chart-1: #8b93ff;
+  --chart-2: #3fb8a9;
+  --chart-3: #e0a13a;
+  --chart-4: #e57b8f;
+  --chart-5: #5aa9e6;
 
-  --overlay: rgb(20 19 17 / 0.5);
-  --shadow-color: rgb(20 19 17 / 0.16);
+  --focus-ring: #9ba3ff;
+  --selection: #2b2f5c;
+
+  --overlay: rgb(0 0 0 / 0.72);
+  --shadow-color: rgb(0 0 0 / 0.6);
+  /* Faint white top edge on lifted dark panels. */
+  --edge-highlight: rgb(255 255 255 / 0.05);
+
+  /* Stacking order. Use with z-(--z-toast). */
+  --z-header: 20;
+  --z-nav: 30;
+  --z-overlay: 50;
+  --z-popover: 60;
+  --z-toast: 70;
+  --z-skip: 80;
+
+  /* Motion. One curve, three durations. All cut to ~0 under prefers-reduced-motion. */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
   --shell-bottom-inset: calc(5rem + env(safe-area-inset-bottom));
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --canvas: #121311;
-    --surface: #1b1c1a;
-    --surface-muted: #262724;
-    --line: #363733;
-    --line-strong: #858279;
+    color-scheme: light;
 
-    --ink: #ecebe6;
-    --ink-muted: #b5b2aa;
-    --ink-subtle: #a09d94;
+    --canvas: #f7f7f8;
+    --surface: #ffffff;
+    --surface-2: #f3f3f5;
+    --surface-3: #ececef;
+    --surface-4: #e5e5e9;
+    --surface-muted: #ececef;
+    --surface-overlay: #ffffff;
 
-    --accent: #8fb7ee;
-    --accent-hover: #a9c9f3;
-    --on-accent: #0c1a2c;
-    --accent-soft: #1d2b40;
-    --accent-soft-ink: #bcd4f5;
+    --line: #e4e4e8;
+    --line-hover: #d4d4da;
+    --line-strong: #80848d;
 
-    --success: #6fcf94;
-    --success-soft: #16291d;
-    --warning: #e9b949;
-    --warning-soft: #2e2512;
-    --danger: #f2a09a;
-    --danger-soft: #331c1a;
-    --danger-solid: #c43a30;
+    --ink: #0f1011;
+    --ink-muted: #3c4149;
+    --ink-subtle: #5c6068;
+    --ink-faint: #9a9ea6;
+
+    --accent: #4f59c4;
+    --accent-solid: #5763d0;
+    --accent-solid-hover: #4f59c4;
+    --accent-solid-pressed: #4650b5;
+    --on-accent: #ffffff;
+    --accent-soft: #ecedfb;
+    --accent-soft-ink: #3a43a8;
+
+    --success: #177337;
+    --success-soft: #e6f4ea;
+    --success-solid: #177337;
+    --on-success: #ffffff;
+    --warning: #8a5a00;
+    --warning-soft: #fbf1dc;
+    --warning-solid: #e5b453;
+    --on-warning: #1a1405;
+    --danger: #c0362c;
+    --danger-soft: #fbe9e7;
+    --danger-solid: #c0362c;
     --on-danger: #ffffff;
-    --info: #b0bccb;
-    --info-soft: #21262c;
+    --info: #3f5f87;
+    --info-soft: #e8eef6;
+    --info-solid: #3f5f87;
+    --on-info: #ffffff;
 
-    --chart-1: #56b4e9;
-    --chart-2: #e69f00;
-    --chart-3: #3fc4a0;
-    --chart-4: #e08fb8;
-    --chart-5: #d4cc4a;
+    --chart-1: #5e6ad2;
+    --chart-2: #0f7d72;
+    --chart-3: #9a6200;
+    --chart-4: #b8425a;
+    --chart-5: #1f6fae;
 
-    --overlay: rgb(0 0 0 / 0.65);
-    --shadow-color: rgb(0 0 0 / 0.5);
+    --focus-ring: #4f59c4;
+    --selection: #d9dcfa;
+
+    --overlay: rgb(15 16 17 / 0.4);
+    --shadow-color: rgb(15 16 17 / 0.12);
+    --edge-highlight: rgb(255 255 255 / 0.7);
   }
 }
 
@@ -103,68 +171,172 @@
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-overlay: var(--surface-overlay);
   --color-line: var(--line);
+  --color-line-hover: var(--line-hover);
   --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-subtle: var(--ink-subtle);
+  --color-ink-faint: var(--ink-faint);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-accent-solid-pressed: var(--accent-solid-pressed);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-ink: var(--accent-soft-ink);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-success-solid: var(--success-solid);
+  --color-on-success: var(--on-success);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-warning-solid: var(--warning-solid);
+  --color-on-warning: var(--on-warning);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-solid: var(--danger-solid);
   --color-on-danger: var(--on-danger);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-info-solid: var(--info-solid);
+  --color-on-info: var(--on-info);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-focus-ring: var(--focus-ring);
   --color-overlay: var(--overlay);
 
+  /* Inter is loaded by next/font/local in app/layout.tsx (file in app/fonts, no network).
+     font-serif is a legacy alias: StudySprint uses one family. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Shadows. Dark leans on the surface ladder and a top edge highlight; light adds soft depth. */
   --shadow-*: initial;
-  --shadow-overlay: 0 8px 24px var(--shadow-color);
+  --shadow-card: inset 0 1px 0 0 var(--edge-highlight), 0 1px 2px 0 var(--shadow-color);
+  --shadow-raised: inset 0 1px 0 0 var(--edge-highlight), 0 4px 12px -2px var(--shadow-color);
+  --shadow-overlay: inset 0 1px 0 0 var(--edge-highlight), 0 24px 48px -12px var(--shadow-color),
+    0 8px 16px -8px var(--shadow-color);
+
+  /* One easing curve for everything. */
+  --ease-*: initial;
+  --ease-out: var(--ease-out-quint);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-out-quint);
+
+  --animate-*: initial;
+  --animate-fade-in: fade-in var(--duration-base) var(--ease-out-quint) both;
+  --animate-fade-out: fade-out var(--duration-fast) var(--ease-out-quint) both;
+  --animate-rise-in: rise-in var(--duration-slow) var(--ease-out-quint) both;
+  --animate-scale-in: scale-in var(--duration-base) var(--ease-out-quint) both;
+  --animate-scale-out: scale-out var(--duration-fast) var(--ease-out-quint) both;
+  --animate-toast-in: toast-in var(--duration-slow) var(--ease-out-quint) both;
+  --animate-grow-x: grow-x var(--duration-slow) var(--ease-out-quint) both;
 }
 
 @theme {
-  /* System fonts only. No network fonts. */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-serif: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* Type scale. Body is never below 1rem; metadata is 0.8125rem at the smallest. */
+  /* Type scale. Display sizes pull tracking negative; body holds near 0. Body is never below 1rem
+     and metadata never below 0.8125rem (13 px). */
   --text-*: initial;
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
+  --text-xs--letter-spacing: 0;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.3125rem;
+  --text-sm--letter-spacing: -0.003em;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
+  --text-base--letter-spacing: -0.006em;
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.625rem;
+  --text-lg--letter-spacing: -0.011em;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.75rem;
+  --text-xl--letter-spacing: -0.018em;
   --text-2xl: 1.75rem;
   --text-2xl--line-height: 2.125rem;
-  --text-display: 3rem;
+  --text-2xl--letter-spacing: -0.021em;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 2.875rem;
+  --text-3xl--letter-spacing: -0.025em;
+  --text-display: 3.5rem;
   --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.032em;
 
-  /* One radius set. */
+  /* Section eyebrow: small, medium weight, slight positive tracking. */
+  --tracking-*: initial;
+  --tracking-eyebrow: 0.03em;
+  --tracking-tight: -0.02em;
+
+  /* Radius. xs chips, sm tags and list rows, md controls, lg cards and dialogs, xl hero panels. */
   --radius-*: initial;
-  --radius-sm: 0.25rem;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
   --radius-full: 9999px;
+
+  /* Spacing stays Tailwind's 4 px step (0.25rem). Owner's scale in steps:
+     xxs 1, xs 2, sm 3, md 4, lg 6, xl 8, xxl 12, section 24. */
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes scale-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 @layer base {
@@ -177,38 +349,93 @@
   html {
     background-color: var(--canvas);
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--line-hover) transparent;
+    /* Inter: straight-sided 1 and l for readable numbers and labels. */
+    font-feature-settings: "cv05", "cv08";
   }
 
   body {
     background-color: var(--canvas);
     color: var(--ink);
     overflow-x: clip;
+    text-rendering: optimizeLegibility;
   }
 
-  /* One visible focus ring for every interactive element. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  /* One visible focus ring for every interactive element. Never remove it. */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: var(--accent-soft);
-    color: var(--accent-soft-ink);
+    background-color: var(--selection);
+    color: var(--ink);
+  }
+
+  ::-webkit-scrollbar {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 0.1875rem solid transparent;
+    border-radius: 9999px;
+    background-color: var(--line-hover);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--line-strong);
   }
 }
 
+/* Tabular numerals: every time, date, count, percentage and goal. */
 @utility tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* Motion: 150ms at most, and none when the user asks for reduced motion. */
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+
+@utility duration-base {
+  transition-duration: var(--duration-base);
+}
+
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+
+/* Small uppercase-free section label (owner's eyebrow style). */
+@utility eyebrow {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--ink-subtle);
+}
+
+/* Reduced motion: every animation and transition stops. Content still appears at its end state. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::after,
   ::before {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }

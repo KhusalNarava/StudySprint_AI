@@ -48,3 +48,6 @@ next-env.d.ts
 
 # vitest cache
 .vitest/
+
+# UI UX Pro Max (uipro-cli, third-party reference). Installed locally with `uipro init --ai kiro --offline`; never committed or bundled.
+/.kiro/steering/ui-ux-pro-max/
