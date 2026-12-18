@@ -1,8 +1,7 @@
 // Responsive layout, touch targets, keyboard use, focus rings, landmarks, labels, contrast and
 // reduced motion. Overflow runs once, in the "desktop" project (it sets its own widths); touch-target
 // checks run in the "mobile" project (touch emulation, so pointer: coarse applies).
-// shortcut: no axe-core run (it is not installed and may not be downloaded for this item). These are
-// hand-written checks for the same rules; run @axe-core/playwright before release if a download is allowed.
+// The axe scan and the keyboard walk are in axe-and-keyboard.spec.ts; these are hand-written checks for the same rules.
 import type { Page } from "@playwright/test";
 import { addEntry, entryDialog, expect, gotoView, historyRows, loadSample, openApp, test, waitReady } from "./helpers";
 
@@ -450,7 +449,7 @@ test.describe("chart text", () => {
       for (const view of ["workspace", "analytics"] as const) {
         await gotoView(page, view);
         if (view === "workspace") {
-          await expect(page.locator('ul[role="img"] li > span:nth-child(-n+2)').first()).toBeVisible();
+          await expect(page.locator('[role="img"] li > span:nth-child(-n+2)').first()).toBeVisible();
         } else {
           // Wait until the chart is fully drawn: the matrix has its quadrant names, then the first axis ticks.
           await expect(page.locator("svg text", { hasText: /Effort Trap/ }).first()).toBeVisible();
@@ -471,7 +470,7 @@ test.describe("chart text", () => {
             if (ratio < 4.5) out.push(`"${(t.textContent ?? "").trim().slice(0, 24)}" ${ratio.toFixed(2)}`);
           }
           return Array.from(new Set(out)).slice(0, 6);
-        }, view === "workspace" ? 'ul[role="img"] li > span:nth-child(-n+2)' : "svg text")).map((s) => `${view}: ${s}`));
+        }, view === "workspace" ? '[role="img"] li > span:nth-child(-n+2)' : "svg text")).map((s) => `${view}: ${s}`));
       }
       expect(bad).toEqual([]);
     });
