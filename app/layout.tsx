@@ -24,8 +24,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#010102" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" }, // tokens-allow: meta tag needs a literal (--canvas)
+    { media: "(prefers-color-scheme: dark)", color: "#010102" }, // tokens-allow: meta tag needs a literal (--canvas)
   ],
   colorScheme: "dark light",
 };
