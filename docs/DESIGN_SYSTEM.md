@@ -50,10 +50,10 @@ Status, each as text / soft fill / solid fill / text on solid:
 
 | Tone | Dark | Light | Use |
 |---|---|---|---|
-| `success` | #4ec27a / #0f2418 / #1a7f3c / #ffffff | #177337 / #e6f4ea / #177337 / #ffffff | Saved, goal reached |
-| `warning` | #e5b453 / #2a2110 / #e5b453 / #1a1405 | #8a5a00 / #fbf1dc / #e5b453 / #1a1405 | Needs a look |
-| `danger` | #f0817c / #2c1515 / #c0362c / #ffffff | #c0362c / #fbe9e7 / #c0362c / #ffffff | Errors, destructive |
-| `info` | #8fb4e6 / #121c2a / #3f5f87 / #ffffff | #3f5f87 / #e8eef6 / #3f5f87 / #ffffff | Neutral notices |
+| `success` | #4ec27a / #0c1c12 / #1a7f3c / #ffffff | #177337 / #e6f4ea / #177337 / #ffffff | Saved, goal reached |
+| `warning` | #e5b453 / #1d1910 / #e5b453 / #1a1405 | #8a5a00 / #fbf1dc / #e5b453 / #1a1405 | Needs a look |
+| `danger` | #f0817c / #221213 / #c0362c / #ffffff | #c0362c / #fbe9e7 / #c0362c / #ffffff | Errors, destructive |
+| `info` | #8fb4e6 / #0f1622 / #3f5f87 / #ffffff | #3f5f87 / #e8eef6 / #3f5f87 / #ffffff | Neutral notices |
 
 Utilities: `text-danger`, `bg-danger-soft`, `bg-danger-solid text-on-danger`, and so on.
 

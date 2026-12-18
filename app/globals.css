@@ -49,19 +49,19 @@
 
   /* Status. Text colour, soft fill, solid fill and the text on the solid fill. */
   --success: #4ec27a;
-  --success-soft: #0f2418;
+  --success-soft: #0c1c12;
   --success-solid: #1a7f3c;
   --on-success: #ffffff;
   --warning: #e5b453;
-  --warning-soft: #2a2110;
+  --warning-soft: #1d1910;
   --warning-solid: #e5b453;
   --on-warning: #1a1405;
   --danger: #f0817c;
-  --danger-soft: #2c1515;
+  --danger-soft: #221213;
   --danger-solid: #c0362c;
   --on-danger: #ffffff;
   --info: #8fb4e6;
-  --info-soft: #121c2a;
+  --info-soft: #0f1622;
   --info-solid: #3f5f87;
   --on-info: #ffffff;
 
