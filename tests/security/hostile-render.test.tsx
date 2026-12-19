@@ -4,10 +4,11 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StudyApp } from "@/components/providers/study-app";
 import { addLocalDays } from "@/lib/date";
 import { STORAGE_KEY, createInitialState } from "@/lib/storage";
+import { normaliseSubjectDisplay } from "@/lib/subject-color";
 import { TIMER_STORAGE_KEY } from "@/lib/timer";
 import type { Confidence, StudySession, StudySprintState } from "@/lib/types";
 import { makeSession } from "../helpers";
@@ -84,7 +85,11 @@ async function renderAt(hash: string, heading: string) {
   return view;
 }
 
+// A hostile onerror or script must never run. If one did, it would call alert.
+const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+
 beforeEach(() => {
+  alertSpy.mockClear();
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.location.hash = "";
@@ -103,13 +108,23 @@ describe("hostile text is shown as text only", () => {
   it("history: rows, deep link with a script subject, delete toast", async () => {
     await renderAt(`#history?subject=${encodeURIComponent(IMG)}`, "History");
     await screen.findByText(/^Showing \d+ of \d+ sessions?/);
-    expect(document.body.textContent).toContain(IMG);
+    // History shows the subject as Title Case with unsafe characters stripped (normaliseSubjectDisplay),
+    // so "<img src=x onerror=alert(1)>" appears as the text "<img Src=x Onerror=alert(1)>". It must be
+    // text only: the raw hostile string is gone, and the shown text is a leaf node with no child element.
+    const shown = normaliseSubjectDisplay(IMG);
+    expect(shown).not.toBe(IMG);
+    expect(document.body.textContent).toContain(shown);
     expect(document.body.textContent).toContain(TOPIC);
+    const cells = screen.getAllByText(shown);
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell.childElementCount).toBe(0);
+    expect(alertSpy).not.toHaveBeenCalled();
     assertInert();
 
-    const remove = screen.getAllByRole("button", { name: /^Delete entry:/ })[0];
+    const remove = screen.getAllByRole("button", { name: /^Delete session:/ })[0];
     fireEvent.click(remove);
     await screen.findByText(/^Deleted: /);
+    expect(alertSpy).not.toHaveBeenCalled();
     assertInert();
   });
 
