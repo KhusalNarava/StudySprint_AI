@@ -21,6 +21,8 @@ export interface HistoryFiltersProps {
   onChange: (next: Required<SessionFilters>) => void;
   /** Shown when From is later than To. */
   rangeError: string | null;
+  /** Changes on Reset: remounts the date fields so a half-typed date is cleared too. */
+  resetNonce?: number;
 }
 
 // A native select: reliable on phones and with a keyboard or screen reader. useFieldControl
@@ -64,14 +66,14 @@ function SubjectSelect({
  * medium breakpoint up, stacked on a phone. The count line and the Reset button live next to the
  * results.
  */
-export function HistoryFilters({ filters, subjects, onChange, rangeError }: HistoryFiltersProps) {
+export function HistoryFilters({ filters, subjects, onChange, rangeError, resetNonce = 0 }: HistoryFiltersProps) {
   return (
     <Card
       lift={false}
       padding="sm"
       className={
         "grid items-start gap-3 sm:grid-cols-2 " +
-        "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)] " +
+        "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(10.5rem,0.9fr)_minmax(10.5rem,0.9fr)] " +
         // The shared Field label is 14 px ink; in a toolbar it reads as a quiet caption.
         "[&_label]:text-xs [&_label]:text-ink-subtle"
       }
@@ -101,6 +103,7 @@ export function HistoryFilters({ filters, subjects, onChange, rangeError }: Hist
       </Field>
       <Field label="From date">
         <DateInput
+          key={`from-${resetNonce}`}
           name="from"
           value={filters.from}
           onChange={(event) => onChange({ ...filters, from: event.target.value })}
@@ -108,6 +111,7 @@ export function HistoryFilters({ filters, subjects, onChange, rangeError }: Hist
       </Field>
       <Field label="To date" error={rangeError}>
         <DateInput
+          key={`to-${resetNonce}`}
           name="to"
           value={filters.to}
           onChange={(event) => onChange({ ...filters, to: event.target.value })}

@@ -73,6 +73,8 @@ export function HistoryView() {
     subjectKey: typeof window === "undefined" ? "" : readSubjectFromHash(window.location.hash),
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Bumped on Reset so the date fields remount and drop a half-typed date the browser keeps hidden.
+  const [resetNonce, setResetNonce] = useState(0);
   const wideFilters = useMinWidth(768);
   const countRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -148,6 +150,7 @@ export function HistoryView() {
 
   function handleReset() {
     setFilters(NO_FILTERS);
+    setResetNonce((n) => n + 1);
     keepFocus();
   }
 
@@ -195,6 +198,7 @@ export function HistoryView() {
                 subjects={subjects}
                 onChange={setFilters}
                 rangeError={rangeBackwards ? RANGE_ERROR : null}
+                resetNonce={resetNonce}
               />
             ) : null}
           </section>
@@ -219,7 +223,7 @@ export function HistoryView() {
                   </span>
                 ) : null}
               </p>
-              {activeCount > 0 ? <ResetFiltersButton onReset={handleReset} /> : null}
+              <ResetFiltersButton onReset={handleReset} />
             </div>
 
             {visible.length === 0 ? (

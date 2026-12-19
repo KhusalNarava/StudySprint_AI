@@ -93,7 +93,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
           Skip to main content
         </a>
 
-        <header className="sticky top-0 z-(--z-header) border-b border-line bg-canvas/90">
+        <header className="sticky top-0 z-(--z-header) border-b border-line bg-canvas">
           <div className="mx-auto flex h-14 max-w-screen-2xl flex-nowrap items-center justify-between gap-x-3 px-4 lg:px-6">
             <p className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-ink">
               <span

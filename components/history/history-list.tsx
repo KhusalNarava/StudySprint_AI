@@ -58,13 +58,13 @@ function RowActions({
 }) {
   const name = describeSession(session);
   // 44 px on a phone and on any touch screen; compact with a mouse from md up.
-  const size = "min-h-11 min-w-11 md:min-h-9 md:min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+  const size = "min-h-11 min-w-11";
   return (
     <div
       className={cn(
         "col-start-2 row-start-3 flex shrink-0 items-center justify-end gap-1 md:col-start-auto md:row-start-auto",
-        // Visible at rest on a phone and on touch; on a mouse they appear on hover and on focus.
-        "transition-opacity duration-fast ease-out md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 pointer-coarse:opacity-100",
+        // Always visible (subtle at rest, full on hover or focus), so Edit and Delete never hide on a phone.
+        "opacity-70 transition-opacity duration-fast ease-out group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
       )}
     >
       <IconButton
