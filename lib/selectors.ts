@@ -3,6 +3,7 @@
 
 import { daysBetweenLocalDates, isValidDateKey, isWithinRollingSevenDays } from "./date";
 import { makeSubjectKey } from "./schemas";
+import { titleCaseSubject } from "./subject-name";
 import type { AdaptivePlan, StudySession, StudySprintState } from "./types";
 
 export const DEFAULT_INACTIVITY_THRESHOLD_DAYS = 3;
@@ -26,7 +27,7 @@ function displayNames(sessions: readonly StudySession[]): Map<string, string> {
     if (!current || session.createdAt < current.createdAt) first.set(session.subjectKey, session);
   }
   const names = new Map<string, string>();
-  for (const [key, session] of first) names.set(key, session.subject);
+  for (const [key, session] of first) names.set(key, titleCaseSubject(session.subject));
   return names;
 }
 
