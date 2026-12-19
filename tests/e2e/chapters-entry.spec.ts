@@ -1,5 +1,5 @@
 // The optional Chapter row of the Log a session dialog: a new chapter from sample data is kept after a reload.
-import { addEntry, entryDialog, expect, fillEntry, loadSample, openAddDialog, openApp, test, waitReady } from "./helpers";
+import { addEntry, entryDialog, expect, fillEntry, loadSample, openAddDialog, openApp, test, toasts, waitReady } from "./helpers";
 
 // `next dev` draws its own badge (<nextjs-portal>) over the header on a phone and swallows the first tap.
 // It does not exist in a production build, so the spec hides it instead of clicking through it.
@@ -29,7 +29,9 @@ test.describe("Log a session: Chapter (optional)", () => {
     await dlg.getByRole("button", { name: "Add", exact: true }).click();
 
     const select = dlg.getByRole("combobox", { name: "Chapter", exact: true });
-    await expect(select.locator("option")).toHaveText(["No chapter", "Integration (0%)", "Limits (0%)"]);
+    // Sample data brings its own Mathematics chapters; the two new ones are appended after them.
+    await expect(select.locator("option").first()).toHaveText("No chapter");
+    await expect.poll(async () => (await select.locator("option").allTextContents()).slice(-2)).toEqual(["Integration (0%)", "Limits (0%)"]);
     const slider = dlg.getByRole("slider", { name: "Chapter progress now" });
     await slider.fill("60");
     await expect(slider).toHaveValue("60");
@@ -45,7 +47,7 @@ test.describe("Log a session: Chapter (optional)", () => {
 
     await dlg.getByRole("button", { name: "Save session" }).click();
     await expect(dlg).toBeHidden();
-    await expect(page.getByText("Session logged").first()).toBeVisible();
+    await expect(toasts(page, "Session logged").last()).toBeAttached();
 
     await page.reload();
     await waitReady(page);
@@ -53,7 +55,7 @@ test.describe("Log a session: Chapter (optional)", () => {
     await fillEntry(page, { subject: "Mathematics", minutes: 10 });
     await dlg.getByRole("button", { name: /^Chapter \(optional\)/ }).click();
     const again = dlg.getByRole("combobox", { name: "Chapter", exact: true });
-    await expect(again.locator("option")).toHaveText(["No chapter", "Integration (60%)", "Limits (0%)"]);
+    await expect.poll(async () => (await again.locator("option").allTextContents()).slice(-2)).toEqual(["Integration (60%)", "Limits (0%)"]);
   });
 
   test("a student who ignores the row saves a session as before", async ({ page }) => {

@@ -437,6 +437,9 @@ test.describe("contrast of rendered text", () => {
   }
 });
 
+// Bars chart rows of the Study time card: the subject name, the hours and the share (each a button in a list).
+const WORKSPACE_CHART_TEXT = "li > button span.truncate, li > button > span.tnum, li > button > span.tnum > span";
+
 test.describe("chart text", () => {
   test.skip(({ isMobile }) => isMobile, "the phone chart is shorter but uses the same text rules; run once on desktop");
   for (const scheme of SCHEMES) {
@@ -445,11 +448,11 @@ test.describe("chart text", () => {
       await openApp(page);
       await loadSample(page);
       const bad: string[] = [];
-      // The workspace chart is drawn from plain HTML rows (subject name and time); the matrix is a Recharts SVG.
+      // The workspace chart is drawn from plain HTML rows (subject name, time, share); the matrix is a Recharts SVG.
       for (const view of ["workspace", "analytics"] as const) {
         await gotoView(page, view);
         if (view === "workspace") {
-          await expect(page.locator('[role="img"] li > span:nth-child(-n+2)').first()).toBeVisible();
+          await expect(page.locator(WORKSPACE_CHART_TEXT).first()).toBeVisible();
         } else {
           // Wait until the chart is fully drawn: the matrix has its quadrant names, then the first axis ticks.
           await expect(page.locator("svg text", { hasText: /High effort, low confidence/ }).first()).toBeVisible();
@@ -470,7 +473,7 @@ test.describe("chart text", () => {
             if (ratio < 4.5) out.push(`"${(t.textContent ?? "").trim().slice(0, 24)}" ${ratio.toFixed(2)}`);
           }
           return Array.from(new Set(out)).slice(0, 6);
-        }, view === "workspace" ? '[role="img"] li > span:nth-child(-n+2)' : "svg text")).map((s) => `${view}: ${s}`));
+        }, view === "workspace" ? WORKSPACE_CHART_TEXT : "svg text")).map((s) => `${view}: ${s}`));
       }
       expect(bad).toEqual([]);
     });

@@ -60,8 +60,8 @@ export async function waitReady(page: Page): Promise<void> {
   await expect(page.getByText(/^Loading (your|the)/)).toHaveCount(0);
 }
 
-export async function gotoView(page: Page, view: "workspace" | "history" | "analytics" | "timer"): Promise<void> {
-  const label = { workspace: "Workspace", history: "History", analytics: "Analytics", timer: "Focus Timer" }[view];
+export async function gotoView(page: Page, view: "workspace" | "history" | "analytics" | "coach" | "timer"): Promise<void> {
+  const label = { workspace: "Workspace", history: "History", analytics: "Analytics", coach: "Coach", timer: "Focus Timer" }[view];
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
   await expect(page).toHaveURL(new RegExp(`#${view}$`));
   await waitReady(page);
@@ -95,13 +95,25 @@ export async function openAddDialog(page: Page): Promise<void> {
   await expect(entryDialog(page)).toBeVisible();
 }
 
-/** Adds one entry through the real form and waits for the saved toast. */
+/**
+ * The toasts in the Notifications region whose text contains `text`. It looks at the toast items
+ * themselves, never at bare text: Radix also writes each title into a visually hidden live region
+ * (0 by 0), and a bare getByText(...).first() can land on that or on a toast that is fading out.
+ * On a phone only the newest toast is drawn, so callers count items instead of asking for "visible".
+ */
+export function toasts(page: Page, text: string | RegExp): Locator {
+  return page.getByRole("region", { name: /Notifications/ }).locator("li").filter({ hasText: text });
+}
+
+/** Adds one entry through the real form and waits until its "Session logged" toast has been added. */
 export async function addEntry(page: Page, e: EntryInput & { confidence: number }): Promise<void> {
+  const saved = toasts(page, "Session logged");
+  const before = await saved.count();
   await openAddDialog(page);
   await fillEntry(page, e);
   await entryDialog(page).getByRole("button", { name: "Save session" }).click();
   await expect(entryDialog(page)).toBeHidden();
-  await expect(page.getByText("Session logged").first()).toBeVisible();
+  await expect.poll(() => saved.count(), { message: "a new Session logged toast" }).toBeGreaterThan(before);
 }
 
 export async function loadSample(page: Page): Promise<void> {

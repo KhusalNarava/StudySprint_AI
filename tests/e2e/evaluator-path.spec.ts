@@ -17,6 +17,7 @@ import {
   region,
   showHistoryFilters,
   test,
+  toasts,
   waitReady,
 } from "./helpers";
 
@@ -225,7 +226,7 @@ test.describe("step 5 - QA-12: edit updates everything at once", () => {
     await dlg.getByRole("textbox", { name: /^Minutes/ }).fill("120");
     await dlg.getByRole("radiogroup").locator("label").filter({ hasText: /^5$/ }).click();
     await dlg.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("Updated: Chemistry, 120 min")).toBeVisible();
+    await expect(page.getByText("Updated: Chemistry, 120 min", { exact: true })).toBeVisible();
     await expect(historyRows(page).filter({ hasText: "Chemistry" })).toContainText("2 h");
 
     await gotoView(page, "workspace");
@@ -250,7 +251,8 @@ test.describe("step 6 - QA-13: delete recalculates, Undo restores", () => {
     await expect(region(page, "Last 7 days")).toContainText("30 min");
     await expect(region(page, "Weakest subject")).toContainText("Physics");
     await expect(region(page, "Alerts")).not.toContainText("Chemistry");
-    await page.getByRole("button", { name: "Undo" }).click();
+    // Earlier "Session logged" toasts also carry an Undo button; take the one on the delete message.
+    await toasts(page, "Deleted: Chemistry").getByRole("button", { name: "Undo" }).click();
     await expect(region(page, "Last 7 days")).toContainText("1 h 30 min");
     await expect(region(page, "Weakest subject")).toContainText("Chemistry");
     await gotoView(page, "history");
@@ -328,7 +330,8 @@ test.describe("step 8 - QA-16: weekly goal", () => {
     await addEntry(page, { subject: "Mathematics", minutes: 90, confidence: 4 });
     const goal = region(page, "Weekly goal");
     await expect(goal).toContainText("Goal: 10 h per week");
-    await expect(goal).toContainText("15% of your goal");
+    await expect(goal).toContainText("15%");
+    await expect(goal).toContainText("1 h 30 min of 10 h");
     await expect(region(page, "Alerts")).toContainText("8 hours 30 minutes short of this week's target");
 
     await goal.getByRole("button", { name: "Change goal" }).click();
@@ -342,7 +345,8 @@ test.describe("step 8 - QA-16: weekly goal", () => {
     await goal.getByRole("button", { name: "Save goal" }).click();
     await expect(page.getByText("Weekly goal saved: 1 h 30 min per week")).toBeVisible();
     await expect(goal).toContainText("Goal: 1 h 30 min per week");
-    await expect(goal).toContainText("100% of your goal");
+    await expect(goal).toContainText("100%");
+    await expect(goal).toContainText("1 h 30 min of 1 h 30 min");
     await expect(goal).toContainText("Weekly goal reached.");
     await expect(region(page, "Alerts")).toContainText("Weekly goal reached. You logged 1 hour 30 minutes against a goal of 1 hour 30 minutes.");
     await expect(region(page, "Alerts")).not.toContainText("short of this week's target");
@@ -351,7 +355,8 @@ test.describe("step 8 - QA-16: weekly goal", () => {
     await field.fill("3");
     await goal.getByRole("button", { name: "Save goal" }).click();
     await expect(region(page, "Alerts")).toContainText("1 hour 30 minutes short of this week's target");
-    await expect(goal).toContainText("50% of your goal");
+    await expect(goal).toContainText("50%");
+    await expect(goal).toContainText("1 h 30 min of 3 h");
     // The goal persists.
     await page.reload();
     await waitReady(page);
@@ -380,7 +385,8 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await expect(alerts).toContainText("You haven't studied History for 8 days");
     await expect(alerts).toContainText("You haven't studied Chemistry for 5 days");
     await expect(alerts).toContainText("1 hour short of this week's target");
-    await expect(region(page, "Study time per subject").getByRole("img").first()).toBeVisible();
+    // The default Bars chart: one row per subject, each a button with its time and share.
+    await expect(region(page, "Study time per subject").getByRole("button", { name: /^Physics / }).first()).toBeVisible();
 
     await gotoView(page, "history");
     await expect(historyRows(page).first().getByText("Sample", { exact: true })).toBeVisible();
@@ -399,6 +405,7 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
   test("loading samples next to real entries asks first and keeps the real entry", async ({ page }) => {
     await openApp(page, "#history");
     await addEntry(page, { subject: "My own subject", minutes: 25, confidence: 3 });
+    // Subjects show in Title Case.
     await page.getByRole("button", { name: "Load sample data" }).click();
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText("Add sample data?");
@@ -407,7 +414,7 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove sample data" }).click();
     await expect(page.getByText("Showing 1 of 1 session")).toBeVisible();
-    await expect(historyRows(page).first()).toContainText("My own subject");
+    await expect(historyRows(page).first()).toContainText("My Own Subject");
   });
 
   test("Clear all data names what it deletes, can be cancelled, and clears everything including after refresh", async ({ page }) => {
@@ -638,7 +645,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(exam).toContainText("Passed");
     await expect(exam).toContainText("3 days ago");
     await exam.getByRole("button", { name: "Remove exam" }).click();
-    await expect(page.getByRole("alertdialog")).toContainText("Your study entries are not changed");
+    await expect(page.getByRole("alertdialog")).toContainText("Your study sessions are not changed");
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove exam" }).click();
     await expect(exam).toContainText("No exam is set");
   });
