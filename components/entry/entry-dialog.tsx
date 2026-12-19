@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { isFutureDate, isValidDateKey } from "@/lib/date";
+import { NEW_SESSION_TITLE } from "@/lib/labels";
 import { MAX_STORED_SESSIONS, type StudyEntryData } from "@/lib/schemas";
 import { subjectSuggestions } from "@/lib/selectors";
 import { createSession, generateId, isSessionLimitReached } from "@/lib/store";
@@ -181,7 +182,7 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
         onOpenChange={(next) => {
           if (!next) close();
         }}
-        title={isEdit ? "Edit session" : "Log a session"}
+        title={isEdit ? "Edit session" : NEW_SESSION_TITLE}
         description={
           isEdit
             ? "Change what you recorded. Nothing is saved until you press Save changes."

@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { GraduationCap, Plus, Volume2, VolumeX } from "lucide-react";
+import { Plus, Volume2, VolumeX } from "lucide-react";
+import { NEW_SESSION_LABEL } from "@/lib/labels";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -100,16 +101,16 @@ export function AppShell({ onAddEntry }: AppShellProps) {
                 aria-hidden
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line-hover bg-accent-soft text-accent shadow-card"
               >
-                <GraduationCap className="size-4.5" strokeWidth={ICON_STROKE} />
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M5 15l4.5-5 3.5 3L19 6" /><path d="M14.5 6H19v4.5" /></svg>
               </span>
-              <span className="truncate">StudySprint AI</span>
+              <span className="truncate">StudySprint <span className="font-normal text-ink-muted">AI</span></span>
             </p>
             <div className="flex items-center gap-1.5 sm:gap-2">
               <SoundToggle />
               {onAddEntry ? (
-                <Button onClick={onAddEntry} aria-label="Log a session">
+                <Button onClick={onAddEntry} aria-label={NEW_SESSION_LABEL}>
                   <Plus aria-hidden className="size-4" strokeWidth={ICON_STROKE_ACTIVE} />
-                  <span aria-hidden className="hidden sm:inline">Log a session</span>
+                  <span aria-hidden className="hidden sm:inline">{NEW_SESSION_LABEL}</span>
                 </Button>
               ) : null}
             </div>

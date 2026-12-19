@@ -9,6 +9,7 @@ import { AnimatedRing, CountUp, DrawCheck } from "@/components/system/motion";
 import { SectionCard } from "@/components/system/section-card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { NEW_SESSION_LABEL } from "@/lib/labels";
 import {
   MAX_DAILY_GOAL,
   MIN_DAILY_GOAL,
@@ -61,7 +62,7 @@ export function TodayCard({ hasEntries, onLoadSample }: { hasEntries: boolean; o
         <>
           <Button variant={met ? "secondary" : "primary"} onClick={() => openNew()}>
             <Plus aria-hidden className="size-4" strokeWidth={ICON_STROKE} />
-            Log a session
+            {met ? "Add another session" : NEW_SESSION_LABEL}
           </Button>
           {!hasEntries ? (
             <Button variant="secondary" onClick={onLoadSample}>

@@ -3,6 +3,7 @@
 // No subject name or hour count appears in this file. Messages are templates filled with
 // the real subject, the real day count and the real minutes.
 
+import { NEW_SESSION_LABEL } from "./labels";
 import { LOW_CONFIDENCE_MAX, formatAverage } from "./analytics";
 import { makeSubjectKey } from "./schemas";
 import { inactiveSubjects, weakestSubject, weeklyProgress } from "./selectors";
@@ -28,7 +29,7 @@ export interface Alert {
 
 export type AlertState = Pick<StudySprintState, "sessions" | "weeklyGoalMinutes">;
 
-const LOG_SESSION_LABEL = "Log a session";
+const LOG_SESSION_LABEL = NEW_SESSION_LABEL;
 
 function plural(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? "" : "s"}`;
@@ -67,7 +68,7 @@ export function computeAlerts(state: AlertState, today: string): Alert[] {
         id: "goal_met",
         kind: "goal_met",
         message: `Weekly goal reached. You logged ${formatDuration(progress.loggedMinutes)} against a goal of ${formatDuration(progress.goalMinutes)}.`,
-        actions: [{ id: "log_session", label: LOG_SESSION_LABEL }], // D5: every card has one Log action
+        actions: [], // positive alert: no action needed
       });
     } else {
       alerts.push({

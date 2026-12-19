@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { isDateRangeBackwards } from "@/lib/date";
+import { NEW_SESSION_LABEL } from "@/lib/labels";
 import {
   activeFilterCount,
   filterSessions,
@@ -167,7 +168,7 @@ export function HistoryView() {
             <div className="flex flex-wrap justify-center gap-2">
               <Button size="lg" onClick={() => openNew()}>
                 <Plus aria-hidden className="size-5" />
-                Add your first session
+                {NEW_SESSION_LABEL}
               </Button>
               <Button size="lg" variant="secondary" onClick={data.requestLoadSample}>
                 Load sample data
