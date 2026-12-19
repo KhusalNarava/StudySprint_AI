@@ -22,6 +22,7 @@ import {
 import { RECOVERY_KEY } from "@/lib/storage";
 import { isSampleSession } from "@/lib/store";
 import { sessionSubjectColors } from "@/lib/subject-color";
+import { titleCaseSubject } from "@/lib/subject-name";
 import type { StudySession } from "@/lib/types";
 import { DataControls, SampleBanner, useDataActions } from "./data-controls";
 import { describeSession, formatDisplayDate } from "./format";
@@ -131,7 +132,7 @@ export function HistoryView() {
   function handleDelete(session: StudySession) {
     dispatch({ type: "DELETE_SESSION", sessionId: session.id });
     toast({
-      title: `Deleted: ${session.subject}`,
+      title: `Deleted: ${titleCaseSubject(session.subject)}`,
       description: `${formatDisplayDate(session.date)}, ${session.minutes} min.`,
       duration: UNDO_TOAST_DURATION_MS,
       action: {

@@ -102,9 +102,9 @@ describe("groupBySubject and subjectSuggestions", () => {
     makeSession({ id: "3", subject: "art", createdAt: 5, minutes: 10, date: "2026-12-03" }),
   ];
 
-  it("merges capitalization variants into one group and uses the first spelling", () => {
+  it("merges capitalization variants into one group shown in Title Case", () => {
     const groups = groupBySubject(sessions);
-    expect(groups.map((g) => g.subject)).toEqual(["art", "Math"]);
+    expect(groups.map((g) => g.subject)).toEqual(["Art", "Math"]);
     const math = groups[1];
     expect(math.subjectKey).toBe("math");
     expect(math.totalMinutes).toBe(50);
@@ -112,7 +112,7 @@ describe("groupBySubject and subjectSuggestions", () => {
   });
 
   it("suggests each existing subject once, alphabetically", () => {
-    expect(subjectSuggestions(sessions)).toEqual(["art", "Math"]);
+    expect(subjectSuggestions(sessions)).toEqual(["Art", "Math"]);
     expect(subjectSuggestions(sessions, "MA")).toEqual(["Math"]);
     expect(subjectSuggestions(sessions, "zzz")).toEqual([]);
     expect(subjectSuggestions([])).toEqual([]);

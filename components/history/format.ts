@@ -1,5 +1,6 @@
 import { formatDisplayDate } from "@/lib/date";
 import { minutesToHoursLabel } from "@/lib/schemas";
+import { titleCaseSubject } from "@/lib/subject-name";
 import type { StudySession } from "@/lib/types";
 
 export { formatDisplayDate };
@@ -32,5 +33,5 @@ export function formatConfidenceShort(session: StudySession): string {
 
 /** Names one session in a control label, for example "Mathematics on 17 Dec 2026". */
 export function describeSession(session: StudySession): string {
-  return `${session.subject} on ${formatDisplayDate(session.date)}`;
+  return `${titleCaseSubject(session.subject)} on ${formatDisplayDate(session.date)}`;
 }
