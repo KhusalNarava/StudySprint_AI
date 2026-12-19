@@ -452,7 +452,7 @@ test.describe("chart text", () => {
           await expect(page.locator('[role="img"] li > span:nth-child(-n+2)').first()).toBeVisible();
         } else {
           // Wait until the chart is fully drawn: the matrix has its quadrant names, then the first axis ticks.
-          await expect(page.locator("svg text", { hasText: /Effort Trap/ }).first()).toBeVisible();
+          await expect(page.locator("svg text", { hasText: /High effort, low confidence/ }).first()).toBeVisible();
           await expect(page.locator("svg text", { hasText: /^(0|1)$/ }).first()).toBeVisible();
         }
         bad.push(...(await page.evaluate((selector) => {

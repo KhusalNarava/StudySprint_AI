@@ -484,21 +484,24 @@ test.describe("step 12 - Phase 2 screens", () => {
     await gotoView(page, "analytics");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Analytics");
     await expect(page.getByText(/^Last 30 days: /).first()).toBeVisible();
-    await expect(region(page, "Effort vs. confidence")).toContainText("Effort Trap");
-    await expect(region(page, "Effort vs. confidence")).toContainText("High Efficiency");
+    await expect(region(page, "Effort vs. confidence")).toContainText("High effort, low confidence");
+    await expect(region(page, "Effort vs. confidence")).toContainText("Efficient");
+    await region(page, "Effort vs. confidence").getByRole("button", { name: "How the groups are decided" }).click();
     await expect(region(page, "Effort vs. confidence")).toContainText("planning aid, not a measure of ability");
-    await expect(region(page, "Revision freshness")).toContainText("(estimate)");
+    await expect(region(page, "Takeaways").getByRole("listitem").first()).toBeVisible();
+    await expect(region(page, "Revision freshness")).toContainText("Estimate only");
+    await region(page, "Revision freshness").getByRole("button", { name: "How revision freshness is estimated" }).click();
     await expect(region(page, "Revision freshness")).toContainText("not a measured memory score");
-    await expect(region(page, "Confidence trajectory")).toContainText("Building baseline");
-    await expect(region(page, "Confidence trajectory")).toContainText("Improving");
+    await expect(region(page, "Confidence trend")).toContainText("Building baseline");
+    await expect(region(page, "Confidence trend")).toContainText("Improving");
     const insights = region(page, "Insights");
     await expect(insights.getByRole("article")).toHaveCount(3);
     await expect(insights.getByRole("article").first()).toContainText("Based on");
     // Changing the window updates the sentence.
-    await page.getByRole("combobox", { name: "Change window" }).selectOption({ label: "Last 7 days" });
+    await page.getByRole("radiogroup", { name: "Change window" }).getByText("7D").click();
     await expect(page.getByText(/^Last 7 days: /).first()).toBeVisible();
     // Deep link into History with the subject chosen.
-    await page.getByRole("link", { name: "Show entries for Physics in History" }).first().click();
+    await page.getByRole("link", { name: "Show sessions for Physics in History" }).first().click();
     await waitReady(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("History");
     await expect(page.getByRole("combobox", { name: "Subject" })).toHaveValue("physics");
@@ -515,12 +518,12 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(region(page, "Insights")).toContainText(/Not enough|log more|more sessions|need/i);
     await addEntry(page, { subject: "Mathematics", minutes: 30, confidence: 3 });
     await expect(main).not.toContainText(/Improving|Declining|Slipping/);
-    await expect(region(page, "Confidence trajectory")).toContainText("Building baseline");
+    await expect(region(page, "Confidence trend")).toContainText("Building baseline");
   });
 
   test("Analytics with no data at all is an empty state with a next action", async ({ page }) => {
     await openApp(page, "#analytics");
-    await expect(page.getByRole("heading", { name: "No study entries to analyse yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions to analyse yet" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add your first session" })).toBeVisible();
   });
 
