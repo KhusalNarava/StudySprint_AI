@@ -120,7 +120,7 @@ export function SampleBanner({ onRemove }: { onRemove: () => void }) {
       role="status"
       lift={false}
       padding="none"
-      className="flex animate-rise-in flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm text-ink-muted"
+      className="flex animate-rise-in flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm text-ink-muted"
     >
       <p className="flex min-w-0 items-center gap-2.5">
         <Badge variant="sample">Sample</Badge>
