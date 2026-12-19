@@ -99,9 +99,9 @@ export async function openAddDialog(page: Page): Promise<void> {
 export async function addEntry(page: Page, e: EntryInput & { confidence: number }): Promise<void> {
   await openAddDialog(page);
   await fillEntry(page, e);
-  await entryDialog(page).getByRole("button", { name: "Save entry" }).click();
+  await entryDialog(page).getByRole("button", { name: "Save session" }).click();
   await expect(entryDialog(page)).toBeHidden();
-  await expect(page.getByText(`Saved: ${e.subject.trim()}, ${e.minutes} min`).first()).toBeVisible();
+  await expect(page.getByText("Session logged").first()).toBeVisible();
 }
 
 export async function loadSample(page: Page): Promise<void> {
@@ -111,9 +111,8 @@ export async function loadSample(page: Page): Promise<void> {
 
 /** The rows of History: a table from 768px, stacked list below. */
 export function historyRows(page: Page): Locator {
-  const wide = (page.viewportSize()?.width ?? 0) >= 768;
-  // The date group headers are rows too (aria-hidden), so count only the entry rows.
-  return wide ? page.locator("tbody tr[data-history-row]") : page.getByRole("list", { name: "Study entries, newest first" }).locator("> li[data-history-row]");
+  // One list at every width. The date group headers are list items too (aria-hidden), so count only the session rows.
+  return page.getByRole("list", { name: "Study sessions, newest first" }).locator("> li[data-history-row]");
 }
 
 export function region(page: Page, name: string | RegExp): Locator {

@@ -61,7 +61,7 @@ test.describe("log dialog on a phone", () => {
     await openApp(page);
     await openAddDialog(page);
     const dlg = entryDialog(page);
-    await dlg.getByRole("button", { name: "Save entry" }).click();
+    await dlg.getByRole("button", { name: "Save session" }).click();
     await expect(dlg.getByText("Enter a subject.")).toBeVisible();
     await page.waitForTimeout(300); // let the focus move and any scroll settle
     const scrolled = await dlg.getByRole("radiogroup").evaluate((el) => {
@@ -70,7 +70,7 @@ test.describe("log dialog on a phone", () => {
     });
     expect(scrolled, "the dialog body has not been scrolled").toBe(0);
     const captions = await dlg.getByText("5 = high").boundingBox();
-    const footer = await dlg.getByRole("button", { name: "Save entry" }).locator("xpath=..").boundingBox();
+    const footer = await dlg.getByRole("button", { name: "Save session" }).locator("xpath=..").boundingBox();
     expect(captions, "captions drawn").not.toBeNull();
     console.log(`captions bottom ${Math.round(captions!.y + captions!.height)}, footer top ${Math.round(footer!.y)}`);
     expect(captions!.y + captions!.height, "captions end above the footer").toBeLessThanOrEqual(footer!.y);

@@ -35,7 +35,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
       await expect(entryDialog(page)).toBeVisible();
       await shot(page, "05-add-dialog", false);
-      await entryDialog(page).getByRole("button", { name: "Save entry" }).click();
+      await entryDialog(page).getByRole("button", { name: "Save session" }).click();
       await expect(entryDialog(page).getByText("Enter a subject.")).toBeVisible();
       await shot(page, "06-add-dialog-errors", false);
       await page.keyboard.press("Escape");
@@ -55,10 +55,10 @@ for (const scheme of ["light", "dark"] as const) {
       await showHistoryFilters(page);
       await shot(page, "11-history-sample");
       await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("zzz");
-      await expect(page.getByRole("heading", { name: "No entries match these filters" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "No sessions match these filters" })).toBeVisible();
       await shot(page, "12-history-no-results");
-      await page.getByRole("button", { name: "Reset Filters" }).click();
-      await page.getByRole("button", { name: /^Delete entry: Mathematics/ }).first().click();
+      await page.getByRole("button", { name: "Reset filters" }).click();
+      await page.getByRole("button", { name: /^Delete session: Mathematics/ }).first().click();
       await expect(page.getByText("Deleted: Mathematics")).toBeVisible();
       await shot(page, "13-history-undo-toast", false);
       await gotoView(page, "analytics");

@@ -32,7 +32,7 @@ test.describe("step 1 - QA-01: clean first open", () => {
     const add = page.getByRole("banner").getByRole("button", { name: "Log a session" });
     const box = await add.boundingBox();
     expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(region(page, "Today")).toContainText("0 of 1 subject today");
     await expect(page.getByRole("button", { name: "Load sample data" })).toBeVisible();
     // Nothing fabricated: no totals before any record exists.
     await expect(region(page, "Last 7 days")).toHaveCount(0);
@@ -47,7 +47,7 @@ test.describe("step 1 - QA-01: clean first open", () => {
 test.describe("step 2 - QA-02: add a valid session", () => {
   test("saves, confirms, and lists newest first (date desc, then created desc)", async ({ page }) => {
     await openApp(page, "#history");
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
     await addEntry(page, { date: daysAgo(2), subject: "Chemistry", topic: "Bonding", minutes: 40, confidence: 3 });
     await addEntry(page, { date: TODAY, subject: "Physics", minutes: 30, confidence: 4 });
     await addEntry(page, { date: daysAgo(2), subject: "Mathematics", minutes: 50, confidence: 5 });
@@ -57,7 +57,7 @@ test.describe("step 2 - QA-02: add a valid session", () => {
     await expect(rows.nth(1)).toContainText("Mathematics"); // same date as Chemistry, created later
     await expect(rows.nth(2)).toContainText("Chemistry");
     await expect(rows.nth(2)).toContainText("Bonding");
-    await expect(page.getByText("Showing 3 of 3 entries")).toBeVisible();
+    await expect(page.getByText("Showing 3 of 3 sessions")).toBeVisible();
   });
 
   test("subject suggestions offer earlier subjects; topic is optional; confidence has no default", async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe("step 3 - QA-03 to QA-08: invalid values are refused inline", () =
     await openApp(page);
     await openAddDialog(page);
     const dlg = entryDialog(page);
-    await dlg.getByRole("button", { name: "Save entry" }).click();
+    await dlg.getByRole("button", { name: "Save session" }).click();
     await expect(dlg.getByText("Enter a subject.")).toBeVisible();
     await expect(dlg.getByText("Enter the minutes you studied.")).toBeVisible();
     await expect(dlg.getByText("Choose a confidence rating from 1 to 5.")).toBeVisible();
@@ -88,14 +88,14 @@ test.describe("step 3 - QA-03 to QA-08: invalid values are refused inline", () =
     await dlg.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByText(/^Saved:/)).toHaveCount(0);
     await gotoView(page, "history");
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
   });
 
   test("QA-03 blank subject, QA-04 minutes 0 / -20, QA-05 decimals, over-limit values", async ({ page }) => {
     await openApp(page);
     await openAddDialog(page);
     const dlg = entryDialog(page);
-    const save = dlg.getByRole("button", { name: "Save entry" });
+    const save = dlg.getByRole("button", { name: "Save session" });
     const minutes = dlg.getByRole("textbox", { name: /^Minutes/ });
     await fillEntry(page, { subject: "   ", minutes: 30, confidence: 3 });
     await save.click();
@@ -127,7 +127,7 @@ test.describe("step 3 - QA-03 to QA-08: invalid values are refused inline", () =
     await openApp(page);
     await openAddDialog(page);
     const dlg = entryDialog(page);
-    const save = dlg.getByRole("button", { name: "Save entry" });
+    const save = dlg.getByRole("button", { name: "Save session" });
     await expect(dlg.getByRole("radio")).toHaveCount(5); // 0 and 6 cannot be entered at all
     await fillEntry(page, { subject: "Mathematics", minutes: 30 });
     await save.click();
@@ -164,7 +164,7 @@ test.describe("step 3 - QA-03 to QA-08: invalid values are refused inline", () =
       [STORAGE_KEY, "2026-02-30"],
     );
     await openApp(page);
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(region(page, "Today")).toContainText("0 of 1 subject today");
     await expect(page.getByText(/could not be read, so the app started fresh|different version/)).toBeVisible();
   });
 });
@@ -192,7 +192,7 @@ test.describe("step 4 - QA-11: persistence", () => {
 
   test("a fresh incognito-like context starts empty (no leakage between contexts)", async ({ page }) => {
     await openApp(page, "#history");
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
     expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
   });
 });
@@ -208,7 +208,7 @@ test.describe("step 5 - QA-12: edit updates everything at once", () => {
     await expect(region(page, "Alerts")).toContainText("8 hours 30 minutes short");
 
     await gotoView(page, "history");
-    await page.getByRole("button", { name: /^Edit entry: Chemistry/ }).click();
+    await page.getByRole("button", { name: /^Edit session: Chemistry/ }).click();
     const dlg = entryDialog(page);
     await expect(dlg).toHaveAccessibleName("Edit session");
     await expect(dlg.getByRole("combobox", { name: /^Subject/ })).toHaveValue("Chemistry");
@@ -221,7 +221,7 @@ test.describe("step 5 - QA-12: edit updates everything at once", () => {
     await dlg.getByRole("button", { name: "Cancel" }).click();
     await expect(historyRows(page).filter({ hasText: "Chemistry" })).toContainText("1 h");
     // A good edit.
-    await page.getByRole("button", { name: /^Edit entry: Chemistry/ }).click();
+    await page.getByRole("button", { name: /^Edit session: Chemistry/ }).click();
     await dlg.getByRole("textbox", { name: /^Minutes/ }).fill("120");
     await dlg.getByRole("radiogroup").locator("label").filter({ hasText: /^5$/ }).click();
     await dlg.getByRole("button", { name: "Save changes" }).click();
@@ -243,7 +243,7 @@ test.describe("step 6 - QA-13: delete recalculates, Undo restores", () => {
     await addEntry(page, { subject: "Physics", minutes: 30, confidence: 4 });
     await addEntry(page, { subject: "Chemistry", minutes: 60, confidence: 2 });
     await gotoView(page, "history");
-    await page.getByRole("button", { name: /^Delete entry: Chemistry/ }).click();
+    await page.getByRole("button", { name: /^Delete session: Chemistry/ }).click();
     await expect(page.getByText("Deleted: Chemistry")).toBeVisible();
     await expect(historyRows(page)).toHaveCount(1);
     await gotoView(page, "workspace");
@@ -260,42 +260,42 @@ test.describe("step 6 - QA-13: delete recalculates, Undo restores", () => {
   test("deleting the last entry returns to the honest empty state", async ({ page }) => {
     await openApp(page, "#history");
     await addEntry(page, { subject: "Physics", minutes: 30, confidence: 4 });
-    await page.getByRole("button", { name: /^Delete entry: Physics/ }).click();
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await page.getByRole("button", { name: /^Delete session: Physics/ }).click();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
     await gotoView(page, "workspace");
     await expect(region(page, "Last 7 days")).toHaveCount(0);
   });
 });
 
 test.describe("step 7 - QA-14, QA-15: filters", () => {
-  test("subject + date range + search combine with AND; counts, no-results, Reset Filters", async ({ page }) => {
+  test("subject + date range + search combine with AND; counts, no-results, Reset filters", async ({ page }) => {
     await openApp(page, "#history");
     await loadSample(page);
-    await expect(page.getByText("Showing 25 of 25 entries")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Reset Filters" })).toHaveCount(0);
+    await expect(page.getByText("Showing 25 of 25 sessions")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reset filters" })).toHaveCount(0);
     await showHistoryFilters(page);
 
     await page.getByRole("combobox", { name: "Subject" }).selectOption({ label: "Physics" });
-    await expect(page.getByText(/Showing 7 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 7 of 25 sessions/)).toBeVisible();
     await expect(page.getByText("1 filter active.")).toBeVisible();
     await page.getByRole("textbox", { name: "From date" }).fill(daysAgo(5));
-    await expect(page.getByText(/Showing 4 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 4 of 25 sessions/)).toBeVisible();
     await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("optics");
-    await expect(page.getByText(/Showing 3 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 3 of 25 sessions/)).toBeVisible();
     await expect(page.getByText("3 filters active.")).toBeVisible();
     await page.getByRole("textbox", { name: "To date" }).fill(daysAgo(1));
-    await expect(page.getByText(/Showing 2 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 2 of 25 sessions/)).toBeVisible();
     await expect(historyRows(page)).toHaveCount(2);
     for (let i = 0; i < 2; i++) await expect(historyRows(page).nth(i)).toContainText("Optics");
 
     await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("zzz-nothing");
-    await expect(page.getByRole("heading", { name: "No entries match these filters" })).toBeVisible();
-    await expect(page.getByText(/Your entries are still saved/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toHaveCount(0); // distinct from "no records ever"
+    await expect(page.getByRole("heading", { name: "No sessions match these filters" })).toBeVisible();
+    await expect(page.getByText(/Your sessions are still saved/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toHaveCount(0); // distinct from "no records ever"
 
-    await page.getByRole("button", { name: "Reset Filters" }).click();
+    await page.getByRole("button", { name: "Reset filters" }).click();
     await showHistoryFilters(page);
-    await expect(page.getByText("Showing 25 of 25 entries")).toBeVisible();
+    await expect(page.getByText("Showing 25 of 25 sessions")).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Subject" })).toHaveValue("");
     await expect(page.getByRole("textbox", { name: "From date" })).toHaveValue("");
     await expect(page.getByRole("searchbox", { name: "Search subject or topic" })).toHaveValue("");
@@ -316,9 +316,9 @@ test.describe("step 7 - QA-14, QA-15: filters", () => {
     await loadSample(page);
     await showHistoryFilters(page);
     await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("WAVES");
-    await expect(page.getByText(/Showing 2 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 2 of 25 sessions/)).toBeVisible();
     await page.getByRole("searchbox", { name: "Search subject or topic" }).fill("chem");
-    await expect(page.getByText(/Showing 4 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 4 of 25 sessions/)).toBeVisible();
   });
 });
 
@@ -388,12 +388,12 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toBeVisible();
-    await expect(confirm).toContainText("25 entries");
+    await expect(confirm).toContainText("25 sessions");
     await confirm.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByText("Showing 25 of 25 entries")).toBeVisible();
+    await expect(page.getByText("Showing 25 of 25 sessions")).toBeVisible();
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove sample data" }).click();
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
   });
 
   test("loading samples next to real entries asks first and keeps the real entry", async ({ page }) => {
@@ -403,10 +403,10 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText("Add sample data?");
     await confirm.getByRole("button", { name: "Add sample data" }).click();
-    await expect(page.getByText("Showing 26 of 26 entries")).toBeVisible();
+    await expect(page.getByText("Showing 26 of 26 sessions")).toBeVisible();
     await page.getByRole("button", { name: "Remove sample data" }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove sample data" }).click();
-    await expect(page.getByText("Showing 1 of 1 entries")).toBeVisible();
+    await expect(page.getByText("Showing 1 of 1 session")).toBeVisible();
     await expect(historyRows(page).first()).toContainText("My own subject");
   });
 
@@ -415,7 +415,7 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await addEntry(page, { subject: "Mathematics", minutes: 25, confidence: 3 });
     await page.getByRole("button", { name: "Clear all data" }).click();
     const confirm = page.getByRole("alertdialog");
-    await expect(confirm).toContainText("This deletes all 1 entry saved in this browser");
+    await expect(confirm).toContainText("This deletes all 1 session saved in this browser");
     await expect(confirm).toContainText("This cannot be undone");
     await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused(); // safe default
     // U1-07: an Escape pressed in the first instant after a dialog opens can be ignored, so press until it closes.
@@ -426,10 +426,10 @@ test.describe("step 9 - QA-19, QA-20: sample data and Clear all", () => {
     await expect(historyRows(page)).toHaveCount(1);
     await page.getByRole("button", { name: "Clear all data" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Clear all data" }).click();
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
     await page.reload();
     await waitReady(page);
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
   });
 });
 
@@ -465,7 +465,7 @@ test.describe("step 11 - QA-17, QA-18: inactivity alert", () => {
     await alerts.getByRole("button", { name: "Log a session for Chemistry" }).click();
     await expect(entryDialog(page).getByRole("combobox", { name: /^Subject/ })).toHaveValue("Chemistry");
     await fillEntry(page, { subject: "Chemistry", minutes: 20, confidence: 4 });
-    await entryDialog(page).getByRole("button", { name: "Save entry" }).click();
+    await entryDialog(page).getByRole("button", { name: "Save session" }).click();
     await expect(entryDialog(page)).toBeHidden();
     await expect(alerts).not.toContainText("Chemistry");
   });
@@ -502,7 +502,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await waitReady(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("History");
     await expect(page.getByRole("combobox", { name: "Subject" })).toHaveValue("physics");
-    await expect(page.getByText(/Showing 7 of 25 entries/)).toBeVisible();
+    await expect(page.getByText(/Showing 7 of 25 sessions/)).toBeVisible();
   });
 
   test("QA-21 Analytics with sparse data invents no trajectory and no insight", async ({ page }) => {
@@ -552,7 +552,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await page.getByRole("button", { name: "Stop and review" }).click();
     await expect(page.getByRole("heading", { name: "Session summary" })).toBeVisible();
     await expect(page.getByText(/You stopped early\. You focused for 6 min/)).toBeVisible();
-    await page.getByRole("button", { name: "Log this session" }).click();
+    await page.getByRole("main").getByRole("button", { name: "Log this session" }).click();
     const dlg = entryDialog(page);
     await expect(dlg.getByRole("combobox", { name: /^Subject/ })).toHaveValue("Physics");
     await expect(dlg.getByRole("textbox", { name: /^Topic/ })).toHaveValue("Optics");
@@ -562,7 +562,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(page.getByText(/^Saved:/)).toHaveCount(0); // nothing saved silently
     await dlg.getByRole("button", { name: "Cancel" }).click();
     await gotoView(page, "history");
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
     // Finally, reset with nothing to lose... after a handed-off session the timer can be reset.
     await gotoView(page, "timer");
     await expect(page.getByRole("heading", { name: "Session summary" })).toBeVisible();
@@ -574,7 +574,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await page.clock.fastForward(30_000);
     await page.getByRole("button", { name: "Stop and review" }).click();
     await expect(page.getByText(/Less than a minute was timed, so there is nothing to log/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Log this session" })).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("button", { name: "Log this session" })).toHaveCount(0);
     await page.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(page.getByText("25:00", { exact: true }).first()).toBeVisible();
   });
@@ -585,7 +585,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await page.clock.fastForward(25 * 60_000 + 2000);
     await expect(page.getByText("Finished", { exact: true })).toBeVisible();
     await expect(page.getByText(/Time is up\. You focused for 25 min/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Log this session" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: "Log this session" })).toBeVisible();
     await expect(page.getByText(/^Saved:/)).toHaveCount(0);
   });
 

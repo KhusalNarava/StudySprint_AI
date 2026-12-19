@@ -318,13 +318,13 @@ test.describe("keyboard", () => {
     await page.keyboard.type("25");
     await tabTo(/^input\|confidence\|/);
     await page.keyboard.press("ArrowRight"); // first Tab lands on the group; arrows choose
-    await tabTo(/Save entry/);
+    await tabTo(/Save session/);
     await page.keyboard.press("Enter");
-    await expect(page.getByText(/^Saved: Keyboard Subject, 25 min/)).toBeVisible();
+    await expect(page.getByText(/^Keyboard Subject, 25 min/)).toBeVisible();
     await expect(entryDialog(page)).toBeHidden();
     await expect(historyRows(page)).toHaveCount(1);
     // EDIT
-    await tabTo(/Edit entry: Keyboard Subject/);
+    await tabTo(/Edit session: Keyboard Subject/);
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
     await tabTo(/\|minutes\|/);
@@ -334,9 +334,9 @@ test.describe("keyboard", () => {
     await page.keyboard.press("Enter");
     await expect(historyRows(page).first()).toContainText("40 min");
     // DELETE
-    await tabTo(/Delete entry: Keyboard Subject/);
+    await tabTo(/Delete session: Keyboard Subject/);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "No study entries yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No sessions yet" })).toBeVisible();
     await expect(page.getByText("Deleted: Keyboard Subject")).toBeVisible();
     // Focus did not fall to <body> after the delete.
     expect(await active()).not.toMatch(/^body/);
@@ -356,7 +356,7 @@ test.describe("keyboard", () => {
 
   test("Escape closes the add dialog and returns focus to the button that opened it", async ({ page }) => {
     await openApp(page);
-    const opener = page.getByRole("button", { name: "Add your first session" });
+    const opener = page.getByRole("main").getByRole("button", { name: "Log a session" });
     await opener.focus();
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
@@ -429,7 +429,7 @@ test.describe("contrast of rendered text", () => {
         if (bad.length) problems.push(`${view}: ${bad.join("; ")}`);
       }
       await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
-      await page.getByRole("button", { name: "Save entry" }).click(); // show the error colours
+      await page.getByRole("button", { name: "Save session" }).click(); // show the error colours
       const bad = await page.evaluate(contrastProbe);
       if (bad.length) problems.push(`entry dialog with errors: ${bad.join("; ")}`);
       expect(problems).toEqual([]);

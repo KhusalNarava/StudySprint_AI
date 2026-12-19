@@ -52,7 +52,7 @@ for (const scheme of SCHEMES) {
 
       await openAddDialog(page);
       await scan(page, "log-dialog", found);
-      await entryDialog(page).getByRole("button", { name: "Save entry" }).click();
+      await entryDialog(page).getByRole("button", { name: "Save session" }).click();
       await expect(entryDialog(page).getByText("Enter a subject.")).toBeVisible();
       await scan(page, "log-dialog-errors", found);
       await armed(page);
@@ -203,7 +203,7 @@ for (const scheme of SCHEMES) {
       checkStops("log dialog", stops);
       // Date, Subject, Topic, Minutes, Confidence, Close / Cancel / Save are all reachable.
       const names = stops.map((s) => s.name).join(" | ");
-      for (const expected of [/Date/, /Subject/, /Topic/, /Minutes/, /Cancel/, /Save entry/]) expect(names).toMatch(expected);
+      for (const expected of [/Date/, /Subject/, /Topic/, /Minutes/, /Cancel/, /Save session/]) expect(names).toMatch(expected);
       // The dialog title says it is the dialog that holds focus.
       await expect(entryDialog(page)).toBeVisible();
     });

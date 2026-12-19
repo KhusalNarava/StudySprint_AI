@@ -26,13 +26,13 @@ for (const scheme of ["light", "dark"] as const) {
       const clear = async () => {
         await dlg.getByRole("radiogroup").scrollIntoViewIfNeeded();
         const group = await dlg.getByRole("radiogroup").boundingBox();
-        const footer = await dlg.getByRole("button", { name: "Save entry" }).locator("xpath=..").boundingBox();
+        const footer = await dlg.getByRole("button", { name: "Save session" }).locator("xpath=..").boundingBox();
         expect(group!.y + group!.height).toBeLessThanOrEqual(footer!.y + 1);
       };
       await clear();
       await shot("05b-dialog-empty-scrolled");
 
-      await dlg.getByRole("button", { name: "Save entry" }).click();
+      await dlg.getByRole("button", { name: "Save session" }).click();
       await expect(dlg.getByText("Enter a subject.")).toBeVisible();
       await shot("06-dialog-errors");
       await clear();
