@@ -25,6 +25,7 @@ import { formatTime, formatWindowSentence, plural } from "./format";
 import { FreshnessSection } from "./freshness-section";
 import { InsightsSection } from "./insights-section";
 import { MatrixSection } from "./matrix-section";
+import { SyllabusCard } from "./syllabus/syllabus-card";
 import { TakeawaysStrip } from "./takeaways-strip";
 import { TrajectorySection } from "./trajectory-section";
 
@@ -156,8 +157,7 @@ function AnalyticsContent({ today }: { today: string }) {
     : [...WINDOW_CHOICES, reportWindow.days].sort((a, b) => a - b);
 
   // Section order, top to bottom: Takeaways, Reporting window, Effort vs. confidence,
-  // Revision freshness + Confidence trend, Insights.
-  // Slot: the "Syllabus & Chapters" card goes after Insights (a later item adds it; nothing is built here).
+  // Revision freshness + Confidence trend, Insights, Syllabus & Chapters.
   return (
     <div className="flex flex-col gap-section">
       {data.sampleCount > 0 ? <SampleBanner onRemove={data.requestRemoveSample} /> : null}
@@ -207,6 +207,8 @@ function AnalyticsContent({ today }: { today: string }) {
         </div>
 
         <InsightsSection cards={cards} emptyReason={emptyReason} subjectNames={subjectNames} />
+
+        <SyllabusCard today={today} />
       </Stagger>
       {data.dialogs}
     </div>
