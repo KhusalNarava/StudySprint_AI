@@ -2,6 +2,7 @@
 // Rules: PRD 8.5, 8.6, 9; TRD 6.2-6.8; SPEC 6.2; CONFLICT_LOG D2 and rows 14-15.
 // Dates are counted with UTC day numbers, not the product date helpers.
 
+import { normaliseSubjectDisplay } from "../../lib/subject-color";
 import type { Confidence, StudySession } from "../../lib/types";
 
 export const TODAY = "2026-12-18";
@@ -189,7 +190,8 @@ export function alertDiffs(
   const expectedKeys = new Map<string, { subject: string; days: number }>();
   for (const [subjectKey, list] of group(sessions)) {
     const days = dayGap(latestOf(list).date, today);
-    if (days >= 3) expectedKeys.set(subjectKey, { subject: firstSpelling(list), days });
+    // Alerts show the subject in Title Case (fix pass brief: Title Case everywhere).
+    if (days >= 3) expectedKeys.set(subjectKey, { subject: normaliseSubjectDisplay(firstSpelling(list)), days });
   }
   const inactivity = actual.filter((alert) => alert.kind === "inactivity");
   if (inactivity.length !== expectedKeys.size) {

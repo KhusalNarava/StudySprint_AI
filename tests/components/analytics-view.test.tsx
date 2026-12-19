@@ -8,6 +8,7 @@ import { EntryDialogProvider } from "@/components/entry/entry-dialog";
 import { StudyProvider } from "@/components/providers/study-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { buildSampleSessions } from "@/lib/sample-data";
+import { normaliseSubjectDisplay } from "@/lib/subject-color";
 import "./_cleanup";
 import {
   TODAY,
@@ -188,7 +189,7 @@ describe("Analytics view: reporting window", () => {
     expect(screen.getByText(/You have no sessions in this window/)).toBeInTheDocument();
     expect(screen.getByText(/No sessions fall inside this window/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByRole("progressbar", { name: "Estimated revision freshness, Old subject" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Estimated revision freshness, Old Subject" })).toBeInTheDocument();
   });
 
   it("explains which sections use which window", async () => {
@@ -279,6 +280,7 @@ describe("Analytics view: recorded text", () => {
     const view = await renderAnalytics();
     expect(view.container.querySelector("img[src='x']")).toBeNull();
     expect(view.container.querySelector("b")).toBeNull();
-    expect(matrixTableSubjects()).toEqual([name]);
+    // Shown in Title Case: only the letter case of words changes. It is still text, never HTML.
+    expect(matrixTableSubjects()).toEqual([normaliseSubjectDisplay(name)]);
   });
 });

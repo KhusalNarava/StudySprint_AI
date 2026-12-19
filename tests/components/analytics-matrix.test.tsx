@@ -106,13 +106,13 @@ describe("Effort vs. confidence matrix", () => {
     const matrix = effortConfidenceMatrix(FIVE_GROUPS, TODAY, 30);
     const region = section("Effort vs. confidence");
     expect(
-      region.getByText(
+      screen.getByText(
         new RegExp(
           `at or above the median of 1 h 25 min across your subjects. Low confidence means an average of ${matrix.lowThreshold} or lower, and high confidence means ${matrix.highThreshold} or higher`,
         ),
       ),
     ).toBeInTheDocument();
-    expect(region.getByText(/planning aid, not a measure of ability/)).toBeInTheDocument();
+    expect(screen.getByText(/planning aid, not a measure of ability/)).toBeInTheDocument();
     expect(region.getByText(/Chart: time studied \(minutes\) against average confidence \(1 to 5\)/)).toBeInTheDocument();
     expect(region.getByRole("columnheader", { name: "Average confidence (of 5)" })).toBeInTheDocument();
     // The chart itself draws both axis titles.

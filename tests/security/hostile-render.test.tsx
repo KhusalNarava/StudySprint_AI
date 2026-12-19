@@ -100,7 +100,8 @@ describe("hostile text is shown as text only", () => {
   it("workspace: alerts, subject chart and table, weakest subject, exam card", async () => {
     await renderAt("#workspace", "Study workspace");
     const text = document.body.textContent ?? "";
-    expect(text).toContain(IMG);
+    // Subjects are shown in Title Case (letter case only); the text is otherwise unchanged and is never HTML.
+    expect(text).toContain(normaliseSubjectDisplay(IMG));
     expect(text).toContain(EXAM);
     assertInert();
   });
@@ -144,7 +145,7 @@ describe("hostile text is shown as text only", () => {
   it("analytics: matrix table, freshness, insights and their links", async () => {
     await renderAt("#analytics", "Analytics");
     const text = document.body.textContent ?? "";
-    for (const subject of [IMG, SCRIPT, JS_URL, EMOJI]) expect(text).toContain(subject);
+    for (const subject of [IMG, SCRIPT, JS_URL, EMOJI]) expect(text).toContain(normaliseSubjectDisplay(subject));
     const links = Array.from(document.querySelectorAll("a[href]")).map((a) => a.getAttribute("href") ?? "");
     expect(links.some((href) => href.startsWith("#history?subject="))).toBe(true);
     for (const href of links) {
@@ -161,8 +162,8 @@ describe("hostile text is shown as text only", () => {
     const field = screen.getByRole("combobox", { name: /^Subject/ }) as HTMLInputElement;
     expect(field.value).toBe(IMG);
     const options = Array.from(document.querySelectorAll("datalist option")).map((option) => option.getAttribute("value"));
-    expect(options).toContain(IMG);
-    expect(options).toContain(SCRIPT);
+    expect(options).toContain(normaliseSubjectDisplay(IMG));
+    expect(options).toContain(normaliseSubjectDisplay(SCRIPT));
     assertInert();
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });

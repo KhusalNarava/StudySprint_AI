@@ -103,7 +103,8 @@ describe("Study workspace with sample data", () => {
     expect(await within(last7).findByText(minutesToHoursLabel(progress.loggedMinutes))).toBeInTheDocument();
     expect(within(last7).queryByText(WINDOW_NOTE)).toBeNull();
     await userEvent.setup().click(within(last7).getByRole("button", { name: "How the last 7 days are counted" }));
-    expect(within(last7).getByText(WINDOW_NOTE)).toBeInTheDocument();
+    // The note is portalled out of the card (fix pass item 1), so look in the whole page.
+    expect(screen.getByText(WINDOW_NOTE)).toBeInTheDocument();
 
     expect(chartTableRows()).toEqual(
       minutesBySubject(sessions, TODAY).map((row) => [row.subject, minutesToHoursLabel(row.minutes)]),

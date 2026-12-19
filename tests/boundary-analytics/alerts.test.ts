@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAlerts, extendAlertActions, formatDuration, type Alert } from "../../lib/alerts";
 import { makeSubjectKey } from "../../lib/schemas";
+import { normaliseSubjectDisplay } from "../../lib/subject-color";
 import type { StudySession } from "../../lib/types";
 import {
   TODAY,
@@ -76,7 +77,9 @@ describe("inactivity threshold", () => {
     expect(longName).toHaveLength(60);
     for (const subject of ["C++", "Étude", "😀", longName, "Science"]) {
       const alerts = inactivity(check([makeSession({ subject, date: shiftDays(TODAY, -4), createdAt: 1 })]));
-      expect(alerts[0]?.message).toContain(subject);
+      // The name is shown in Title Case: only the letter case of words changes, never the characters.
+      expect(alerts[0]?.message).toContain(normaliseSubjectDisplay(subject));
+      expect(alerts[0]?.message.toLowerCase()).toContain(subject.toLowerCase());
       expect(alerts[0]?.message).toContain("4 day");
     }
   });
@@ -322,11 +325,11 @@ describe("action hook and determinism", () => {
   });
 
   // D2/D5: each alert card has one Phase 1 action, "Log a session", goal_met included.
-  it("every card, including goal_met, has one log_session action (D2)", () => {
+  it("every card that needs an action has one log_session action; goal_met has none (fix pass item 8)", () => {
     const sessions = [makeSession({ subject: "Zorblax", date: TODAY, minutes: 90, selfReportedConfidence: 5 })];
     const alerts = check(sessions, 60);
     const met = alerts.find((alert) => alert.kind === "goal_met");
-    expect(met?.actions.map((action) => action.id)).toEqual(["log_session"]);
+    expect(met?.actions.map((action) => action.id)).toEqual([]);
   });
 
   it("is deterministic and ignores session array order", () => {

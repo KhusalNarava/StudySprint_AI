@@ -79,7 +79,6 @@ describe("Smart alerts on the workspace (F6)", () => {
   });
 
   it("shows the goal-reached alert, with no action, when the goal is exactly met", async () => {
-    const user = userEvent.setup();
     seed({ sessions: [makeSession({ subject: "Zorblax", date: TODAY, minutes: 60, selfReportedConfidence: 5 })], weeklyGoalMinutes: 60 });
     await renderWorkspace();
     const met = alertsRegion().getByRole("heading", { name: /Weekly goal reached/ }).closest("section") as HTMLElement;

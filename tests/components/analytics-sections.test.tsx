@@ -50,10 +50,11 @@ describe("Revision freshness", () => {
     await renderAnalytics();
     await openInfo(user, "Revision freshness");
     const region = section("Revision freshness");
-    expect(region.getByText(/An estimate from how long ago you last studied a subject/)).toBeInTheDocument();
-    expect(region.getByText(/A lower value suggests it may be time to revise/)).toBeInTheDocument();
-    expect(region.getByText(/not a measured memory score/)).toBeInTheDocument();
-    expect(region.queryByText(/retention/i)).toBeNull();
+    // The "?" note is portalled out of the section, so it is read from the whole page.
+    expect(screen.getByText(/An estimate from how long ago you last studied a subject/)).toBeInTheDocument();
+    expect(screen.getByText(/A lower value suggests it may be time to revise/)).toBeInTheDocument();
+    expect(screen.getByText(/not a measured memory score/)).toBeInTheDocument();
+    expect(screen.queryByText(/retention/i)).toBeNull();
     expect(region.getAllByRole("progressbar", { name: /^Estimated revision freshness/ })).toHaveLength(3);
     expect(region.getByText(/^Estimate only: Stale looks the least fresh/)).toBeInTheDocument();
   });
@@ -194,7 +195,7 @@ describe("Insight cards", () => {
     const after = section("Insights").getAllByRole("article").map((article) => article.textContent);
     expect(after).toEqual(before);
     await openInfo(user, "Insights");
-    expect(section("Insights").getByText(/They always use the last 30 days, whichever window is chosen above/)).toBeInTheDocument();
+    expect(screen.getByText(/They always use the last 30 days, whichever window is chosen above/)).toBeInTheDocument();
   });
 
   it("with too few sessions says how many are needed and how many exist (D5)", async () => {

@@ -35,7 +35,7 @@ describe("buildContextDigest: chapters", () => {
     const digest = buildContextDigest(deepFreeze(state), TODAY, NOW);
     expect(digest.syllabus).toEqual([
       { subject: "Physics", completedChapters: 0, remainingChapters: 1, syllabusPercent: 0 },
-      { subject: "MATHS", completedChapters: 2, remainingChapters: 1, syllabusPercent: 83 },
+      { subject: "Maths", completedChapters: 2, remainingChapters: 1, syllabusPercent: 83 },
       { subject: "Data Science", completedChapters: 1, remainingChapters: 0, syllabusPercent: 100 },
     ]);
   });
