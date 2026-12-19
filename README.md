@@ -48,7 +48,7 @@ The route `POST /api/coach` (`app/api/coach/route.ts`) builds a 7-day study plan
 - **Limits.** The route refuses a request body over 16 KB, allows 20 requests a minute per address, and makes at most `COACH_DAILY_MODEL_CALLS` model calls a day per server instance (default 400; past that it returns local guidance). It also refuses browser requests that come from another site. That filter is not a lock: a script can fake the headers, so the other limits matter. A refusal never shows an error to the student; the app uses local guidance.
 - **The key lives only in Vercel settings.** It is not in the code, the repository or the browser.
 - **Recommended for a public link.** Add a Vercel Firewall rate-limit rule on `/api/coach` (it gives a global per-address limit that the per-instance limits cannot), and set a budget alert in Google AI Studio.
-- **The Coach screen** (components/coach) has three parts: "This week's plan", "I fell behind" (a revised plan shown next to your saved plan) and "Ask the coach" (500 characters at most, up to 3 next steps). Every result is labelled "AI suggestion" or "Local guidance (no AI key)". Nothing changes your study data. "Use this plan" saves the plan only in its own browser key studysprint_plan_v1, and "Clear plan" removes it. A "What the coach sees" note lists what is sent.
+- **The Coach screen** (components/coach) has three parts: "This week's plan", "I fell behind" (a revised plan shown next to your saved plan) and "Ask the coach" (500 characters at most, up to 3 next steps). Every result is labelled "Gemini" or "Offline guidance". Nothing changes your study data. "Use this plan" saves the plan only in its own browser key studysprint_plan_v1, and "Clear plan" removes it. A "What the coach sees" note lists what is sent.
 
 ## Status
 
@@ -59,7 +59,7 @@ Phases 1 and 2 (the core without AI) are built:
 - Workspace: last 7 days total, weakest subject, time per subject chart, weekly goal, exam countdown, and alerts built from your own data (no study for 3 or more days, weekly goal gap, low confidence).
 - Analytics: effort and confidence matrix, insight cards, trajectory and freshness per subject.
 - Focus timer (25, 45, 60 minutes or a custom length) that offers to log the finished session.
-- Chapters per subject (add them in Log a session; progress rises when you log against a chapter), a daily goal, and a short celebration when a goal is reached. Sample data includes sample chapters, and Remove sample data removes them.
+- Chapters per subject (add them in New session; progress rises when you log against a chapter), a daily goal, and a short celebration when a goal is reached. Sample data includes sample chapters, and Remove sample data removes them.
 - Light and dark themes, keyboard use, and phone layouts.
 - Clear all data removes every key the app owns (sessions and recovery copy, timer, saved coach plan, daily goal, celebration markers, chart mode). It keeps the speaker setting, which belongs to the device.
 
