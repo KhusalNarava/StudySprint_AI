@@ -40,7 +40,9 @@ async function renderTimer() {
   return view;
 }
 
-const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+// The page's own buttons. The completion message also offers "Log this session", outside <main>.
+const page = () => within(screen.getByRole("main"));
+const click = (name: string | RegExp) => fireEvent.click(page().getByRole("button", { name }));
 const timeLeft = () => screen.getByText("Time left").nextElementSibling?.textContent;
 const elapsedText = () => screen.getByText("Elapsed").nextElementSibling?.textContent;
 
@@ -56,16 +58,17 @@ describe("setup", () => {
     expect(screen.getByText(/measures real time that has passed/)).toBeInTheDocument();
   });
 
-  it("offers a 15 minute chip and fills the ring as time passes", async () => {
+  it("offers a 15 minute chip and drains the ring as time passes", async () => {
     await renderTimer();
     click("15 min");
     expect(timeLeft()).toBe("15:00");
     const ring = screen.getByRole("progressbar", { name: "Progress" });
-    const arc = () => ring.querySelectorAll("circle")[1].getAttribute("stroke-dashoffset");
-    expect(arc()).toBe("100");
+    // Circles: track, soft tint, crisp arc. The arc starts full (offset 0) and drains.
+    const arc = () => ring.querySelectorAll("circle")[2].getAttribute("stroke-dashoffset");
+    expect(arc()).toBe("0");
     click("Start");
     advance(3 * 60_000);
-    expect(arc()).toBe("80");
+    expect(arc()).toBe("20");
     expect(ring).toHaveAttribute("aria-valuetext", "03:00 of 15:00");
   });
 
@@ -273,9 +276,34 @@ describe("finishing and logging", () => {
     expect(storedSessions()).toHaveLength(0);
 
     await user.click(form.getByRole("radio", { name: "4" }));
-    await user.click(form.getByRole("button", { name: "Save entry" }));
+    await user.click(form.getByRole("button", { name: "Save session" }));
     expect(storedSessions()).toHaveLength(1);
     expect(storedSessions()[0]).toMatchObject({ subject: "Physics", topic: "Optics", minutes: 1, date: TODAY, selfReportedConfidence: 4 });
+  });
+
+  it("when time runs out the message offers Log this session, with the same prefilled handoff", async () => {
+    const user = userEvent.setup();
+    await renderTimer();
+    await finishOneMinuteTimer(user);
+    expect(await screen.findByText("Time is up")).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "Log this session" });
+    // One in the page, one in the message (outside <main>).
+    expect(buttons).toHaveLength(2);
+    const inPage = page().getAllByRole("button", { name: "Log this session" });
+    const inMessage = buttons.find((button) => !inPage.includes(button));
+    await user.click(inMessage!);
+    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
+    expect(form.getByLabelText(/^Subject/)).toHaveValue("Physics");
+    expect(form.getByLabelText(/^Minutes studied/)).toHaveValue("1");
+    expect(storedSessions()).toHaveLength(0);
+  });
+
+  it("a timer stopped early shows no completion message", async () => {
+    await renderTimer();
+    click("Start");
+    advance(90_000);
+    click("Stop and review");
+    expect(screen.queryByText("Time is up")).not.toBeInTheDocument();
   });
 
   it("a finished 15 minute chip timer hands 15 minutes to the log form", async () => {
@@ -299,7 +327,7 @@ describe("finishing and logging", () => {
     await user.click(form.getByRole("button", { name: "Cancel" }));
     expect(storedSessions()).toHaveLength(0);
     expect(screen.getByText("Finished")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Log this session" })).toBeInTheDocument();
+    expect(page().getByRole("button", { name: "Log this session" })).toBeInTheDocument();
     expect(screen.getByText(/The entry form opened with these details/)).toBeInTheDocument();
     // Already handed over, so Reset does not ask.
     click("Reset");

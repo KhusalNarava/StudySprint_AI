@@ -6,11 +6,13 @@ import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { useStudy } from "@/components/providers/study-provider";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { NumberInput, TextInput } from "@/components/ui/input";
 import { cn } from "@/components/ui/cn";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { MAX_SUBJECT_LENGTH, MAX_TOPIC_LENGTH } from "@/lib/schemas";
 import { subjectSuggestions } from "@/lib/selectors";
@@ -42,6 +44,9 @@ import { readStoredTimer, writeStoredTimer } from "./timer-storage";
 export const TICK_INTERVAL_MS = 250;
 
 const MS_PER_MINUTE = 60_000;
+
+/** How long the "Time is up" message stays, so a student who looked away can still log the session. */
+export const COMPLETION_TOAST_DURATION_MS = 20_000;
 
 // shortcut: a 15 minute chip is added here for display only; lib/timer PRESETS stays 25, 45, 60.
 // Move 15 into PRESETS (and its test) if the product owner wants it everywhere.
@@ -89,6 +94,7 @@ export function TimerView() {
 function TimerPanel() {
   const { state, dispatch, today, now } = useStudy();
   const { openNew } = useEntryDialog();
+  const { toast } = useToast();
   const preferences = state.focusTimer;
   const clock = useCallback(() => now().getTime(), [now]);
 
@@ -244,8 +250,33 @@ function TimerPanel() {
   const setupLocked = phase !== "idle";
 
   const clampedElapsed = Math.min(Math.max(elapsed, 0), timer.targetMs);
+  // The ring starts full and drains: the dash offset is the share of time already used.
   const percent = timer.targetMs > 0 ? (clampedElapsed / timer.targetMs) * 100 : 0;
-  const ringTone = phase === "paused" ? "stroke-warning" : completed ? "stroke-success" : "stroke-accent";
+  const ringTone = phase === "paused" ? "stroke-warning" : completed ? "stroke-success" : "stroke-accent-solid";
+  // Time ran out while this screen was open: a message with the one next step. It is only a shortcut to
+  // the same handoff as the main button (the entry form opens prefilled; nothing is saved by itself).
+  const logRef = useRef(handleLog);
+  const previousPhase = useRef(phase);
+  useEffect(() => {
+    logRef.current = handleLog;
+  });
+  useEffect(() => {
+    const before = previousPhase.current;
+    previousPhase.current = phase;
+    if (before !== "running" || phase !== "finished" || !completed || !loggable) return;
+    toast({
+      title: "Time is up",
+      description: `You focused for ${describeElapsed(elapsed)}.`,
+      tone: "success",
+      duration: COMPLETION_TOAST_DURATION_MS,
+      action: {
+        label: "Log this session",
+        altText: `Log this session: opens the entry form with ${minutesForLog(elapsed)} min filled in`,
+        onAction: () => logRef.current(),
+      },
+    });
+  }, [phase, completed, loggable, elapsed, toast]);
+
   const PrimaryIcon = phase === "running" ? Pause : phase === "finished" ? (loggable ? Plus : RotateCcw) : Play;
 
   return (
@@ -257,10 +288,7 @@ function TimerPanel() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-          <section
-            aria-labelledby="timer-heading"
-            className="flex min-w-0 flex-col gap-6 rounded-lg border border-line-hover bg-surface-2 p-4 shadow-card sm:p-6"
-          >
+          <Card as="section" tone="raised" lift={false} aria-labelledby="timer-heading" className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="timer-heading" className="flex items-center gap-2 text-sm font-medium text-ink-muted">
                 <Timer aria-hidden className="size-4 text-ink-subtle" strokeWidth={1.75} />
@@ -281,6 +309,20 @@ function TimerPanel() {
               >
                 <svg viewBox="0 0 100 100" aria-hidden className="size-full -rotate-90">
                   <circle cx="50" cy="50" r="46" fill="none" strokeWidth="3" className="stroke-surface-4" />
+                  {/* A wide, faint copy of the arc under the crisp one gives the ring its soft accent tint.
+                      Both only change a stroke dash (paint, no layout), a few times a second while running. */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    fill="none"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={percent}
+                    className={cn("opacity-15 transition-[stroke-dashoffset,stroke] duration-base ease-linear", ringTone, percent >= 100 && "hidden")}
+                  />
                   <circle
                     cx="50"
                     cy="50"
@@ -290,14 +332,14 @@ function TimerPanel() {
                     strokeLinecap="round"
                     pathLength={100}
                     strokeDasharray={100}
-                    strokeDashoffset={100 - percent}
-                    className={cn("transition-[stroke-dashoffset,stroke] duration-base ease-out", ringTone)}
+                    strokeDashoffset={percent}
+                    className={cn("transition-[stroke-dashoffset,stroke] duration-base ease-linear", ringTone, percent >= 100 && "hidden")}
                   />
                 </svg>
               </div>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2">
                 <p className="eyebrow">Time left</p>
-                <p className="tnum whitespace-nowrap text-display font-semibold text-ink">
+                <p className="num whitespace-nowrap text-display font-semibold text-ink">
                   {formatClockMs(remaining, "up")}
                 </p>
               </div>
@@ -305,7 +347,7 @@ function TimerPanel() {
 
             <div className="text-center">
               <p className="eyebrow">Elapsed</p>
-              <p className="tnum text-xl font-semibold text-ink">{formatClockMs(elapsed)}</p>
+              <p className="num text-lg font-semibold text-ink-muted">{formatClockMs(elapsed)}</p>
             </div>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -330,12 +372,14 @@ function TimerPanel() {
             <VisuallyHidden role="status" aria-live="polite">
               {announcement}
             </VisuallyHidden>
-          </section>
+          </Card>
 
           {phase === "finished" ? (
-            <section
+            <Card
+              as="section"
+              lift={false}
               aria-labelledby="timer-summary-heading"
-              className="flex animate-rise-in flex-col gap-2 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5"
+              className="flex animate-rise-in flex-col gap-2"
             >
               <h2
                 id="timer-summary-heading"
@@ -365,12 +409,12 @@ function TimerPanel() {
                   again.
                 </p>
               )}
-            </section>
+            </Card>
           ) : null}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-          <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5">
+          <Card lift={false} className="flex flex-col gap-4">
             {setupLocked ? (
               <p className="text-sm text-ink-muted">
                 Length: <span className="tnum font-medium text-ink">{targetMinutes} min</span>
@@ -391,7 +435,7 @@ function TimerPanel() {
                           aria-pressed={selected}
                           onClick={() => handlePreset(minutes)}
                           className={cn(
-                            "tnum",
+                            "num rounded-full",
                             selected &&
                               "border-accent bg-accent-soft text-accent-soft-ink hover:border-accent hover:bg-accent-soft",
                           )}
@@ -418,12 +462,9 @@ function TimerPanel() {
                 </Field>
               </>
             )}
-          </div>
+          </Card>
 
-          <section
-            aria-labelledby="timer-details-heading"
-            className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5"
-          >
+          <Card as="section" lift={false} aria-labelledby="timer-details-heading" className="flex flex-col gap-3">
             <h2 id="timer-details-heading" className="text-sm font-medium text-ink-muted">
               What are you studying?
             </h2>
@@ -453,7 +494,7 @@ function TimerPanel() {
                 onBlur={() => saveDetails()}
               />
             </Field>
-          </section>
+          </Card>
         </div>
       </div>
 
