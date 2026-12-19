@@ -48,7 +48,7 @@ test.describe("Today card and celebration", () => {
 });
 
 test.describe("Study time chart switcher", () => {
-  test("switches between Bars, Donut and Trend, and remembers the choice", async ({ page }) => {
+  test("switches between Bars, Donut and Daily, and remembers the choice", async ({ page }) => {
     await openApp(page);
     await loadSample(page);
     const card = region(page, "Study time per subject");
@@ -58,8 +58,8 @@ test.describe("Study time chart switcher", () => {
     await expect(card.getByRole("radio", { name: "Donut" })).toBeChecked();
     await expect(card.getByText("Total, 7 days")).toBeVisible();
 
-    await card.getByText("Trend", { exact: true }).click();
-    await expect(card.getByRole("radio", { name: "Trend" })).toBeChecked();
+    await card.getByText("Daily", { exact: true }).click();
+    await expect(card.getByRole("radio", { name: "Daily" })).toBeChecked();
 
     await card.getByText("Donut", { exact: true }).click();
     await page.reload();

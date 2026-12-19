@@ -96,6 +96,8 @@ export interface DailyPoint {
   date: string; // "YYYY-MM-DD"
   label: string; // short English weekday, "Mon" to "Sun"
   minutes: number;
+  /** Minutes per subject on that day, keyed by subjectKey (only subjects with time). */
+  bySubject: Record<string, number>;
 }
 
 // Fixed English labels keep the result the same on every machine.
@@ -108,14 +110,18 @@ const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as cons
 export function dailyMinutesLast7(sessions: readonly StudySession[], today: string): DailyPoint[] {
   if (!isValidDateKey(today)) return [];
   const minutesByDay = new Map<string, number>();
+  const subjectsByDay = new Map<string, Record<string, number>>();
   for (const session of sessions) {
     minutesByDay.set(session.date, (minutesByDay.get(session.date) ?? 0) + session.minutes);
+    const day = subjectsByDay.get(session.date) ?? {};
+    day[session.subjectKey] = (day[session.subjectKey] ?? 0) + session.minutes;
+    subjectsByDay.set(session.date, day);
   }
   const points: DailyPoint[] = [];
   for (let offset = -6; offset <= 0; offset += 1) {
     const date = addLocalDays(today, offset);
     const weekday = parseLocalDate(date)?.getDay() ?? 0;
-    points.push({ date, label: WEEKDAY_LABELS[weekday], minutes: minutesByDay.get(date) ?? 0 });
+    points.push({ date, label: WEEKDAY_LABELS[weekday], minutes: minutesByDay.get(date) ?? 0, bySubject: subjectsByDay.get(date) ?? {} });
   }
   return points;
 }

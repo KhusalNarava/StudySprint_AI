@@ -3,6 +3,7 @@
 import { HelpCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
+import { FloatingPanel } from "./floating";
 import { ICON_STROKE } from "./icons";
 
 export interface InfoPopoverProps {
@@ -35,7 +36,8 @@ export function InfoPopover({ label, children, align = "end", className }: InfoP
       }
     };
     const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !document.getElementById(panelId)?.contains(target)) setOpen(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -43,7 +45,7 @@ export function InfoPopover({ label, children, align = "end", className }: InfoP
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, [open]);
+  }, [open, panelId]);
 
   return (
     <span ref={rootRef} className={cn("relative inline-flex", className)}>
@@ -63,16 +65,17 @@ export function InfoPopover({ label, children, align = "end", className }: InfoP
         <HelpCircle aria-hidden className="size-4" strokeWidth={ICON_STROKE} />
       </button>
       {open ? (
-        <span
+        // Portalled and fixed, then clamped inside the viewport: an absolute panel inside the card grew
+        // past the card edge over the sidebar, and the card's stacking context let neighbours paint over it.
+        <FloatingPanel
+          anchorRef={buttonRef}
+          align={align}
           id={panelId}
           role="note"
-          className={cn(
-            "absolute top-full z-(--z-popover) mt-1 w-72 max-w-[calc(100vw-2rem)] animate-scale-in rounded-lg border border-line-hover bg-surface-overlay p-3 text-left text-sm font-normal text-ink-muted shadow-overlay",
-            align === "end" ? "right-0" : "left-0",
-          )}
+          className="z-(--z-popover) block w-72 max-w-[calc(100vw-1rem)] animate-fade-in rounded-lg border border-line-hover bg-surface-overlay p-3 text-left text-sm font-normal text-ink-muted shadow-overlay"
         >
           {children}
-        </span>
+        </FloatingPanel>
       ) : null}
     </span>
   );

@@ -83,7 +83,7 @@ function Inner() {
               options={[
                 { value: "bars", label: "Bars" },
                 { value: "donut", label: "Donut" },
-                { value: "trend", label: "Trend" },
+                { value: "trend", label: "Daily" },
               ]}
             />
           }

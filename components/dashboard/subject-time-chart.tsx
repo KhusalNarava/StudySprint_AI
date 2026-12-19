@@ -1,21 +1,20 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BarChart3, LineChart, PieChart } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { BarChart3, CalendarDays, PieChart } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { ChartFrame } from "@/components/system/chart-frame";
+import { FloatingPanel } from "@/components/system/floating";
 import { ICON_STROKE } from "@/components/system/icons";
 import { GrowBar, usePrefersReducedMotion } from "@/components/system/motion";
-import { DURATION_COUNT, DURATION_SLOW, EASE_OUT, STAGGER } from "@/components/system/motion-tokens";
+import { DURATION_SLOW, EASE_OUT, STAGGER } from "@/components/system/motion-tokens";
 import { SectionCard } from "@/components/system/section-card";
-import { cn } from "@/components/ui/cn";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   dailyMinutesLast7,
   lastSevenDaysWindow,
   loadChartMode,
   saveChartMode,
-  sparklinePoints,
   subjectShares,
   type ChartMode,
   type DailyPoint,
@@ -25,12 +24,13 @@ import { minutesToHoursLabel } from "@/lib/schemas";
 import type { StudySession } from "@/lib/types";
 
 const INFO =
-  "Adds up the minutes of every session from today and the 6 days before. The share is each subject's part of that total. Bars and Donut group the time by subject; Trend shows the total for each day.";
+  "Adds up the minutes of every session from today and the 6 days before. The share is each subject's part of that total. Bars and Donut group the time by subject; Daily shows each day as a column split by subject.";
 
+// The stored mode value stays "trend" so a saved choice still loads; the student sees "Daily".
 const MODE_OPTIONS = [
   { value: "bars", label: "Bars", icon: <BarChart3 aria-hidden className="size-4" strokeWidth={ICON_STROKE} /> },
   { value: "donut", label: "Donut", icon: <PieChart aria-hidden className="size-4" strokeWidth={ICON_STROKE} /> },
-  { value: "trend", label: "Trend", icon: <LineChart aria-hidden className="size-4" strokeWidth={ICON_STROKE} /> },
+  { value: "trend", label: "Daily", icon: <CalendarDays aria-hidden className="size-4" strokeWidth={ICON_STROKE} /> },
 ] as const;
 
 /** The one-line conclusion above the plot. */
@@ -75,22 +75,16 @@ function useActive(): {
   return { active, setActive, rootRef };
 }
 
-function Tip({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
-  return (
-    <span
-      role="tooltip"
-      style={style}
-      className={cn(
-        "pointer-events-none absolute z-(--z-popover) w-max max-w-[min(16rem,calc(100vw-3rem))] animate-fade-in rounded-md border border-line-hover bg-surface-overlay px-2.5 py-1.5 text-xs text-ink shadow-overlay",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+// Tooltips are portalled and clamped inside the viewport (FloatingPanel), so no card edge clips them.
+const TIP_CLASS =
+  "pointer-events-none z-(--z-popover) block w-max max-w-[min(16rem,calc(100vw-1rem))] animate-fade-in rounded-md border border-line-hover bg-surface-overlay px-2.5 py-1.5 text-xs text-ink shadow-overlay";
 
 const shareText = (row: SubjectShare) => `${minutesToHoursLabel(row.minutes)}, ${row.percent}% of your time`;
+
+/** The share, set apart from the duration as a small muted pill. */
+function SharePill({ percent }: { percent: number }) {
+  return <span className="tnum ml-1.5 rounded-full bg-surface-3 px-1.5 py-0.5 text-xs font-normal text-ink-subtle">{percent}%</span>;
+}
 
 function BarsChart({ rows }: { rows: readonly SubjectShare[] }) {
   const { active, setActive, rootRef } = useActive();
@@ -99,10 +93,33 @@ function BarsChart({ rows }: { rows: readonly SubjectShare[] }) {
     <div ref={rootRef}>
       <ul className="flex flex-col gap-1">
         {rows.map((row, index) => (
-          <li key={row.subjectKey} className="relative">
+          <BarRow key={row.subjectKey} row={row} index={index} max={max} active={active === row.subjectKey} setActive={setActive} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function BarRow({
+  row,
+  index,
+  max,
+  active,
+  setActive,
+}: {
+  row: SubjectShare;
+  index: number;
+  max: number;
+  active: boolean;
+  setActive: (key: string | null) => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+          <li className="relative">
             <button
+              ref={ref}
               type="button"
-              aria-describedby={active === row.subjectKey ? `tip-${row.subjectKey}` : undefined}
+              aria-describedby={active ? `tip-${row.subjectKey}` : undefined}
               onPointerEnter={(event) => event.pointerType === "mouse" && setActive(row.subjectKey)}
               onPointerLeave={(event) => event.pointerType === "mouse" && setActive(null)}
               onFocus={() => setActive(row.subjectKey)}
@@ -115,23 +132,21 @@ function BarsChart({ rows }: { rows: readonly SubjectShare[] }) {
                 <span className="min-w-0 truncate">{row.subject}</span>
               </span>
               <span className="tnum text-sm font-medium text-ink-muted">
-                {minutesToHoursLabel(row.minutes)} <span className="text-ink-subtle">{row.percent}%</span>
+                {minutesToHoursLabel(row.minutes)}
+                <SharePill percent={row.percent} />
               </span>
               <span className="col-span-2">
                 <GrowBar value={row.minutes / max} tone="subject" color={row.color} index={index} className="h-2" />
               </span>
             </button>
-            {active === row.subjectKey ? (
-              <Tip className="right-1 bottom-full -mb-1">
+            {active ? (
+              <FloatingPanel anchorRef={ref} align="end" side="above" role="tooltip" className={TIP_CLASS}>
                 <span id={`tip-${row.subjectKey}`}>
                   {row.subject}: {shareText(row)}
                 </span>
-              </Tip>
+              </FloatingPanel>
             ) : null}
           </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -208,82 +223,106 @@ function DonutChart({ rows, total }: { rows: readonly SubjectShare[]; total: num
   );
 }
 
-function TrendChart({ days, total }: { days: readonly DailyPoint[]; total: number }) {
-  const { active, setActive, rootRef } = useActive();
-  const reduced = usePrefersReducedMotion();
-  // The library gives the points of a 0..100 box (y = 100 at 0 minutes, 0 at the busiest day).
-  const spark = useMemo(
-    () =>
-      sparklinePoints(
-        days.map((day) => day.minutes),
-        100,
-        100,
-      ),
-    [days],
-  );
-  const coords = spark.points
-    .split(" ")
-    .filter(Boolean)
-    .map((pair) => pair.split(",").map(Number) as [number, number]);
-  const currentDay = days.find((day) => day.date === active);
+/** A round top for the Y axis and 4 even steps: 0, 30, 60 ... minutes, or whole hours past 2 h. */
+export function dailyAxis(maxMinutes: number): { top: number; ticks: number[] } {
+  const step = maxMinutes <= 60 ? 15 : maxMinutes <= 120 ? 30 : Math.ceil(maxMinutes / 4 / 60) * 60;
+  const top = Math.max(step, Math.ceil(maxMinutes / step) * step);
+  const ticks: number[] = [];
+  for (let value = 0; value <= top; value += step) ticks.push(value);
+  return { top, ticks };
+}
+
+function DailyColumn({
+  day,
+  rows,
+  top,
+  active,
+  setActive,
+}: {
+  day: DailyPoint;
+  rows: readonly SubjectShare[];
+  top: number;
+  active: boolean;
+  setActive: (key: string | null) => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const parts = rows.filter((row) => (day.bySubject[row.subjectKey] ?? 0) > 0);
+  const detail = parts.map((row) => `${row.subject} ${minutesToHoursLabel(day.bySubject[row.subjectKey] ?? 0)}`).join(", ");
   return (
-    <div ref={rootRef}>
-      <div className="relative h-40 px-5 pb-1 pt-5">
-        <div className="relative size-full border-b border-line">
-          <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            <motion.polyline
-              points={spark.points}
-              fill="none"
-              stroke="var(--accent-solid)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-              initial={reduced ? false : { pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: DURATION_COUNT, ease: EASE_OUT }}
-            />
-          </svg>
-          {coords.map(([x, y], index) => {
-            const day = days[index];
-            if (!day) return null;
-            return (
-              <button
-                key={day.date}
-                type="button"
-                aria-label={`${day.label}: ${minutesToHoursLabel(day.minutes)}`}
-                aria-describedby={active === day.date ? `tip-${day.date}` : undefined}
-                onPointerEnter={(event) => event.pointerType === "mouse" && setActive(day.date)}
-                onPointerLeave={(event) => event.pointerType === "mouse" && setActive(null)}
-                onFocus={() => setActive(day.date)}
-                onBlur={() => setActive(null)}
-                onClick={() => setActive(day.date)}
-                style={{ left: `${x}%`, top: `${y}%` }}
-                className="group absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center pointer-coarse:size-11"
-              >
-                <span
-                  className={cn(
-                    "size-2.5 rounded-full border-2 border-accent-solid bg-canvas transition-[transform] duration-fast ease-out group-hover:scale-125",
-                    active === day.date && "scale-125",
-                  )}
-                />
-              </button>
-            );
-          })}
-          {currentDay ? (
-            <Tip
-              className="-translate-x-1/2 -translate-y-full"
-              style={{ left: `${coords[days.indexOf(currentDay)]?.[0] ?? 0}%`, top: `calc(${coords[days.indexOf(currentDay)]?.[1] ?? 0}% - 0.75rem)` }}
-            >
-              <span id={`tip-${currentDay.date}`}>
-                {currentDay.label}: {minutesToHoursLabel(currentDay.minutes)}
-                {total > 0 ? `, ${Math.round((currentDay.minutes / total) * 100)}% of the week` : ""}
+    <li className="flex h-full min-w-0 flex-col items-center justify-end">
+      <button
+        ref={ref}
+        type="button"
+        aria-label={`${day.label}: ${minutesToHoursLabel(day.minutes)}${detail ? `. ${detail}` : ""}`}
+        aria-describedby={active ? `tip-${day.date}` : undefined}
+        onPointerEnter={(event) => event.pointerType === "mouse" && setActive(day.date)}
+        onPointerLeave={(event) => event.pointerType === "mouse" && setActive(null)}
+        onFocus={() => setActive(day.date)}
+        onBlur={() => setActive(null)}
+        onClick={() => setActive(day.date)}
+        className="flex h-full w-full min-w-6 max-w-12 flex-col-reverse items-stretch rounded-t-sm"
+      >
+        {parts.map((row) => (
+          <span
+            key={row.subjectKey}
+            className="block w-full animate-fade-in first:rounded-b-none last:rounded-t-sm"
+            style={{ height: `${((day.bySubject[row.subjectKey] ?? 0) / top) * 100}%`, backgroundColor: row.color }}
+          />
+        ))}
+      </button>
+      {active ? (
+        <FloatingPanel anchorRef={ref} align="center" side="above" role="tooltip" className={TIP_CLASS}>
+          <span id={`tip-${day.date}`} className="flex flex-col gap-0.5">
+            <span className="font-semibold">
+              {day.label}: {minutesToHoursLabel(day.minutes)}
+            </span>
+            {parts.map((row) => (
+              <span key={row.subjectKey} className="flex items-center gap-1.5 text-ink-muted">
+                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
+                {row.subject}: {minutesToHoursLabel(day.bySubject[row.subjectKey] ?? 0)}
               </span>
-            </Tip>
-          ) : null}
+            ))}
+          </span>
+        </FloatingPanel>
+      ) : null}
+    </li>
+  );
+}
+
+/** Stacked columns, one per day, one segment per subject in its own colour, on a labelled minutes axis. */
+function DailyChart({ days, rows }: { days: readonly DailyPoint[]; rows: readonly SubjectShare[] }) {
+  const { active, setActive, rootRef } = useActive();
+  const { top, ticks } = dailyAxis(Math.max(0, ...days.map((day) => day.minutes)));
+  return (
+    <div ref={rootRef} className="flex flex-col gap-2">
+      <div className="flex h-44 gap-2">
+        <div aria-hidden className="flex w-4 shrink-0 items-center justify-center">
+          <span className="-rotate-180 text-xs text-ink-subtle [writing-mode:vertical-rl]">Minutes</span>
+        </div>
+        <div aria-hidden className="tnum relative w-8 shrink-0 text-right text-xs text-ink-subtle">
+          {ticks.map((tick) => (
+            <span key={tick} className="absolute right-0 translate-y-1/2" style={{ bottom: `${(tick / top) * 100}%` }}>
+              {tick}
+            </span>
+          ))}
+        </div>
+        <div className="relative min-w-0 flex-1 border-b border-line">
+          {ticks.slice(1).map((tick) => (
+            <span
+              key={tick}
+              aria-hidden
+              className="absolute inset-x-0 border-t border-dashed border-line"
+              style={{ bottom: `${(tick / top) * 100}%` }}
+            />
+          ))}
+          <ul className="relative grid h-full grid-cols-7 justify-items-center gap-1">
+            {days.map((day) => (
+              <DailyColumn key={day.date} day={day} rows={rows} top={top} active={active === day.date} setActive={setActive} />
+            ))}
+          </ul>
         </div>
       </div>
-      <ul aria-hidden className="grid grid-cols-7 px-5 text-center text-xs text-ink-subtle">
+      <ul aria-hidden className="ml-16 grid grid-cols-7 gap-1 text-center text-xs text-ink-subtle">
         {days.map((day) => (
           <li key={day.date}>{day.label}</li>
         ))}
@@ -338,7 +377,7 @@ function DataTables({ rows, days }: { rows: readonly SubjectShare[]; days: reado
   );
 }
 
-/** Study time for the last 7 days with a Bars | Donut | Trend switch. The choice is remembered. */
+/** Study time for the last 7 days with a Bars | Donut | Daily switch. The choice is remembered. */
 export function StudyTimeCard({ sessions, today }: { sessions: readonly StudySession[]; today: string }) {
   // The card only mounts after saved data has loaded, so reading storage here cannot mismatch the server HTML.
   const [mode, setMode] = useState<ChartMode>(() => loadChartMode());
@@ -370,7 +409,7 @@ export function StudyTimeCard({ sessions, today }: { sessions: readonly StudySes
             <div key={mode} className="animate-fade-in">
               {mode === "bars" ? <BarsChart rows={rows} /> : null}
               {mode === "donut" ? <DonutChart rows={rows} total={total} /> : null}
-              {mode === "trend" ? <TrendChart days={days} total={total} /> : null}
+              {mode === "trend" ? <DailyChart days={days} rows={rows} /> : null}
             </div>
           </ChartFrame>
           <DataTables rows={rows} days={days} />

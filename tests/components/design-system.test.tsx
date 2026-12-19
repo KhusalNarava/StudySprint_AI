@@ -72,7 +72,7 @@ describe("SegmentedControl", () => {
             options={[
               { value: "bars", label: "Bars" },
               { value: "donut", label: "Donut" },
-              { value: "trend", label: "Trend" },
+              { value: "trend", label: "Daily" },
             ]}
           />
           <output>{value}</output>
@@ -86,7 +86,7 @@ describe("SegmentedControl", () => {
     await user.click(screen.getByRole("radio", { name: "Donut" }));
     expect(screen.getByRole("status")).toHaveTextContent("donut");
     await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("radio", { name: "Trend" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Daily" })).toBeChecked();
   });
 });
 

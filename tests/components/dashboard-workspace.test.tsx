@@ -128,7 +128,7 @@ describe("Study workspace with sample data", () => {
     expect(card.getByRole("table", { name: "Study time per day, last 7 days" })).toBeInTheDocument();
   });
 
-  it("switches between Bars, Donut and Trend and remembers the choice", async () => {
+  it("switches between Bars, Donut and Daily and remembers the choice", async () => {
     const user = userEvent.setup();
     seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
     await renderWorkspace();
@@ -140,7 +140,7 @@ describe("Study workspace with sample data", () => {
     expect(card.getByText("Total, 7 days")).toBeInTheDocument();
     expect(window.localStorage.getItem(CHART_MODE_STORAGE_KEY)).toBe("donut");
 
-    await user.click(card.getByRole("radio", { name: "Trend" }));
+    await user.click(card.getByRole("radio", { name: "Daily" }));
     expect(card.getAllByRole("button", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun): / })).toHaveLength(7);
     expect(window.localStorage.getItem(CHART_MODE_STORAGE_KEY)).toBe("trend");
   });
@@ -149,7 +149,7 @@ describe("Study workspace with sample data", () => {
     window.localStorage.setItem(CHART_MODE_STORAGE_KEY, "trend");
     seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
     await renderWorkspace();
-    expect(within(screen.getByRole("region", { name: "Study time per subject" })).getByRole("radio", { name: "Trend" })).toBeChecked();
+    expect(within(screen.getByRole("region", { name: "Study time per subject" })).getByRole("radio", { name: "Daily" })).toBeChecked();
   });
 
   it("shows a tooltip with time and share when a bar is focused", async () => {
@@ -159,7 +159,7 @@ describe("Study workspace with sample data", () => {
     const card = within(screen.getByRole("region", { name: "Study time per subject" }));
     await user.tab();
     await user.click(card.getByRole("button", { name: /Edge Six/ }));
-    expect(card.getByRole("tooltip")).toHaveTextContent("Edge Six: 1 h 30 min, 100% of your time");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Edge Six: 1 h 30 min, 100% of your time");
   });
 });
 

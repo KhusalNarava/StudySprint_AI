@@ -17,11 +17,11 @@ describe("Analytics design pass", () => {
     for (const name of ["Takeaways", "Reporting window", "Effort vs. confidence", "Revision freshness", "Confidence trend", "Insights"]) {
       const button = section(name).getByRole("button", { name: /^How / });
       expect(button, name).toHaveAttribute("aria-expanded", "false");
-      expect(section(name).queryByRole("note"), name).toBeNull();
+      expect(screen.queryByRole("note"), name).toBeNull();
       await user.click(button);
-      expect(section(name).getByRole("note"), name).toBeInTheDocument();
+      expect(screen.getByRole("note"), name).toBeInTheDocument();
       await user.keyboard("{Escape}");
-      expect(section(name).queryByRole("note"), name).toBeNull();
+      expect(screen.queryByRole("note"), name).toBeNull();
     }
     // The old "How this works" accordions are gone.
     expect(screen.queryByText("How this works")).toBeNull();

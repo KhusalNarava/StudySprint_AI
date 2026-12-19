@@ -141,6 +141,8 @@ describe("dailyMinutesLast7", () => {
     ];
     const points = dailyMinutesLast7(sessions, TODAY);
     expect(points.map((p) => p.minutes)).toEqual([5, 0, 0, 0, 0, 0, 45]);
+    expect(Object.values(points[6].bySubject).sort((a, b) => a - b)).toEqual([20, 25]);
+    expect(points[1].bySubject).toEqual({});
   });
 
   it("crosses a month boundary", () => {
