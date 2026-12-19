@@ -29,7 +29,8 @@ export function TakeawaysStrip({ takeaways, subjectNames, onAct }: TakeawaysStri
     >
       <ul className="flex flex-col divide-y divide-line">
         {takeaways.map((item) => {
-          const subject = item.action.subjectKey ? (subjectNames.get(item.action.subjectKey) ?? item.action.subjectKey) : undefined;
+          const action = item.action;
+          const subject = action?.subjectKey ? (subjectNames.get(action.subjectKey) ?? action.subjectKey) : undefined;
           return (
             <li
               key={item.id}
@@ -41,21 +42,23 @@ export function TakeawaysStrip({ takeaways, subjectNames, onAct }: TakeawaysStri
                 </span>
                 <span className="min-w-0">{item.text}</span>
               </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={
-                  subject
-                    ? item.action.kind === "log-session"
-                      ? `${item.action.label} for ${subject}`
-                      : `${item.action.label} ${subject}, from takeaways`
-                    : undefined
-                }
-                onClick={() => onAct(subject)}
-                className="self-start sm:self-center"
-              >
-                {item.action.label}
-              </Button>
+              {action ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={
+                    subject
+                      ? action.kind === "log-session"
+                        ? `${action.label} for ${subject}`
+                        : `${action.label} ${subject}, from takeaways`
+                      : undefined
+                  }
+                  onClick={() => onAct(subject)}
+                  className="self-start sm:self-center"
+                >
+                  {action.label}
+                </Button>
+              ) : null}
             </li>
           );
         })}

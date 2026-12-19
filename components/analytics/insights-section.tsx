@@ -69,7 +69,8 @@ export function InsightsSection({ cards, emptyReason, subjectNames }: InsightsSe
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {cards.map((card, index) => {
-            const link = card.action ? actionLink(card.action, subjectNames) : null;
+            // A positive card (most time, high confidence) needs no action.
+            const link = card.action && card.kind !== "time_share_high_confidence" ? actionLink(card.action, subjectNames) : null;
             const KindIcon = KIND_ICON[card.kind] ?? Lightbulb;
             return (
               <li key={card.id} className="min-w-0 py-4 first:pt-0 last:pb-0">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildTakeaways, formatShortDuration } from "../lib/takeaways";
+import type { InsightCard } from "../lib/insights";
+import { buildTakeaways, formatShortDuration, withoutInsightRepeats, type Takeaway } from "../lib/takeaways";
 import type { Confidence, StudySession } from "../lib/types";
 import { deepFreeze, makeSession } from "./helpers";
 
@@ -46,7 +47,7 @@ describe("rule 1: highest confidence, few sessions this month", () => {
     expect(result[0]).toEqual({
       id: "high-confidence:chemistry",
       text: "Chemistry has your highest confidence but only 1 session this month",
-      action: { kind: "log-session", subjectKey: "chemistry", label: "Log a session" },
+      action: { kind: "log-session", subjectKey: "chemistry", label: "New session" },
     });
   });
 
@@ -152,7 +153,7 @@ describe("rule 4: weekly goal", () => {
       {
         id: "goal-gap",
         text: "You are 6 h 40 min away from your weekly goal",
-        action: { kind: "log-session", label: "Log a session" },
+        action: { kind: "log-session", label: "New session" },
       },
     ]);
   });
@@ -161,6 +162,7 @@ describe("rule 4: weekly goal", () => {
     const result = buildTakeaways(state([s("Maths", TODAY, 700, 3)]), TODAY);
     expect(result[0].id).toBe("goal-met");
     expect(result[0].text).toBe("You reached your weekly goal with 11 h 40 min logged");
+    expect(result[0].action).toBeUndefined();
     expect(buildTakeaways(state([s("Maths", TODAY, 600, 3)]), TODAY)[0].id).toBe("goal-met");
     expect(buildTakeaways(state([s("Maths", TODAY, 599, 3)]), TODAY)[0].id).toBe("goal-gap");
   });
@@ -193,7 +195,7 @@ describe("order, limit and wording", () => {
 
   it("never repeats a subject (a subject in rule 1 is not named again by the gap rule)", () => {
     const result = buildTakeaways(state(everything), TODAY);
-    const keys = result.map((t) => t.action.subjectKey);
+    const keys = result.map((t) => t.action?.subjectKey);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -209,8 +211,34 @@ describe("order, limit and wording", () => {
 
   it("every action is one of the two kinds with a label", () => {
     for (const t of buildTakeaways(state(everything), TODAY)) {
-      expect(["log-session", "revise"]).toContain(t.action.kind);
-      expect(t.action.label.length).toBeGreaterThan(0);
+      expect(["log-session", "revise"]).toContain(t.action?.kind);
+      expect(t.action?.label.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("withoutInsightRepeats", () => {
+  const card = (kind: InsightCard["kind"], subjectKey?: string): InsightCard => ({
+    id: `${kind}:${subjectKey ?? ""}`,
+    kind,
+    title: "t",
+    body: "b",
+    evidence: [],
+    action: subjectKey ? { kind: "open_subject", subjectKey } : { kind: "open_alerts" },
+  });
+  const items: Takeaway[] = [
+    { id: "low-confidence:physics", text: "a", action: { kind: "revise", subjectKey: "physics", label: "Revise" } },
+    { id: "days-since:history", text: "b", action: { kind: "revise", subjectKey: "history", label: "Revise" } },
+    { id: "goal-gap", text: "c", action: { kind: "log-session", label: "New session" } },
+  ];
+
+  it("drops a takeaway whose subject or goal an insight already shows", () => {
+    expect(withoutInsightRepeats(items, [card("effort_trap", "physics"), card("goal_gap_shift")]).map((t) => t.id)).toEqual([
+      "days-since:history",
+    ]);
+  });
+
+  it("keeps everything when no insight repeats it", () => {
+    expect(withoutInsightRepeats(items, [])).toHaveLength(3);
   });
 });

@@ -21,7 +21,7 @@ import {
 import { generateInsights, insightsEmptyReason } from "@/lib/insights";
 import { groupBySubject } from "@/lib/selectors";
 import { sessionSubjectColors } from "@/lib/subject-color";
-import { buildTakeaways } from "@/lib/takeaways";
+import { buildTakeaways, withoutInsightRepeats } from "@/lib/takeaways";
 import { formatTime, formatWindowSentence, plural } from "./format";
 import { FreshnessSection } from "./freshness-section";
 import { InsightsSection } from "./insights-section";
@@ -151,7 +151,7 @@ function AnalyticsContent({ today }: { today: string }) {
   const trajectories = confidenceTrajectory(state.sessions, today, reportWindow.days);
   const cards = generateInsights(state, today);
   const emptyReason = insightsEmptyReason(state, today);
-  const takeaways = buildTakeaways(state, today);
+  const takeaways = withoutInsightRepeats(buildTakeaways(state, today), cards);
   const colors = sessionSubjectColors(state.sessions);
   const subjectNames = new Map(groupBySubject(state.sessions).map((group) => [group.subjectKey, group.subject]));
   const choices = WINDOW_CHOICES.includes(reportWindow.days)

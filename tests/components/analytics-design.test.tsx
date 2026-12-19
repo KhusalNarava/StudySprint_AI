@@ -14,7 +14,7 @@ describe("Analytics design pass", () => {
     const user = userEvent.setup();
     seedState(buildSampleSessions(TODAY, fixedNow()));
     await renderAnalytics();
-    for (const name of ["Takeaways", "Reporting window", "Effort vs. confidence", "Revision freshness", "Confidence trend", "Insights"]) {
+    for (const name of ["Reporting window", "Effort vs. confidence", "Revision freshness", "Confidence trend", "Insights"]) {
       const button = section(name).getByRole("button", { name: /^How / });
       expect(button, name).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByRole("note"), name).toBeNull();

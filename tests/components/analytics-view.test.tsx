@@ -83,7 +83,9 @@ describe("Analytics view: states", () => {
     await renderAnalytics();
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
     expect(await screen.findByRole("region", { name: "Effort vs. confidence" })).toBeInTheDocument();
-    for (const name of ["Takeaways", "Reporting window", "Revision freshness", "Confidence trend", "Insights"]) {
+    // Takeaways is left out on purpose: with sample data every takeaway repeats an Insights card, so the strip is hidden.
+    expect(screen.queryByRole("region", { name: "Takeaways" })).toBeNull();
+    for (const name of ["Reporting window", "Revision freshness", "Confidence trend", "Insights"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
     expect(screen.getByText("Sample data is loaded (fictional)")).toBeInTheDocument();
@@ -201,7 +203,7 @@ describe("Analytics view: reporting window", () => {
 describe("Analytics view: takeaways", () => {
   it("opens with the library's takeaways, each with one action that opens the log form", async () => {
     const user = userEvent.setup();
-    const sessions = buildSampleSessions(TODAY, fixedNow());
+    const sessions = [logged("Chemistry", 10, 30, 3), logged("Physics", 0, 30, 3)];
     seedState(sessions);
     await renderAnalytics();
     const expected = buildTakeaways({ sessions, weeklyGoalMinutes: 600 }, TODAY);

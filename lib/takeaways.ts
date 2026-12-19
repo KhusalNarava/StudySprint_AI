@@ -11,6 +11,8 @@ import {
   subjectStats,
 } from "./analytics";
 import { isValidDateKey } from "./date";
+import type { InsightCard } from "./insights";
+import { NEW_SESSION_LABEL } from "./labels";
 import { makeSubjectKey } from "./schemas";
 import { inactiveSubjects, weakestSubject, weeklyProgress } from "./selectors";
 import { normaliseSubjectDisplay } from "./subject-color";
@@ -35,12 +37,13 @@ export interface TakeawayAction {
 export interface Takeaway {
   id: string; // stable for the same condition, for example "days-since:history"
   text: string;
-  action: TakeawayAction;
+  /** Only on items that need one. A positive note (the goal reached) has none. */
+  action?: TakeawayAction;
 }
 
 export type TakeawayState = Pick<StudySprintState, "sessions" | "weeklyGoalMinutes">;
 
-const LOG_LABEL = "Log a session";
+const LOG_LABEL = NEW_SESSION_LABEL;
 const REVISE_LABEL = "Revise";
 
 function plural(count: number, unit: string): string {
@@ -129,7 +132,6 @@ export function buildTakeaways(state: TakeawayState, today: string): Takeaway[] 
       result.push({
         id: "goal-met",
         text: `You reached your weekly goal with ${formatShortDuration(progress.loggedMinutes)} logged`,
-        action: { kind: "log-session", label: LOG_LABEL },
       });
     } else {
       result.push({
@@ -141,4 +143,17 @@ export function buildTakeaways(state: TakeawayState, today: string): Takeaway[] 
   }
 
   return result.slice(0, MAX_TAKEAWAYS);
+}
+
+/**
+ * Each finding shows once on Analytics: a takeaway about a subject an Insights card already names is
+ * dropped, and so is the weekly-goal takeaway when Insights has its goal card.
+ */
+export function withoutInsightRepeats(takeaways: readonly Takeaway[], cards: readonly InsightCard[]): Takeaway[] {
+  const subjects = new Set(cards.map((card) => card.action?.subjectKey).filter((key): key is string => Boolean(key)));
+  const goalCard = cards.some((card) => card.kind === "goal_gap_shift");
+  return takeaways.filter((item) => {
+    if (item.id === "goal-met" || item.id === "goal-gap") return !goalCard;
+    return !(item.action?.subjectKey && subjects.has(item.action.subjectKey));
+  });
 }
