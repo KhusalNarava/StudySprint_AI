@@ -20,6 +20,7 @@ export interface GeminiCall {
   system: string;
   input: string;
   thinkingLevel: "minimal" | "low";
+  maxOutputTokens: number;
   timeoutMs: number;
   fetchImpl?: typeof fetch;
 }
@@ -54,7 +55,9 @@ export async function callGemini(call: GeminiCall): Promise<string> {
         input: call.input,
         system_instruction: call.system,
         store: false,
-        generation_config: { thinking_level: call.thinkingLevel },
+        // max_output_tokens is a documented generation_config field of the Interactions API
+        // (https://aistudio.google.com/api-reference/interactions-api.md, checked 19 Dec 2026).
+        generation_config: { thinking_level: call.thinkingLevel, max_output_tokens: call.maxOutputTokens },
       }),
       signal: controller.signal,
       cache: "no-store",
