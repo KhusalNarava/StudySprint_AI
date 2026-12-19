@@ -498,7 +498,8 @@ test.describe("step 12 - Phase 2 screens", () => {
     await region(page, "Effort vs. confidence").getByRole("button", { name: "How the groups are decided" }).click();
     // The popover is portaled outside the region (components/system/floating.tsx), so look on the page.
     await expect(page.getByText("planning aid, not a measure of ability")).toBeVisible();
-    await expect(region(page, "Takeaways").getByRole("listitem").first()).toBeVisible();
+    // Brief item 8: each insight is shown once. With sample data every takeaway repeats an Insights card, so the strip is hidden on purpose.
+    await expect(page.getByRole("region", { name: "Takeaways" })).toHaveCount(0);
     await expect(region(page, "Revision freshness")).toContainText("Estimate only");
     await region(page, "Revision freshness").getByRole("button", { name: "How revision freshness is estimated" }).click();
     await expect(region(page, "Revision freshness")).toContainText("not a measured memory score");
