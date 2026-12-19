@@ -333,6 +333,11 @@ test.describe("keyboard", () => {
     await tabTo(/Save changes/);
     await page.keyboard.press("Enter");
     await expect(historyRows(page).first()).toContainText("40 min");
+    // Wait for the dialog to close AND give focus back to its opener. The row can show 40 min a moment before
+    // Radix runs onCloseAutoFocus; tabbing before that let the late focus return pull focus off Delete and back
+    // onto Edit, so the Enter below reopened the Edit dialog (FIX-T1 desktop failure).
+    await expect(entryDialog(page)).toBeHidden();
+    await expect.poll(active).toMatch(/Edit session: Keyboard Subject/);
     // DELETE
     await tabTo(/Delete session: Keyboard Subject/);
     await page.keyboard.press("Enter");

@@ -363,12 +363,14 @@ test.describe("step 8 - QA-16: weekly goal", () => {
     await expect(region(page, "Weekly goal")).toContainText("Goal: 3 h per week");
   });
 
-  test("the goal-reached alert still has a real action (D5)", async ({ page }) => {
+  test("the goal-reached alert has no action button; the header New session still works (brief item 8)", async ({ page }) => {
     await openApp(page);
     await addEntry(page, { subject: "Mathematics", minutes: 700, confidence: 4 });
     const alerts = region(page, "Alerts");
     await expect(alerts).toContainText("Weekly goal reached");
-    await alerts.getByRole("button", { name: "New session" }).click();
+    // Positive alerts carry no call to action (owner brief item 8).
+    await expect(alerts.getByRole("button", { name: /New session/ })).toHaveCount(0);
+    await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
     await expect(entryDialog(page)).toBeVisible();
     await expect(entryDialog(page).getByRole("combobox", { name: /^Subject/ })).toHaveValue("");
   });
@@ -494,7 +496,8 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(region(page, "Effort vs. confidence")).toContainText("High effort, low confidence");
     await expect(region(page, "Effort vs. confidence")).toContainText("Efficient");
     await region(page, "Effort vs. confidence").getByRole("button", { name: "How the groups are decided" }).click();
-    await expect(region(page, "Effort vs. confidence")).toContainText("planning aid, not a measure of ability");
+    // The popover is portaled outside the region (components/system/floating.tsx), so look on the page.
+    await expect(page.getByText("planning aid, not a measure of ability")).toBeVisible();
     await expect(region(page, "Takeaways").getByRole("listitem").first()).toBeVisible();
     await expect(region(page, "Revision freshness")).toContainText("Estimate only");
     await region(page, "Revision freshness").getByRole("button", { name: "How revision freshness is estimated" }).click();
