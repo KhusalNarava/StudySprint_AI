@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 describe("AppShell", () => {
-  it("renders the landmarks and exactly the four destinations", () => {
+  it("renders the landmarks and exactly the five destinations", () => {
     render(<AppShell />);
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
@@ -35,14 +35,14 @@ describe("AppShell", () => {
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Workspace", "History", "Analytics", "Focus Timer"]);
+    expect(labels).toEqual(["Workspace", "History", "Analytics", "Coach", "Focus Timer"]);
     expect(screen.getByRole("link", { name: "Skip to main content" })).toBeInTheDocument();
   });
 
-  it("has no Plan, Coach or Voice destination", () => {
+  it("has no Plan or Voice destination (the coach has its own Coach screen)", () => {
     render(<AppShell />);
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).queryByText(/plan|coach|voice/i)).toBeNull();
+    expect(within(nav).queryByText(/plan|voice/i)).toBeNull();
   });
 
   it("opens on the workspace with an honest empty state and no fake numbers", () => {

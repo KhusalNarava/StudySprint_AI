@@ -2,17 +2,19 @@ import {
   BarChart3,
   History,
   LayoutDashboard,
+  Sparkles,
   Timer,
   type LucideIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { AnalyticsView } from "@/components/analytics/analytics-view";
+import { CoachView } from "@/components/coach/coach-view";
 import { WorkspaceView } from "@/components/dashboard/workspace-view";
 import { HistoryView } from "@/components/history/history-view";
 import { TimerView } from "@/components/timer/timer-view";
 
 /** Every destination in the app. Later items add an id here and a row in `views`. */
-export type ViewId = "workspace" | "history" | "analytics" | "timer";
+export type ViewId = "workspace" | "history" | "analytics" | "coach" | "timer";
 
 /** Props the shell passes to every view. */
 export interface ViewProps {
@@ -60,6 +62,14 @@ export const views: readonly ViewDefinition[] = [
     purpose: "How am I doing, and what next?",
     icon: BarChart3,
     component: AnalyticsView,
+  },
+  {
+    id: "coach",
+    label: "Coach",
+    title: "Coach",
+    purpose: "A plan built from your own sessions.",
+    icon: Sparkles,
+    component: CoachView,
   },
   {
     id: "timer",
