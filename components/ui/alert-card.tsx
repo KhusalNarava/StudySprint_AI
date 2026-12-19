@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info, OctagonAlert } from "lucide-react";
 import { Children, useId, type ReactNode } from "react";
+import { ICON_STROKE } from "@/components/system/icons";
 import { cn } from "./cn";
 
 export type AlertTone = "info" | "success" | "warning" | "danger";
@@ -63,7 +64,7 @@ export function AlertCard({
       aria-labelledby={titleId}
       className={cn("flex min-w-0 animate-rise-in gap-3 rounded-lg border p-4 shadow-card", box, className)}
     >
-      <Icon aria-hidden className={cn("mt-0.5 size-4.5 shrink-0", text)} />
+      <Icon aria-hidden strokeWidth={ICON_STROKE} className={cn("mt-0.5 size-4.5 shrink-0", text)} />
       <div className="min-w-0 flex-1">
         <Heading id={titleId} className="text-sm font-semibold text-ink">
           <span className="sr-only">{label}: </span>

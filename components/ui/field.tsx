@@ -2,6 +2,7 @@
 
 import { AlertCircle } from "lucide-react";
 import { createContext, useContext, useId, type ReactNode } from "react";
+import { ICON_STROKE } from "@/components/system/icons";
 import { cn } from "./cn";
 
 interface FieldContextValue {
@@ -94,7 +95,7 @@ export function Field({
             <AlertCircle
               aria-hidden
               className="mt-0.5 size-4 shrink-0"
-              strokeWidth={2}
+              strokeWidth={ICON_STROKE}
             />
             <span className="min-w-0">{error}</span>
           </p>

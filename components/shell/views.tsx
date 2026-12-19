@@ -26,6 +26,8 @@ export interface ViewDefinition {
   label: string;
   /** Page heading (h1) shown above the view. */
   title: string;
+  /** One line under the heading: what the page is for. */
+  purpose: string;
   icon: LucideIcon;
   component: ComponentType<ViewProps>;
 }
@@ -39,6 +41,7 @@ export const views: readonly ViewDefinition[] = [
     id: "workspace",
     label: "Workspace",
     title: "Study workspace",
+    purpose: "What should I do today?",
     icon: LayoutDashboard,
     component: WorkspaceView,
   },
@@ -46,6 +49,7 @@ export const views: readonly ViewDefinition[] = [
     id: "history",
     label: "History",
     title: "History",
+    purpose: "Every session you logged, newest first.",
     icon: History,
     component: HistoryView,
   },
@@ -53,6 +57,7 @@ export const views: readonly ViewDefinition[] = [
     id: "analytics",
     label: "Analytics",
     title: "Analytics",
+    purpose: "How am I doing, and what next?",
     icon: BarChart3,
     component: AnalyticsView,
   },
@@ -60,6 +65,7 @@ export const views: readonly ViewDefinition[] = [
     id: "timer",
     label: "Focus Timer",
     title: "Focus timer",
+    purpose: "Focus for a set time, then log it.",
     icon: Timer,
     component: TimerView,
   },

@@ -556,127 +556,130 @@
   color: var(--ink-subtle);
 }
 
-/*
- * Card surface: gradient fill over the surface, 1 px hairline, brighter top edge (in shadow-card),
- * 14 px corners. Desktop hover (fine pointer): lifts 2 px, an accent border fades in and a soft
- * spotlight follows the cursor (--spot-x / --spot-y, set by components/system/atmosphere.tsx).
- * Only transform and opacity animate. Add card-static to switch the hover off.
- */
-@utility card-surface {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  background-image: linear-gradient(180deg, var(--card-fill-from), var(--card-fill-to));
-  box-shadow: var(--shadow-card);
-  transition: transform var(--duration-base) var(--ease-out-quint);
+/* Surfaces live in the components layer, so a utility class passed by a screen (bg-*, p-*) always wins. */
+@layer components {
+  /*
+   * Card surface: gradient fill over the surface, 1 px hairline, brighter top edge (in shadow-card),
+   * 14 px corners. Desktop hover (fine pointer): lifts 2 px, an accent border fades in and a soft
+   * spotlight follows the cursor (--spot-x / --spot-y, set by components/system/atmosphere.tsx).
+   * Only transform and opacity animate. Add card-static to switch the hover off.
+   */
+  .card-surface {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface);
+    background-image: linear-gradient(180deg, var(--card-fill-from), var(--card-fill-to));
+    box-shadow: var(--shadow-card);
+    transition: transform var(--duration-base) var(--ease-out-quint);
 
-  &::before,
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--duration-base) var(--ease-out-quint);
+    }
+
+    &::before {
+      z-index: -1;
+      background: radial-gradient(
+        22rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
+        var(--card-spotlight),
+        transparent 70%
+      );
+    }
+
+    &::after {
+      border: 1px solid var(--card-hover-border);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not(.card-static):hover {
+        transform: translateY(-2px);
+      }
+
+      &:not(.card-static):hover::before,
+      &:not(.card-static):hover::after {
+        opacity: 1;
+      }
+    }
+  }
+
+  .card-static {
+    transform: none;
+  }
+
+  /* Dialog panel: the backdrop layer scales and fades; the content only fades and rises. */
+  .panel-surface {
+    isolation: isolate;
+    background-color: transparent;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border: 1px solid var(--line-hover);
+      border-radius: inherit;
+      background-color: var(--surface-overlay);
+      box-shadow: var(--shadow-overlay);
+      animation: panel-in var(--duration-base) var(--ease-out-quint) both;
+    }
+
+    & > * {
+      animation: rise-in var(--duration-base) var(--ease-out-quint) both;
+    }
+  }
+
+  /* Skeleton shimmer: a soft band slides across a still block. Stops under reduced motion. */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--surface-3);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(90deg, transparent, var(--line), transparent);
+      transform: translateX(-100%);
+      animation: shimmer var(--duration-shimmer) var(--ease-out-quint) infinite;
+    }
+  }
+
+  /*
+   * Atmosphere: fixed behind everything, never takes a pointer. Base canvas, a cobalt radial top left,
+   * a warm radial bottom right, faint noise. No drift: the app has a no-infinite-animation rule
+   * (tests/e2e/responsive-a11y.spec.ts), so the layer is still.
+   */
+  .atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-atmosphere);
     pointer-events: none;
-    opacity: 0;
-    transition: opacity var(--duration-base) var(--ease-out-quint);
-  }
+    background-image:
+      radial-gradient(60rem 42rem at 8% -6%, var(--glow-cool), transparent 65%),
+      radial-gradient(48rem 36rem at 100% 104%, var(--glow-warm), transparent 65%);
 
-  &::before {
-    z-index: -1;
-    background: radial-gradient(
-      22rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
-      var(--card-spotlight),
-      transparent 70%
-    );
-  }
-
-  &::after {
-    border: 1px solid var(--card-hover-border);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    &:not(.card-static):hover {
-      transform: translateY(-2px);
-    }
-
-    &:not(.card-static):hover::before,
-    &:not(.card-static):hover::after {
-      opacity: 1;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: var(--noise-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
   }
-}
 
-@utility card-static {
-  transform: none;
-}
-
-/* Dialog panel: the backdrop layer scales and fades; the content only fades and rises. */
-@utility panel-surface {
-  isolation: isolate;
-  background-color: transparent;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border: 1px solid var(--line-hover);
-    border-radius: inherit;
-    background-color: var(--surface-overlay);
-    box-shadow: var(--shadow-overlay);
-    animation: panel-in var(--duration-base) var(--ease-out-quint) both;
+  /* Soft light along the top edge of the content column. */
+  .top-light {
+    background-image: radial-gradient(70% 12rem at 50% 0%, var(--top-light), transparent 100%);
+    background-repeat: no-repeat;
   }
-
-  & > * {
-    animation: rise-in var(--duration-base) var(--ease-out-quint) both;
-  }
-}
-
-/* Skeleton shimmer: a soft band slides across a still block. Stops under reduced motion. */
-@utility skeleton-shimmer {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--surface-3);
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(90deg, transparent, var(--line), transparent);
-    transform: translateX(-100%);
-    animation: shimmer var(--duration-shimmer) var(--ease-out-quint) infinite;
-  }
-}
-
-/*
- * Atmosphere: fixed behind everything, never takes a pointer. Base canvas, a cobalt radial top left,
- * a warm radial bottom right, faint noise. No drift: the app has a no-infinite-animation rule
- * (tests/e2e/responsive-a11y.spec.ts), so the layer is still.
- */
-@utility atmosphere {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-atmosphere);
-  pointer-events: none;
-  background-image:
-    radial-gradient(60rem 42rem at 8% -6%, var(--glow-cool), transparent 65%),
-    radial-gradient(48rem 36rem at 100% 104%, var(--glow-warm), transparent 65%);
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: var(--noise-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-}
-
-/* Soft light along the top edge of the content column. */
-@utility top-light {
-  background-image: radial-gradient(70% 12rem at 50% 0%, var(--top-light), transparent 100%);
-  background-repeat: no-repeat;
 }
 
 /* Reduced motion: every animation and transition stops. Content still appears at its end state. */

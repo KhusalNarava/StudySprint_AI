@@ -4,6 +4,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useRef, type ComponentProps, type ReactNode } from "react";
 import { IconButton } from "./button";
+import { ICON_STROKE } from "@/components/system/icons";
 import { cn } from "./cn";
 
 export interface DialogProps {
@@ -76,10 +77,11 @@ export function Dialog({
                 : footer
                   ? "grid-rows-[auto_auto]"
                   : "grid-rows-[auto]",
-            "overflow-hidden rounded-xl border border-line-hover bg-surface-overlay text-ink shadow-overlay",
-            // Enter only. An exit animation would keep the closing dialog (and its focus trap) alive for a moment.
-            // It moves but never scales, so control sizes measure true from the first frame.
-            "data-[state=open]:animate-dialog-in",
+            // panel-surface (app/globals.css): the panel's backdrop layer scales 0.96 -> 1 and fades in; the
+            // header, body and footer fade and rise 8 px. Nothing that holds a control scales, so control
+            // sizes measure true from the first frame. Enter only: an exit animation would keep the closing
+            // dialog (and its focus trap) alive for a moment.
+            "panel-surface overflow-hidden rounded-xl text-ink",
             className,
           )}
         >
@@ -96,7 +98,7 @@ export function Dialog({
               <RadixDialog.Close asChild>
                 <IconButton
                   aria-label="Close"
-                  icon={<X aria-hidden className="size-4" />}
+                  icon={<X aria-hidden strokeWidth={ICON_STROKE} className="size-4" />}
                   size="sm"
                   className="-mr-2 -mt-1.5"
                 />

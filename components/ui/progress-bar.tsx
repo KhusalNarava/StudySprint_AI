@@ -48,10 +48,11 @@ export function ProgressBar({
       >
         <div
           className={cn(
-            "h-full origin-left rounded-full transition-[width] duration-slow ease-out motion-safe:animate-grow-x",
+            // scaleX, not width: the fill grows on transform only, on mount (grow-x) and on every change.
+            "h-full w-full origin-left rounded-full transition-transform duration-slow ease-out motion-safe:animate-grow-x",
             tone === "success" ? "bg-success" : "bg-accent-solid",
           )}
-          style={{ width: `${percent}%` }}
+          style={{ transform: `scaleX(${percent / 100})` }}
         />
       </div>
     </div>

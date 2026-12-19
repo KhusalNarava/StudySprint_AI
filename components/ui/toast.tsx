@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button, IconButton } from "./button";
+import { ICON_STROKE } from "@/components/system/icons";
 import { cn } from "./cn";
 
 export type ToastTone = "neutral" | "success" | "danger";
@@ -115,7 +116,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
             >
               <Icon
-                aria-hidden
+                aria-hidden strokeWidth={ICON_STROKE}
                 className={cn("mt-0.5 size-4.5 shrink-0", toneClass[tone])}
               />
               <div className="min-w-0 flex-1 py-px">
@@ -145,7 +146,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <RadixToast.Close asChild>
                 <IconButton
                   aria-label="Dismiss notification"
-                  icon={<X aria-hidden className="size-4" />}
+                  icon={<X aria-hidden strokeWidth={ICON_STROKE} className="size-4" />}
                   size="sm"
                 />
               </RadixToast.Close>

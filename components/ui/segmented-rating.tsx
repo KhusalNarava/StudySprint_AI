@@ -2,6 +2,7 @@
 
 import { AlertCircle } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { ICON_STROKE } from "@/components/system/icons";
 import { cn } from "./cn";
 
 export const CONFIDENCE_LEGEND = "Confidence, 1 low to 5 high";
@@ -73,8 +74,9 @@ export function SegmentedRating({
             <span
               className={cn(
                 "tnum flex min-h-10 min-w-10 cursor-pointer select-none items-center justify-center rounded-md border border-line-strong bg-surface-2 text-base font-medium text-ink-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-                "transition-[color,background-color,border-color,transform] duration-fast ease-out hover:bg-surface-3 hover:text-ink active:scale-98",
-                "peer-checked:border-accent-solid peer-checked:bg-accent-solid peer-checked:text-on-accent peer-checked:shadow-card",
+                "transition-[transform,opacity] duration-fast ease-out hover:bg-surface-3 hover:text-ink active:scale-97",
+                // Selected: a soft cobalt tint with an accent edge, not a big flat fill.
+                "peer-checked:border-accent-solid peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-accent-soft-ink peer-checked:shadow-card",
                 "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring",
                 "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
               )}
@@ -105,7 +107,7 @@ export function SegmentedRating({
           <AlertCircle
             aria-hidden
             className="mt-0.5 size-4 shrink-0"
-            strokeWidth={2}
+            strokeWidth={ICON_STROKE}
           />
           <span className="min-w-0">{error}</span>
         </p>

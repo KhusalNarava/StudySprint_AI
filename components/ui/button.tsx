@@ -5,11 +5,12 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-md border font-medium " +
-  "transition-[color,background-color,border-color,box-shadow,transform] duration-fast ease-out " +
-  "active:scale-98 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 " +
+  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-md border font-semibold " +
+  "transition-[transform,opacity] duration-fast ease-out " +
+  "active:scale-97 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 " +
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:shrink-0";
 
+// Five states each: rest, hover, pressed (.97 scale + darker fill), focus-visible (global ring), disabled (50%).
 const variants: Record<ButtonVariant, string> = {
   primary:
     "border-transparent bg-accent-solid text-on-accent shadow-card hover:bg-accent-solid-hover active:bg-accent-solid-pressed",
@@ -18,7 +19,7 @@ const variants: Record<ButtonVariant, string> = {
   ghost:
     "border-transparent text-ink-muted hover:bg-surface-3 hover:text-ink active:bg-surface-4",
   danger:
-    "border-transparent bg-danger-solid text-on-danger shadow-card hover:brightness-110 active:brightness-95",
+    "border-transparent bg-danger-solid text-on-danger shadow-card hover:opacity-90 active:opacity-100",
 };
 
 // A mouse gets compact controls (32 / 36 / 44 px). Touch screens (pointer: coarse) always get 44 px or more.

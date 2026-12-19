@@ -2,6 +2,7 @@
 
 import * as RadixSelect from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
+import { ICON_STROKE } from "@/components/system/icons";
 import { cn } from "./cn";
 import { controlClasses } from "./input";
 import { useFieldControl } from "./field";
@@ -49,7 +50,7 @@ export function Select({
         aria-label={ariaLabel}
         className={cn(
           controlClasses,
-          "flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-ink-subtle data-[state=open]:border-accent",
+          "group flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-ink-subtle data-[state=open]:border-accent",
           className,
         )}
       >
@@ -57,7 +58,7 @@ export function Select({
           <RadixSelect.Value placeholder={placeholder} />
         </span>
         <RadixSelect.Icon>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-subtle" />
+          <ChevronDown aria-hidden strokeWidth={ICON_STROKE} className="size-4 shrink-0 text-ink-subtle transition-transform duration-fast ease-out group-data-[state=open]:rotate-180" />
         </RadixSelect.Icon>
       </RadixSelect.Trigger>
       <RadixSelect.Portal>
@@ -71,11 +72,11 @@ export function Select({
               <RadixSelect.Item
                 key={option.value}
                 value={option.value}
-                className="relative flex min-h-9 cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm text-ink-muted transition-colors duration-fast pointer-coarse:min-h-11 pointer-coarse:text-base data-[highlighted]:bg-surface-4 data-[highlighted]:text-ink data-[state=checked]:text-ink data-[disabled]:opacity-50"
+                className="relative flex min-h-9 cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm text-ink-muted pointer-coarse:min-h-11 pointer-coarse:text-base data-[highlighted]:bg-surface-4 data-[highlighted]:text-ink data-[state=checked]:font-medium data-[state=checked]:text-ink data-[disabled]:opacity-50"
               >
                 <span className="absolute left-2 inline-flex size-4 items-center justify-center text-accent">
                   <RadixSelect.ItemIndicator>
-                    <Check aria-hidden className="size-4" />
+                    <Check aria-hidden strokeWidth={ICON_STROKE} className="size-4" />
                   </RadixSelect.ItemIndicator>
                 </span>
                 <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
