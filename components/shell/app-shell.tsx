@@ -131,7 +131,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
                 const isActive = view.id === activeId;
                 const Icon = view.icon;
                 return (
-                  <li key={view.id} className="min-w-0 flex-1 lg:flex-none">
+                  <li key={view.id} className="min-w-min flex-1 lg:min-w-0 lg:flex-none">
                     <a
                       href={`#${view.id}`}
                       aria-current={isActive ? "page" : undefined}
@@ -151,7 +151,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
                           className="absolute inset-0 hidden rounded-md border border-line-hover bg-surface-3 shadow-card lg:block"
                         />
                       ) : null}
-                      <span className="relative flex h-8 w-14 items-center justify-center lg:size-auto">
+                      <span className="relative flex h-8 w-14 items-center justify-center max-[22.5rem]:w-12 lg:size-auto">
                         {/* Phone: a soft cobalt pill behind the icon slides between tabs. */}
                         {isActive ? (
                           <motion.span
