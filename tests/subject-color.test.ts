@@ -15,6 +15,17 @@ describe("normaliseSubjectDisplay", () => {
     expect(normaliseSubjectDisplay("PHYSICS")).toBe("Physics");
     expect(normaliseSubjectDisplay("data science")).toBe("Data Science");
     expect(normaliseSubjectDisplay("x-ray physics")).toBe("X-Ray Physics");
+    // Acronyms, numerals and the user's own capitals stay as typed; only plain lowercase words are capitalised.
+    expect(normaliseSubjectDisplay("DSA")).toBe("DSA");
+    expect(normaliseSubjectDisplay("sql basics")).toBe("Sql Basics");
+    expect(normaliseSubjectDisplay("SQL basics")).toBe("SQL Basics");
+    expect(normaliseSubjectDisplay("AI")).toBe("AI");
+    expect(normaliseSubjectDisplay("C++")).toBe("C++");
+    expect(normaliseSubjectDisplay("3D modelling")).toBe("3D Modelling");
+    expect(normaliseSubjectDisplay("physics-2")).toBe("Physics-2");
+    expect(normaliseSubjectDisplay("iOS apps")).toBe("iOS Apps");
+    expect(normaliseSubjectDisplay("AP Biology")).toBe("AP Biology");
+    expect(normaliseSubjectDisplay("Physics II")).toBe("Physics II");
   });
 
   it("collapses and trims spaces and tabs", () => {

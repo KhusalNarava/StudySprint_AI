@@ -210,7 +210,7 @@ export function MatrixSection({ matrix, colors }: MatrixSectionProps) {
           icon={ChartScatter}
           headingLevel={3}
           title="Nothing to place yet"
-          description="No sessions fall inside this window, so there is nothing to place yet. Choose a longer window or log a session."
+          description="No sessions fall inside this window, so there is nothing to place yet. Choose a longer window or add a new session."
         />
       ) : (
         <div className="flex min-w-0 flex-col gap-5">

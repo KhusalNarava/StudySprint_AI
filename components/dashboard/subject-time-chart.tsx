@@ -415,7 +415,7 @@ export function StudyTimeCard({ sessions, today }: { sessions: readonly StudySes
           <DataTables rows={rows} days={days} />
         </>
       ) : (
-        <p className="text-sm text-ink-subtle">No study time in the last 7 days yet. Log a session to see it here.</p>
+        <p className="text-sm text-ink-subtle">No study time in the last 7 days yet. Add a new session to see it here.</p>
       )}
     </SectionCard>
   );

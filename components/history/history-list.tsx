@@ -63,22 +63,22 @@ function RowActions({
     <div
       className={cn(
         "col-start-2 row-start-3 flex shrink-0 items-center justify-end gap-1 md:col-start-auto md:row-start-auto",
-        // Always visible (subtle at rest, full on hover or focus), so Edit and Delete never hide on a phone.
-        "opacity-70 transition-opacity duration-fast ease-out group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
+        // Always visible at full opacity (muted ink at rest, full ink on hover or focus) so the icons keep 3:1 contrast.
+        "text-ink-muted",
       )}
     >
       <IconButton
         aria-label={`Edit session: ${name}`}
         icon={<Pencil aria-hidden className="size-4" />}
         size="md"
-        className={size}
+        className={cn("text-ink-muted hover:text-ink", size)}
         onClick={() => onEdit(session)}
       />
       <IconButton
         aria-label={`Delete session: ${name}`}
         icon={<Trash2 aria-hidden className="size-4" />}
         size="md"
-        className={cn("hover:text-danger", size)}
+        className={cn("text-ink-muted hover:text-danger", size)}
         onClick={() => onDelete(session)}
       />
     </div>

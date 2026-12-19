@@ -86,7 +86,7 @@ function editValues(session: StudySession): EntryFormValues {
 
 export function EntryDialogProvider({ children }: { children: ReactNode }) {
   const { state, dispatch, hydrated, today, now } = useStudy();
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
   const celebration = useCelebration();
   const [request, setRequest] = useState<Request | null>(null);
   const formId = useId();
@@ -140,6 +140,8 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
       const session: StudySession = chapter ? { ...base, chapterId: chapter.chapterId } : base;
       // Feedback first, while `state` still holds the sessions from before this save. It runs inside the submit handler, so the chime counts as a user gesture.
       const celebrated = celebration.celebrate(session);
+      // Undo also closes the "Daily goal complete" toast, so it never stays up for a session that was removed.
+      let dailyToastId: string | null = null;
       dispatch(chapter ? { type: "ADD_SESSION", session, chapterProgress: chapter.chapterProgress } : { type: "ADD_SESSION", session });
       toast({
         title: "Session logged",
@@ -152,12 +154,13 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
           onAction: () => {
             dispatch({ type: "DELETE_SESSION", sessionId: session.id });
             celebration.undo(session, celebrated);
+            if (dailyToastId) dismiss(dailyToastId);
           },
         },
       });
       if (celebrated.daily) {
         const streak = Math.max(currentStreak([...state.sessions, session], today, loadDailyGoal()), 1);
-        toast({ title: `Daily goal complete - ${streak}-day streak`, tone: "success" });
+        dailyToastId = toast({ title: `Daily goal complete - ${streak}-day streak`, tone: "success" });
       }
       close();
       return;

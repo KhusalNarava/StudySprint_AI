@@ -7,10 +7,16 @@ import { makeSubjectKey, normalizeSubjectText } from "./schemas";
 
 export const SUBJECT_COLOR_SLOTS = 8;
 
+// Only a plain lowercase word (or a long all-caps one such as SCIENCE) is changed. An all-caps word of 2 to 5 letters (DSA, SQL, AI), a word with a digit or
+// symbol (C++, 3D, 2nd), and any word that already holds a capital after its first letter (iOS, McGraw) stay as typed.
 function capitalizeWord(word: string): string {
-  const letters = Array.from(word.toLowerCase());
+  const letters = Array.from(word);
   const first = letters[0];
-  return first === undefined ? "" : first.toUpperCase() + letters.slice(1).join("");
+  if (first === undefined) return "";
+  const plainLetters = /^\p{L}+$/u.test(word);
+  const longShout = plainLetters && word === word.toUpperCase() && letters.length > 5;
+  if (plainLetters && (word === word.toLowerCase() || longShout)) return first.toUpperCase() + letters.slice(1).join("").toLowerCase();
+  return word;
 }
 
 // "science" becomes "Science", "  data   science " becomes "Data Science", "x-ray" becomes "X-Ray".

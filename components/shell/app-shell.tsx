@@ -99,7 +99,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
             <p className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-ink">
               <span
                 aria-hidden
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line-hover bg-accent-soft text-accent shadow-card"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line-hover bg-accent-solid text-on-accent shadow-card"
               >
                 <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M5 15l4.5-5 3.5 3L19 6" /><path d="M14.5 6H19v4.5" /></svg>
               </span>

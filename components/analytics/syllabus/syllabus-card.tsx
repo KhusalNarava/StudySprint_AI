@@ -122,7 +122,7 @@ export function SyllabusCard({ today }: { today: string }) {
         <EmptyState
           icon={BookOpenCheck}
           title="No subjects yet"
-          description="Log a session, then add the chapters of that subject here or in the Log a session window."
+          description="Add a new session, then add the chapters of that subject here or in the New study session window."
           headingLevel={3}
         />
       ) : (

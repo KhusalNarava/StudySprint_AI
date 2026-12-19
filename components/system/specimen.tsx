@@ -20,6 +20,7 @@ import { EmptyState } from "./empty-state";
 import { ICON_STROKE } from "./icons";
 import { AnimatedRing, CountUp, DrawCheck, GrowBar, MotionProvider, Stagger } from "./motion";
 import { PageHeader } from "./page-header";
+import { NEW_SESSION_LABEL } from "@/lib/labels";
 import { SectionCard } from "./section-card";
 import { subjectColor, subjectColorMap } from "./subject-color";
 
@@ -52,7 +53,7 @@ function Inner() {
           title="Today"
           headline="0 of 1 subject today. One session completes the goal."
           info="Counts subjects with a session dated today. Backdated sessions do not count."
-          footer={<Button variant="ghost" size="sm">Log a session</Button>}
+          footer={<Button variant="ghost" size="sm">{NEW_SESSION_LABEL}</Button>}
         >
           <div className="flex items-center gap-5">
             <AnimatedRing progress={0.62} size={5}>
@@ -165,7 +166,7 @@ function Inner() {
               icon={Inbox}
               title="No sessions yet"
               description="Log your first study session to see your week here."
-              action={<Button>Log a session</Button>}
+              action={<Button>{NEW_SESSION_LABEL}</Button>}
             />
           </Card>
           <Card lift={false}>

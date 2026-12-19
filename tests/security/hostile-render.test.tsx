@@ -109,11 +109,9 @@ describe("hostile text is shown as text only", () => {
   it("history: rows, deep link with a script subject, delete toast", async () => {
     await renderAt(`#history?subject=${encodeURIComponent(IMG)}`, "History");
     await screen.findByText(/^Showing \d+ of \d+ sessions?/);
-    // History shows the subject as Title Case with unsafe characters stripped (normaliseSubjectDisplay),
-    // so "<img src=x onerror=alert(1)>" appears as the text "<img Src=x Onerror=alert(1)>". It must be
-    // text only: the raw hostile string is gone, and the shown text is a leaf node with no child element.
+    // History shows the subject through normaliseSubjectDisplay (only plain lowercase words change case; a
+    // token with symbols stays as typed). It must be text only: a leaf node with no child element.
     const shown = normaliseSubjectDisplay(IMG);
-    expect(shown).not.toBe(IMG);
     expect(document.body.textContent).toContain(shown);
     expect(document.body.textContent).toContain(TOPIC);
     const cells = screen.getAllByText(shown);
