@@ -19,7 +19,7 @@ for (const scheme of ["dark", "light"] as const) {
       const shot = (name: string) => page.screenshot({ path: path.join(DIR!, `${project}-${scheme}-${name}.png`) });
       await openApp(page);
       await shot("01-shell-empty-state");
-      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await shot("02-dialog");
     });

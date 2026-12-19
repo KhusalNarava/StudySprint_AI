@@ -89,12 +89,12 @@ describe("AppShell", () => {
     const user = userEvent.setup();
     const { unmount } = render(<AppShell />);
     // The header button is the one under test; the Today card in the page has its own.
-    expect(within(screen.getByRole("banner")).queryByRole("button", { name: /log a session/i })).toBeNull();
+    expect(within(screen.getByRole("banner")).queryByRole("button", { name: /new session/i })).toBeNull();
     unmount();
 
     const onAddEntry = vi.fn();
     render(<AppShell onAddEntry={onAddEntry} />);
-    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: /log a session/i }));
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: /new session/i }));
     expect(onAddEntry).toHaveBeenCalledTimes(1);
   });
 });

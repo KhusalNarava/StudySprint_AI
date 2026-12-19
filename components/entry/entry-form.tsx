@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Field } from "@/components/ui/field";
 import { DateInput, NumberInput, TextInput } from "@/components/ui/input";
 import { SegmentedRating } from "@/components/ui/segmented-rating";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { MIN_DATE_KEY } from "@/lib/date";
 import {
   MAX_SESSION_MINUTES,
@@ -60,9 +59,11 @@ export function EntryForm({
   // After a failed submit, move focus to the first field with a problem.
   useEffect(() => {
     if (!focusRequest) return;
-    formRef.current
-      ?.querySelector<HTMLElement>(`[name="${focusRequest.field}"]`)
-      ?.focus();
+    const target = formRef.current?.querySelector<HTMLElement>(`[name="${focusRequest.field}"]`);
+    if (!target) return;
+    // Bring the first invalid field into view inside the scrolling dialog body, then focus it.
+    (target.closest("fieldset") ?? target).scrollIntoView?.({ block: "center", behavior: "auto" });
+    target.focus({ preventScroll: true });
   }, [focusRequest]);
 
   function change<K extends FieldName>(name: K, value: EntryFormValues[K]) {
@@ -166,12 +167,7 @@ export function EntryForm({
 
       <SegmentedRating
         name="confidence"
-        label={
-          <>
-            Confidence (required)
-            <VisuallyHidden>, 1 is low and 5 is high</VisuallyHidden>
-          </>
-        }
+        label="Confidence (required)"
         required
         className="sm:col-span-2"
         value={values.confidence}

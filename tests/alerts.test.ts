@@ -129,7 +129,7 @@ describe("inactivity alerts", () => {
       computeAlerts(stateOf([makeSession({ subject: "Delta", date: ago(5) })]), TODAY),
       "inactivity",
     )[0];
-    expect(alert?.actions).toEqual([{ id: "log_session", label: "Log a session", subjectKey: "delta" }]);
+    expect(alert?.actions).toEqual([{ id: "log_session", label: "New session", subjectKey: "delta" }]);
   });
 });
 
@@ -163,7 +163,7 @@ describe("weekly goal alerts", () => {
     const met = byKind(alerts, "goal_met");
     expect(met).toHaveLength(1);
     expect(met[0]?.message).toContain("10 hours");
-    expect(met[0]?.actions).toEqual([{ id: "log_session", label: "Log a session" }]);
+    expect(met[0]?.actions).toEqual([]); // positive alert: no action
   });
 
   it("stays below the goal by one minute", () => {
@@ -201,7 +201,7 @@ describe("weekly goal alerts", () => {
 
   it("gives the goal gap alert a log_session action without a subject", () => {
     const alert = byKind(computeAlerts(stateOf([], 600), TODAY), "goal_gap")[0];
-    expect(alert?.actions).toEqual([{ id: "log_session", label: "Log a session" }]);
+    expect(alert?.actions).toEqual([{ id: "log_session", label: "New session" }]);
   });
 });
 
@@ -218,7 +218,7 @@ describe("low-confidence alert", () => {
     const alert = byKind(alerts, "low_confidence")[0];
     expect(alert?.message).toContain("Weak One");
     expect(alert?.message).toContain("2.5 out of 5");
-    expect(alert?.actions).toEqual([{ id: "log_session", label: "Log a session", subjectKey: "weak one" }]);
+    expect(alert?.actions).toEqual([{ id: "log_session", label: "New session", subjectKey: "weak one" }]);
   });
 
   it("appears at exactly 2.5 and not at 2.6", () => {
@@ -319,7 +319,7 @@ describe("extendAlertActions", () => {
     const copy = extended[0]?.actions[0];
     if (copy) copy.label = "Changed";
     expect(copy).toBeDefined();
-    expect(alerts[0]?.actions[0]?.label).toBe("Log a session");
+    expect(alerts[0]?.actions[0]?.label).toBe("New session");
   });
 
   it("returns equal alerts for an extender that adds nothing", () => {

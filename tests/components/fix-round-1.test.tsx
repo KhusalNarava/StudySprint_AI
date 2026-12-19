@@ -122,8 +122,8 @@ describe("Save cannot double-submit (R1-04)", () => {
     window.location.hash = "#history";
     render(<StudyApp now={fixedNow} />);
     await screen.findByRole("heading", { level: 1, name: "History" });
-    fireEvent.click(await screen.findByRole("button", { name: "Log a session" }));
-    const dialog = await screen.findByRole("dialog", { name: "Log a session" });
+    fireEvent.click(await screen.findByRole("button", { name: "New session" }));
+    const dialog = await screen.findByRole("dialog", { name: "New study session" });
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /^3/ }));
@@ -144,14 +144,14 @@ describe("Stored entry cap (S1-03, CONFLICT_LOG D6)", () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...createInitialState(), sessions: full }));
     window.location.hash = "#timer";
     render(<StudyApp now={fixedNow} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Log a session" }));
-    const dialog = await screen.findByRole("dialog", { name: "Log a session" });
+    fireEvent.click(await screen.findByRole("button", { name: "New session" }));
+    const dialog = await screen.findByRole("dialog", { name: "New study session" });
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /^3/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save session" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(SESSION_LIMIT_MESSAGE);
-    expect(screen.getByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "New study session" })).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(MAX_STORED_SESSIONS);
   });
 });

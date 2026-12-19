@@ -12,7 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { isDateRangeBackwards } from "@/lib/date";
-import { NEW_SESSION_LABEL } from "@/lib/labels";
 import {
   activeFilterCount,
   filterSessions,
@@ -76,6 +75,7 @@ export function HistoryView() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Bumped on Reset so the date fields remount and drop a half-typed date the browser keeps hidden.
   const [resetNonce, setResetNonce] = useState(0);
+  const [partialDate, setPartialDate] = useState(false);
   const wideFilters = useMinWidth(768);
   const countRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -152,6 +152,7 @@ export function HistoryView() {
   function handleReset() {
     setFilters(NO_FILTERS);
     setResetNonce((n) => n + 1);
+    setPartialDate(false);
     keepFocus();
   }
 
@@ -168,7 +169,7 @@ export function HistoryView() {
             <div className="flex flex-wrap justify-center gap-2">
               <Button size="lg" onClick={() => openNew()}>
                 <Plus aria-hidden className="size-5" />
-                {NEW_SESSION_LABEL}
+                Add your first session
               </Button>
               <Button size="lg" variant="secondary" onClick={data.requestLoadSample}>
                 Load sample data
@@ -200,6 +201,7 @@ export function HistoryView() {
                 onChange={setFilters}
                 rangeError={rangeBackwards ? RANGE_ERROR : null}
                 resetNonce={resetNonce}
+                onPartialDate={setPartialDate}
               />
             ) : null}
           </section>
@@ -224,7 +226,7 @@ export function HistoryView() {
                   </span>
                 ) : null}
               </p>
-              <ResetFiltersButton onReset={handleReset} />
+              {activeCount > 0 || partialDate ? <ResetFiltersButton onReset={handleReset} /> : null}
             </div>
 
             {visible.length === 0 ? (

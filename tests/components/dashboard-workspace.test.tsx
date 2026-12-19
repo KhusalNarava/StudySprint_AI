@@ -57,7 +57,7 @@ describe("Study workspace: loading and empty states", () => {
     expect(today.getByText("0 of 1 subject today")).toBeInTheDocument();
     expect(today.getByText("Log your first session to start your streak.")).toBeInTheDocument();
     expect(today.getByText("No streak yet")).toBeInTheDocument();
-    expect(today.getByRole("button", { name: "Log a session" })).toBeEnabled();
+    expect(today.getByRole("button", { name: "New session" })).toBeEnabled();
     expect(today.getByRole("button", { name: "Load sample data" })).toBeEnabled();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Last 7 days" })).not.toBeInTheDocument();
@@ -67,8 +67,8 @@ describe("Study workspace: loading and empty states", () => {
   it("opens the session form from the Today card", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    await user.click(within(screen.getByRole("region", { name: "Today" })).getByRole("button", { name: "Log a session" }));
-    expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("region", { name: "Today" })).getByRole("button", { name: "New session" }));
+    expect(await screen.findByRole("dialog", { name: "New study session" })).toBeInTheDocument();
   });
 
   it("loads sample data from the second action and shows real numbers from it", async () => {
@@ -177,7 +177,7 @@ describe("Study workspace: window edges and weakest subject", () => {
     const last7 = screen.getByRole("region", { name: "Last 7 days" });
     expect(await within(last7).findByText("1 h")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "Weakest subject" });
-    expect(within(card).getByText("Edge six")).toBeInTheDocument();
+    expect(within(card).getByText("Edge Six")).toBeInTheDocument();
     expect(within(card).queryByText("Edge seven")).not.toBeInTheDocument();
   });
 
@@ -191,7 +191,7 @@ describe("Study workspace: window edges and weakest subject", () => {
     });
     await renderWorkspace();
     const card = screen.getByRole("region", { name: "Weakest subject" });
-    expect(within(card).getByText("Bbb short")).toBeInTheDocument();
+    expect(within(card).getByText("Bbb Short")).toBeInTheDocument();
     expect(within(card).getByText("2 out of 5")).toBeInTheDocument();
     expect(within(card).getByText("1 out of 5")).toBeInTheDocument();
   });
@@ -215,8 +215,8 @@ describe("Study workspace updates at once", () => {
     expect(chartTableRows()).toEqual([["Chemistry", "1 h"]]);
 
     // Add.
-    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Log a session" }));
-    await screen.findByRole("dialog", { name: "Log a session" });
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "New session" }));
+    await screen.findByRole("dialog", { name: "New study session" });
     await fillAndSaveEntry(user, { subject: "Biology", minutes: "30", confidence: 3 });
     expect(chartTableRows()).toEqual([
       ["Chemistry", "1 h"],

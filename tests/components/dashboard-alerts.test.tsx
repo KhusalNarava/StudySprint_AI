@@ -19,13 +19,13 @@ function alertsRegion() {
 }
 
 describe("Smart alerts on the workspace (F6)", () => {
-  it("gives every alert a text label and tone, and one 'Log a session' action on the first alert only", async () => {
+  it("gives every alert a text label and tone, and one 'New session' action on the first alert only", async () => {
     seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
     await renderWorkspace();
     const list = alertsRegion().getAllByRole("listitem");
     expect(list.length).toBeGreaterThanOrEqual(3);
     list.forEach((item, index) => {
-      expect(within(item).queryAllByRole("button", { name: /^Log a session/ })).toHaveLength(index === 0 ? 1 : 0);
+      expect(within(item).queryAllByRole("button", { name: /^New session/ })).toHaveLength(index === 0 ? 1 : 0);
       expect(within(item).getByText(/^(Heads up|Information|Good news)$/)).toBeInTheDocument();
     });
   });
@@ -38,7 +38,7 @@ describe("Smart alerts on the workspace (F6)", () => {
       ],
     });
     await renderWorkspace();
-    expect(alertsRegion().getByText(/You haven't studied Three days for 3 days/)).toBeInTheDocument();
+    expect(alertsRegion().getByText(/You haven't studied Three Days for 3 days/)).toBeInTheDocument();
     expect(alertsRegion().queryByText(/Two days/)).not.toBeInTheDocument();
   });
 
@@ -48,8 +48,8 @@ describe("Smart alerts on the workspace (F6)", () => {
     await renderWorkspace();
     expect(alertsRegion().getByText(/You haven't studied Zorblax/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Log a session for Zorblax" }));
-    await screen.findByRole("dialog", { name: "Log a session" });
+    await user.click(screen.getByRole("button", { name: "New session for Zorblax" }));
+    await screen.findByRole("dialog", { name: "New study session" });
     expect(dialog().getByLabelText(/^Subject/)).toHaveValue("Zorblax");
     await fillAndSaveEntry(user, { minutes: "25", confidence: 4 });
 
@@ -62,8 +62,8 @@ describe("Smart alerts on the workspace (F6)", () => {
     await renderWorkspace();
     expect(alertsRegion().getByText(`You haven't studied ${name} for 4 days. Time to revise it!`)).toBeInTheDocument();
     expect(alertsRegion().getByRole("heading", { name: new RegExp(`Time to revisit ${name.replace("+", "\\+")}`) })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: `Log a session for ${name}` }));
-    await screen.findByRole("dialog", { name: "Log a session" });
+    await user.click(screen.getByRole("button", { name: `New session for ${name}` }));
+    await screen.findByRole("dialog", { name: "New study session" });
     expect(dialog().getByLabelText(/^Subject/)).toHaveValue(name);
   });
 
@@ -73,19 +73,18 @@ describe("Smart alerts on the workspace (F6)", () => {
     await renderWorkspace();
     const gap = alertsRegion().getByRole("heading", { name: /Weekly goal/ }).closest("section");
     expect(gap).not.toBeNull();
-    await user.click(within(gap as HTMLElement).getByRole("button", { name: "Log a session" }));
-    await screen.findByRole("dialog", { name: "Log a session" });
+    await user.click(within(gap as HTMLElement).getByRole("button", { name: "New session" }));
+    await screen.findByRole("dialog", { name: "New study session" });
     expect(dialog().getByLabelText(/^Subject/)).toHaveValue("");
   });
 
-  it("shows the goal-reached alert, with its Log action, when the goal is exactly met", async () => {
+  it("shows the goal-reached alert, with no action, when the goal is exactly met", async () => {
     const user = userEvent.setup();
     seed({ sessions: [makeSession({ subject: "Zorblax", date: TODAY, minutes: 60, selfReportedConfidence: 5 })], weeklyGoalMinutes: 60 });
     await renderWorkspace();
     const met = alertsRegion().getByRole("heading", { name: /Weekly goal reached/ }).closest("section") as HTMLElement;
     expect(within(met).getByText(/Weekly goal reached\. You logged 1 hour against a goal of 1 hour\./)).toBeInTheDocument();
-    await user.click(within(met).getByRole("button", { name: "Log a session" }));
-    expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
+    expect(within(met).queryByRole("button")).toBeNull(); // positive alert has no action
   });
 
   it("changes the goal alert at once when the goal is edited", async () => {
@@ -107,7 +106,7 @@ describe("Smart alerts on the workspace (F6)", () => {
   it("shows a low-confidence alert as a compact row without a button", async () => {
     seed({ sessions: [makeSession({ subject: "Hard topic", date: TODAY, minutes: 30, selfReportedConfidence: 1 })] });
     await renderWorkspace();
-    const row = alertsRegion().getByRole("heading", { name: /Confidence is lowest in Hard topic/ }).closest("section") as HTMLElement;
+    const row = alertsRegion().getByRole("heading", { name: /Confidence is lowest in Hard Topic/ }).closest("section") as HTMLElement;
     expect(within(row).queryByRole("button")).toBeNull();
   });
 });

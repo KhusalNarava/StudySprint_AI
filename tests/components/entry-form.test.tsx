@@ -30,8 +30,8 @@ function dialog() {
 }
 
 async function openForm(user: User) {
-  await user.click(screen.getByRole("button", { name: "Log a session" }));
-  await screen.findByRole("dialog", { name: "Log a session" });
+  await user.click(screen.getByRole("button", { name: "New session" }));
+  await screen.findByRole("dialog", { name: "New study session" });
 }
 
 interface FormInput {
@@ -91,7 +91,7 @@ describe("Add study entry form (F1)", () => {
   it("gives focus back to the button that opened it", async () => {
     const user = userEvent.setup();
     await renderHistoryApp();
-    const opener = screen.getByRole("button", { name: "Log a session" });
+    const opener = screen.getByRole("button", { name: "New session" });
     await openForm(user);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

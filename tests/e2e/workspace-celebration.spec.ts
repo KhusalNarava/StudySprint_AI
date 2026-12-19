@@ -6,7 +6,7 @@ test.describe("Today card and celebration", () => {
     await openApp(page);
     const today = region(page, "Today");
     await expect(today).toContainText("0 of 1 subject today");
-    await expect(today.getByRole("button", { name: "Log a session" })).toBeVisible();
+    await expect(today.getByRole("button", { name: "New session" })).toBeVisible();
     await expect(today.getByRole("button", { name: "Load sample data" })).toBeVisible();
   });
 

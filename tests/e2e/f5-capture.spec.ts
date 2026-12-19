@@ -18,7 +18,7 @@ for (const scheme of ["light", "dark"] as const) {
       await openApp(page);
       await loadSample(page);
       await shot("f5-01-toast-workspace");
-      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
       const dlg = entryDialog(page);
       await expect(dlg).toBeVisible();
       await dlg.getByRole("radiogroup").scrollIntoViewIfNeeded();

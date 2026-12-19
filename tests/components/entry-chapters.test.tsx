@@ -39,8 +39,8 @@ const dialog = () => within(screen.getByRole("dialog"));
 const rowButton = () => dialog().queryByRole("button", { name: /^Chapter \(optional\)/ });
 
 async function openForm(user: User) {
-  await user.click(screen.getByRole("button", { name: "Log a session" }));
-  await screen.findByRole("dialog", { name: "Log a session" });
+  await user.click(screen.getByRole("button", { name: "New session" }));
+  await screen.findByRole("dialog", { name: "New study session" });
 }
 
 async function fill(user: User, subject: string) {

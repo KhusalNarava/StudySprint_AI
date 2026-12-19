@@ -221,7 +221,7 @@ test.describe("no horizontal overflow", () => {
     await openApp(page);
     await resize(page, 320);
     await addEntry(page, { subject: "Extraordinarily-long-subject-name-without-spaces-1234567890", topic: "A very long topic ".repeat(4), minutes: 25, confidence: 3 });
-    await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
     expect(await page.evaluate(overflowProbe)).toEqual([]);
     const box = await entryDialog(page).boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -256,7 +256,7 @@ test.describe("touch targets", () => {
         if (small.length) problems.push(`${view}: ${small.join("; ")}`);
       }
       await gotoView(page, "workspace");
-      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
       await expect(entryDialog(page)).toBeVisible();
       const dlgSmall = await page.evaluate(targetProbe);
       if (dlgSmall.length) problems.push(`add dialog: ${dlgSmall.join("; ")}`);
@@ -284,7 +284,7 @@ test.describe("keyboard", () => {
       expect(seen.size, `${view} has focusable controls`).toBeGreaterThan(5);
     }
     await gotoView(page, "workspace");
-    await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
     for (let i = 0; i < 14; i++) {
       await page.keyboard.press("Tab");
       const info = await page.evaluate(focusProbe);
@@ -356,7 +356,7 @@ test.describe("keyboard", () => {
 
   test("Escape closes the add dialog and returns focus to the button that opened it", async ({ page }) => {
     await openApp(page);
-    const opener = page.getByRole("main").getByRole("button", { name: "Log a session" });
+    const opener = page.getByRole("main").getByRole("button", { name: "New session" });
     await opener.focus();
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
@@ -405,7 +405,7 @@ test.describe("structure and labels", () => {
   }
   test("the add dialog and the exam dialog are labelled and described", async ({ page }) => {
     await openApp(page);
-    await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
     await expect(entryDialog(page)).toHaveAccessibleDescription(/Record what you studied/);
     expect(await page.evaluate(labelProbe)).toEqual([]);
     await page.keyboard.press("Escape");
@@ -428,7 +428,7 @@ test.describe("contrast of rendered text", () => {
         const bad = await page.evaluate(contrastProbe);
         if (bad.length) problems.push(`${view}: ${bad.join("; ")}`);
       }
-      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
       await page.getByRole("button", { name: "Save session" }).click(); // show the error colours
       const bad = await page.evaluate(contrastProbe);
       if (bad.length) problems.push(`entry dialog with errors: ${bad.join("; ")}`);

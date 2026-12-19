@@ -30,7 +30,7 @@ test.describe("step 1 - QA-01: clean first open", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(/sign in|log in|password|welcome to|get started/i)).toHaveCount(0);
     // The primary action is above the fold and the empty state explains the next step.
-    const add = page.getByRole("banner").getByRole("button", { name: "Log a session" });
+    const add = page.getByRole("banner").getByRole("button", { name: "New session" });
     const box = await add.boundingBox();
     expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
     await expect(region(page, "Today")).toContainText("0 of 1 subject today");
@@ -368,7 +368,7 @@ test.describe("step 8 - QA-16: weekly goal", () => {
     await addEntry(page, { subject: "Mathematics", minutes: 700, confidence: 4 });
     const alerts = region(page, "Alerts");
     await expect(alerts).toContainText("Weekly goal reached");
-    await alerts.getByRole("button", { name: "Log a session" }).click();
+    await alerts.getByRole("button", { name: "New session" }).click();
     await expect(entryDialog(page)).toBeVisible();
     await expect(entryDialog(page).getByRole("combobox", { name: /^Subject/ })).toHaveValue("");
   });
@@ -469,7 +469,7 @@ test.describe("step 11 - QA-17, QA-18: inactivity alert", () => {
     await expect(alerts).toContainText("You haven't studied Chemistry for 3 days");
     await expect(alerts).not.toContainText("Biology");
     // The alert's action opens the form with that subject filled in.
-    await alerts.getByRole("button", { name: "Log a session for Chemistry" }).click();
+    await alerts.getByRole("button", { name: "New session for Chemistry" }).click();
     await expect(entryDialog(page).getByRole("combobox", { name: /^Subject/ })).toHaveValue("Chemistry");
     await fillEntry(page, { subject: "Chemistry", minutes: 20, confidence: 4 });
     await entryDialog(page).getByRole("button", { name: "Save session" }).click();

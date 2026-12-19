@@ -267,7 +267,7 @@ describe("finishing and logging", () => {
     expect(storedSessions()).toHaveLength(0);
 
     click("Log this session");
-    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
+    const form = within(await screen.findByRole("dialog", { name: "New study session" }));
     expect(form.getByLabelText(/^Subject/)).toHaveValue("Physics");
     expect(form.getByLabelText(/^Topic/)).toHaveValue("Optics");
     expect(form.getByLabelText(/^Minutes studied/)).toHaveValue("1");
@@ -292,7 +292,7 @@ describe("finishing and logging", () => {
     const inPage = page().getAllByRole("button", { name: "Log this session" });
     const inMessage = buttons.find((button) => !inPage.includes(button));
     await user.click(inMessage!);
-    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
+    const form = within(await screen.findByRole("dialog", { name: "New study session" }));
     expect(form.getByLabelText(/^Subject/)).toHaveValue("Physics");
     expect(form.getByLabelText(/^Minutes studied/)).toHaveValue("1");
     expect(storedSessions()).toHaveLength(0);
@@ -314,7 +314,7 @@ describe("finishing and logging", () => {
     click("Start");
     advance(15 * 60_000);
     click("Log this session");
-    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
+    const form = within(await screen.findByRole("dialog", { name: "New study session" }));
     expect(form.getByLabelText(/^Minutes studied/)).toHaveValue("15");
   });
 
@@ -323,7 +323,7 @@ describe("finishing and logging", () => {
     await renderTimer();
     await finishOneMinuteTimer(user);
     click("Log this session");
-    const form = within(await screen.findByRole("dialog", { name: "Log a session" }));
+    const form = within(await screen.findByRole("dialog", { name: "New study session" }));
     await user.click(form.getByRole("button", { name: "Cancel" }));
     expect(storedSessions()).toHaveLength(0);
     expect(screen.getByText("Finished")).toBeInTheDocument();
@@ -375,7 +375,7 @@ describe("finishing and logging", () => {
     await renderTimer();
     await finishOneMinuteTimer(user);
     click("Log this session");
-    await screen.findByRole("dialog", { name: "Log a session" });
+    await screen.findByRole("dialog", { name: "New study session" });
     expect(alert).not.toHaveBeenCalled();
   });
 });

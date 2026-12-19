@@ -23,6 +23,8 @@ export interface HistoryFiltersProps {
   rangeError: string | null;
   /** Changes on Reset: remounts the date fields so a half-typed date is cleared too. */
   resetNonce?: number;
+  /** True while a date field holds text the browser cannot read yet (a half-typed date). */
+  onPartialDate?: (partial: boolean) => void;
 }
 
 // A native select: reliable on phones and with a keyboard or screen reader. useFieldControl
@@ -66,7 +68,7 @@ function SubjectSelect({
  * medium breakpoint up, stacked on a phone. The count line and the Reset button live next to the
  * results.
  */
-export function HistoryFilters({ filters, subjects, onChange, rangeError, resetNonce = 0 }: HistoryFiltersProps) {
+export function HistoryFilters({ filters, subjects, onChange, rangeError, resetNonce = 0, onPartialDate }: HistoryFiltersProps) {
   return (
     <Card
       lift={false}
@@ -106,7 +108,10 @@ export function HistoryFilters({ filters, subjects, onChange, rangeError, resetN
           key={`from-${resetNonce}`}
           name="from"
           value={filters.from}
-          onChange={(event) => onChange({ ...filters, from: event.target.value })}
+          onChange={(event) => {
+            onPartialDate?.(event.target.validity.badInput);
+            onChange({ ...filters, from: event.target.value });
+          }}
         />
       </Field>
       <Field label="To date" error={rangeError}>
@@ -114,7 +119,10 @@ export function HistoryFilters({ filters, subjects, onChange, rangeError, resetN
           key={`to-${resetNonce}`}
           name="to"
           value={filters.to}
-          onChange={(event) => onChange({ ...filters, to: event.target.value })}
+          onChange={(event) => {
+            onPartialDate?.(event.target.validity.badInput);
+            onChange({ ...filters, to: event.target.value });
+          }}
         />
       </Field>
     </Card>

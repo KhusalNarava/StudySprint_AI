@@ -33,7 +33,7 @@ describe("Alert action registry (Phase 3 hook)", () => {
     seed({ sessions: [makeSession({ subject: "Zorblax", date: TODAY, minutes: 30, selfReportedConfidence: 4 })] });
     await renderWorkspace();
     const alerts = within(screen.getByRole("region", { name: "Alerts" }));
-    expect(alerts.getAllByRole("button", { name: /^Log a session/ }).length).toBeGreaterThan(0);
+    expect(alerts.getAllByRole("button", { name: /^New session/ }).length).toBeGreaterThan(0);
     expect(alerts.queryByRole("button", { name: /Ask the coach/ })).not.toBeInTheDocument();
     expect(alerts.queryByRole("button", { name: /Fix in plan/ })).not.toBeInTheDocument();
   });

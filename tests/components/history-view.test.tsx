@@ -303,7 +303,7 @@ describe("Filters (F4)", () => {
     expect(clear).toBeDisabled();
     expect(clear).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("button", { name: "Add your first session" }));
-    expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "New study session" })).toBeInTheDocument();
   });
 
   it("shows a specific message when From is after To, and does not crash", async () => {

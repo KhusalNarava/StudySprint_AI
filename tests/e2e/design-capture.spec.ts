@@ -32,7 +32,7 @@ for (const scheme of ["light", "dark"] as const) {
 
     test("add dialog, validation error, destructive confirm", async ({ page }) => {
       await openApp(page);
-      await page.getByRole("banner").getByRole("button", { name: "Log a session" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "New session" }).click();
       await expect(entryDialog(page)).toBeVisible();
       await shot(page, "05-add-dialog", false);
       await entryDialog(page).getByRole("button", { name: "Save session" }).click();
