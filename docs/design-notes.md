@@ -103,3 +103,20 @@ The screens apply this glossary; design pass 2 only provides the components that
 - Anatomy: `PageHeader`, `SectionCard` + `InfoPopover`, `ChartFrame`, `EmptyState`, `subjectColor`, `ICON_STROKE`.
 - Shell: speaker toggle, sliding nav pills, page header with a purpose line, 1200 px content column.
 - Primitives: every one in `components/ui` restyled with five states; new `SegmentedControl` and `Checkbox`.
+
+## Phase 3 verification (AI coach backend, 19 Dec 2026)
+
+Checked against Google's current Gemini API documentation on 19 Dec 2026. `ai.google.dev/gemini-api/docs/*` redirects to `aistudio.google.com/docs/*`.
+
+| Id (owner-supplied) | Result | Evidence |
+| --- | --- | --- |
+| `gemini-4-hydrogen` | Valid, stable. Structured output supported. Thinking levels low, medium, high, xhigh. | https://aistudio.google.com/docs/models/gemini-4-hydrogen and https://aistudio.google.com/docs/thinking |
+| `gemini-3.5-flash-lite` | Valid. Thinking levels minimal, low, medium, high. | https://aistudio.google.com/docs/thinking (levels table); https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite |
+| `gemini-live-1` | Valid (Live Interactions API and `BidiGenerateContent`). Not used by `/api/coach`. | https://aistudio.google.com/docs/models |
+
+No id needed replacing. Model ids are read from `GEMINI_PLAN_MODEL` (default `gemini-4-hydrogen`, `thinking_level: "low"`), `GEMINI_COACH_MODEL` (default `gemini-3.5-flash-lite`, `thinking_level: "minimal"`) and `GEMINI_LIVE_MODEL`. The older names `GEMINI_TEXT_FAST_MODEL` and `GEMINI_TEXT_REASONING_MODEL` (TRD 12) are no longer read.
+
+Request shape used by `lib/ai/gemini.ts` (https://aistudio.google.com/api-reference/interactions-api/create-interaction):
+`POST https://generativelanguage.googleapis.com/v1beta/interactions`, header `x-goog-api-key`, body `{ model, input, system_instruction, store: false, generation_config: { thinking_level } }`. The answer text is read from `steps[]` entries of type `model_output`, `content[]` entries of type `text`. The Interactions API is the documented path for Gemini 4; `generateContent` was not used.
+
+Not verified: a live call with a real key (none exists in this repo or on this machine). The `response_format` JSON-schema field exists in the docs but its exact shape was not confirmed, so the route asks for JSON in the prompt and validates every answer with Zod; anything invalid becomes the local fallback. Re-check the model ids and the response shape when the first real key is added.

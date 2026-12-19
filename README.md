@@ -20,7 +20,7 @@ npm run test:e2e    # browser tests (Playwright, uses the installed Google Chrom
 
 `npm run test:e2e` builds the app and serves it on 127.0.0.1:3100. To use a server you already run, set `E2E_BASE_URL`, for example `E2E_BASE_URL=http://127.0.0.1:3417 npm run test:e2e`.
 
-No environment variables are needed. `.env.example` lists the names the optional AI layer would use in a later phase; nothing reads them today.
+No environment variables are needed. The AI coach reads the optional variables listed in `.env.example` (see "AI coach" below).
 
 ## Tools and AI disclosure
 
@@ -37,6 +37,14 @@ Libraries installed: next, react, react-dom, zod, recharts, lucide-react, @radix
 
 Planning documents: `SPEC.md`, `docs/PRD.md`, `docs/TRD.md`, `docs/UI_UX.md`, `docs/CONFLICT_LOG.md`.
 
+## AI coach
+
+The route `POST /api/coach` (`app/api/coach/route.ts`) builds a 7-day study plan, rebalances a week when you fell behind, and answers short coach questions. The browser sends only a small summary of your study data (`buildContextDigest`), never the full saved state. The route keeps nothing and logs nothing.
+
+- **It works without a key.** With no key, or when the model is busy, slow or answers badly, the app returns local guidance made from your own data (neglected subjects first, then the weakest subject, within your remaining weekly minutes). The answer is marked `source: "local"`. A model answer is marked `source: "ai"`.
+- **Where the key goes.** Set `GEMINI_API_KEY` only in Vercel Environment Variables (Project, Settings, Environment Variables), or in a git-ignored `.env.local` for local runs. Never commit it. Never use a `NEXT_PUBLIC_` name.
+- **The model call happens on the server.** Only the route handler reads the key and calls the Gemini API, so the key never reaches the browser. Model ids come from `GEMINI_PLAN_MODEL` and `GEMINI_COACH_MODEL` (defaults in `.env.example`).
+- Video suggestions are search queries only. The app never stores or shows a model-made video link.
 ## Status
 
 Phases 1 and 2 (the core without AI) are built:
