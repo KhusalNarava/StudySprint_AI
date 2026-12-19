@@ -13,6 +13,7 @@ import {
   type FieldErrors,
   type StudyEntryData,
 } from "@/lib/schemas";
+import { ChapterRow, useChapterChoice, type ChapterChoiceResult } from "./chapter-row";
 
 /** What the form holds while the student types. Everything is text until it is validated. */
 export interface EntryFormValues {
@@ -35,8 +36,10 @@ export interface EntryFormProps {
   today: string;
   /** Subjects used before, offered as suggestions. Any new subject is still allowed. */
   subjectSuggestions: readonly string[];
-  /** Called only with data that passed validation. */
-  onValid: (entry: StudyEntryData) => void;
+  /** Shows the optional Chapter row (new sessions only; an edit never changes a chapter). */
+  chapters?: boolean;
+  /** Called only with data that passed validation. The second value is the chosen chapter, or null. */
+  onValid: (entry: StudyEntryData, chapter: ChapterChoiceResult | null) => void;
 }
 
 export function EntryForm({
@@ -44,6 +47,7 @@ export function EntryForm({
   initialValues,
   today,
   subjectSuggestions,
+  chapters = false,
   onValid,
 }: EntryFormProps) {
   const [values, setValues] = useState<EntryFormValues>(initialValues);
@@ -51,6 +55,7 @@ export function EntryForm({
   const [focusRequest, setFocusRequest] = useState<{ field: FieldName } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const listId = useId();
+  const chapterChoice = useChapterChoice(values.subject, chapters);
 
   // After a failed submit, move focus to the first field with a problem.
   useEffect(() => {
@@ -90,7 +95,7 @@ export function EntryForm({
       return;
     }
     setErrors({});
-    onValid(result.data);
+    onValid(result.data, chapterChoice.result());
   }
 
   return (
@@ -173,6 +178,8 @@ export function EntryForm({
         error={errors.confidence}
         onValueChange={(value) => change("confidence", value)}
       />
+
+      {chapters ? <ChapterRow choice={chapterChoice} /> : null}
     </form>
   );
 }

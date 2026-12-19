@@ -21,6 +21,7 @@ import { MAX_STORED_SESSIONS, type StudyEntryData } from "@/lib/schemas";
 import { subjectSuggestions } from "@/lib/selectors";
 import { createSession, generateId, isSessionLimitReached } from "@/lib/store";
 import type { StudySession } from "@/lib/types";
+import type { ChapterChoiceResult } from "./chapter-row";
 import { EntryForm, type EntryFormValues } from "./entry-form";
 
 /** Values another screen can hand to the form (an alert, the timer). All are optional. */
@@ -122,7 +123,7 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
   const open = hydrated && request !== null && (request.mode === "new" || editing !== undefined);
   const close = () => setRequest(null);
 
-  function handleValid(entry: StudyEntryData) {
+  function handleValid(entry: StudyEntryData, chapter: ChapterChoiceResult | null) {
     if (!request || accepted.current) return;
     const summary = `${entry.subject}, ${entry.minutes} min`;
     if (request.mode === "new" && isSessionLimitReached(state)) {
@@ -132,10 +133,12 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
     accepted.current = true;
     setSaving(true);
     if (request.mode === "new") {
-      const session = createSession(entry, generateId(), now());
+      // A chapter adds one optional id. Without one the saved session is exactly what it was before chapters.
+      const base = createSession(entry, generateId(), now());
+      const session: StudySession = chapter ? { ...base, chapterId: chapter.chapterId } : base;
       // Feedback first, while `state` still holds the sessions from before this save. It runs inside the submit handler, so the chime counts as a user gesture.
       const celebrated = celebration.celebrate(session);
-      dispatch({ type: "ADD_SESSION", session });
+      dispatch(chapter ? { type: "ADD_SESSION", session, chapterProgress: chapter.chapterProgress } : { type: "ADD_SESSION", session });
       toast({
         title: "Session logged",
         description: summary,
@@ -216,6 +219,7 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
             initialValues={editing ? editValues(editing) : newValues(request.mode === "new" ? request.prefill : {}, today)}
             today={today}
             subjectSuggestions={subjectSuggestions(state.sessions)}
+            chapters={request.mode === "new"}
             onValid={handleValid}
           />
         ) : null}
