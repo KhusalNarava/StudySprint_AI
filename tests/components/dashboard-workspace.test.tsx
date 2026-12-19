@@ -260,7 +260,7 @@ describe("Weekly goal (F5)", () => {
     const user = userEvent.setup();
     seed({ sessions: [makeSession({ date: TODAY, minutes: 90 })] });
     await renderWorkspace();
-    expect(screen.getByText("10 h", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText(/of 10 h/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Change goal" }));
     const input = screen.getByLabelText("Weekly goal in hours");

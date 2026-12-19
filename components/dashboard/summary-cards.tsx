@@ -89,7 +89,7 @@ export function WeakestSubjectCard({ weakest }: { weakest: WeakestSubject | null
         <>
           <p className="text-sm font-medium text-ink">Not enough data yet</p>
           <p className="mt-1 text-sm text-ink-subtle">
-            Log a session with a confidence rating in the last 7 days to see which subject needs the most attention.
+            Add a session with a confidence rating in the last 7 days to see which subject needs the most attention.
           </p>
         </>
       )}

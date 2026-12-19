@@ -26,7 +26,7 @@ beforeEach(() => {
 const todayCard = () => within(screen.getByRole("region", { name: "Today" }));
 
 async function openLogDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(todayCard().getByRole("button", { name: "New session" }));
+  await user.click(todayCard().getByRole("button", { name: /^(New session|Add another session)$/ }));
   await screen.findByRole("dialog", { name: "New study session" });
 }
 

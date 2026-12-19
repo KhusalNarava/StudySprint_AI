@@ -309,7 +309,7 @@ test.describe("keyboard", () => {
       throw new Error(`could not reach ${match} by Tab; stuck on ${await active()}`);
     }
     // ADD
-    await tabTo(/Log a session/);
+    await tabTo(/New session/);
     await page.keyboard.press("Enter");
     await expect(entryDialog(page)).toBeVisible();
     await tabTo(/\|subject\|/);

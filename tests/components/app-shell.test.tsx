@@ -85,7 +85,7 @@ describe("AppShell", () => {
     expect(resolveViewId("")).toBe("workspace");
   });
 
-  it("renders the Log a session button only when onAddEntry is given", async () => {
+  it("renders the New session button only when onAddEntry is given", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<AppShell />);
     // The header button is the one under test; the Today card in the page has its own.

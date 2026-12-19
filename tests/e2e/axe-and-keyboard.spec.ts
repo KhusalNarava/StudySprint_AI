@@ -257,7 +257,7 @@ for (const scheme of SCHEMES) {
       await loadSample(page);
 
       // Log a session, opened from the header with the keyboard.
-      const opener = page.getByRole("banner").getByRole("button", { name: "Log a session" });
+      const opener = page.getByRole("banner").getByRole("button", { name: "New session" });
       await opener.focus();
       await page.keyboard.press("Enter");
       await expect(entryDialog(page)).toBeVisible();
