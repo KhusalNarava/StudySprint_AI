@@ -14,7 +14,6 @@ import {
 import { todayLocalKey } from "@/lib/date";
 import {
   STORAGE_KEY,
-  clearState,
   clearTimerKey,
   createInitialState,
   loadState,
@@ -22,6 +21,7 @@ import {
 } from "@/lib/storage";
 import { reduce, type StudyAction } from "@/lib/store";
 import type { StudySprintState } from "@/lib/types";
+import { clearAllAppKeys } from "./clear-app-keys";
 import { StorageNotices } from "./storage-notices";
 
 /** Returns the current time. Tests pass a fixed clock; the app uses the real one. */
@@ -153,8 +153,8 @@ export function StudyProvider({ children, now: clockProp = systemClock }: StudyP
 
   const dispatch = useCallback(
     (action: StudyAction) => {
-      // Clear All also removes the recovery copy and the saved timer, which the reducer cannot reach.
-      if (action.type === "CLEAR_ALL_DATA") clearState();
+      // Clear All also removes the recovery copy, the timer and the other keys the app owns, which the reducer cannot reach.
+      if (action.type === "CLEAR_ALL_DATA") clearAllAppKeys();
       modelDispatch({ type: "STUDY", action, now: now() });
     },
     [now],
