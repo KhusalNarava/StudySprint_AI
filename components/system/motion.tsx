@@ -160,6 +160,7 @@ export interface AnimatedRingProps {
 export function AnimatedRing({ progress, size = 4, thickness = 4, tone = "accent", className, children }: AnimatedRingProps) {
   const p = Number.isFinite(progress) ? Math.min(Math.max(progress, 0), 1) : 0;
   const r = 20 - thickness / 2;
+  const reduced = usePrefersReducedMotion();
   return (
     <span
       className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
@@ -175,9 +176,10 @@ export function AnimatedRing({ progress, size = 4, thickness = 4, tone = "accent
           strokeWidth={thickness}
           strokeLinecap="round"
           className={tone === "success" ? "stroke-success" : "stroke-accent-solid"}
-          initial={{ pathLength: 0 }}
+          // Reduced motion: drawn at its value from the first frame (framer only skips transforms).
+          initial={reduced ? false : { pathLength: 0 }}
           animate={{ pathLength: p }}
-          transition={{ duration: DURATION_COUNT, ease: EASE_OUT }}
+          transition={{ duration: reduced ? 0 : DURATION_COUNT, ease: EASE_OUT }}
         />
       </svg>
       <span className="relative">{children}</span>
@@ -223,6 +225,7 @@ export function ShimmerBlock({ className }: { className?: string }) {
 
 /** A check mark that draws itself, for "goal complete" moments. */
 export function DrawCheck({ className }: { className?: string }) {
+  const reduced = usePrefersReducedMotion();
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="none" className={cn("size-6", className)}>
       <motion.path
@@ -231,9 +234,9 @@ export function DrawCheck({ className }: { className?: string }) {
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
-        initial={{ pathLength: 0 }}
+        initial={reduced ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={{ duration: DURATION_SLOW, ease: EASE_OUT }}
+        transition={{ duration: reduced ? 0 : DURATION_SLOW, ease: EASE_OUT }}
       />
     </svg>
   );
