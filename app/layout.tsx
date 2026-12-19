@@ -1,15 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Atmosphere } from "@/components/system/atmosphere";
 import "./globals.css";
 
-// Inter (SIL Open Font License, app/fonts/Inter-OFL.txt), variable weight, Latin subset.
-// The file ships with the app; nothing is fetched from a font service at build or run time.
-const inter = localFont({
-  src: "./fonts/inter-latin-wght-normal.woff2",
-  weight: "100 900",
+// Plus Jakarta Sans (SIL Open Font License, app/fonts/PlusJakartaSans-OFL.txt) for the UI and headings,
+// JetBrains Mono (SIL OFL, app/fonts/JetBrainsMono-OFL.txt) for numbers, timers and percentages.
+// Variable weight, Latin subset, from the @fontsource-variable 5.3.1 packages. The files ship with the
+// app; nothing is fetched from a font service at build or run time.
+const jakarta = localFont({
+  src: "./fonts/plus-jakarta-sans-latin-wght-normal.woff2",
+  weight: "200 800",
   style: "normal",
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-jakarta",
+});
+
+const jetbrains = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "100 800",
+  style: "normal",
+  display: "swap",
+  variable: "--font-jetbrains",
 });
 
 export const metadata: Metadata = {
@@ -24,16 +35,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" }, // tokens-allow: meta tag needs a literal (--canvas)
-    { media: "(prefers-color-scheme: dark)", color: "#010102" }, // tokens-allow: meta tag needs a literal (--canvas)
+    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" }, // tokens-allow: meta tag needs a literal (--canvas)
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d10" }, // tokens-allow: meta tag needs a literal (--canvas)
   ],
   colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} antialiased`}>
+    <html lang="en" className={`${jakarta.variable} ${jetbrains.variable} antialiased`}>
       <body className="min-h-dvh bg-canvas font-sans text-base text-ink">
+        <Atmosphere />
         {children}
       </body>
     </html>

@@ -1,98 +1,149 @@
 @import "tailwindcss";
 
 /*
- * StudySprint AI design tokens. Rules and usage: docs/DESIGN_SYSTEM.md.
+ * StudySprint AI design tokens, design system 2. Rules and usage: docs/DESIGN_SYSTEM.md,
+ * decisions: docs/design-notes.md.
  *
  * This is the ONLY file allowed to hold raw colours, raw durations and raw font sizes.
  * Components use the semantic utilities (bg-surface-2, text-ink-muted, border-line,
- * duration-fast, animate-rise-in ...). `npm run check:tokens` fails on anything else.
+ * duration-fast, animate-rise-in, card-surface ...). `npm run check:tokens` fails on anything else.
+ * JavaScript motion (framer-motion) reads the same numbers from components/system/motion-tokens.ts;
+ * tests/components/tokens.test.ts checks the two agree.
  *
  * Dark is the default look and lives in the first :root block. The light theme lives in the
  * prefers-color-scheme: light block. tests/components/tokens.test.ts reads both blocks and
- * checks WCAG AA contrast, so keep every colour as a 6-digit hex on its own line.
+ * checks WCAG AA contrast, so keep every text and fill colour as a 6-digit hex on its own line.
  */
 
 :root {
   color-scheme: dark;
 
-  /* Surfaces: canvas, then a four-step ladder. Each step is one lift. */
-  --canvas: #010102;
-  --surface: #0f1011;
-  --surface-2: #141516;
-  --surface-3: #18191a;
-  --surface-4: #1e1f21;
+  /* Surfaces. canvas, surface, raised (= surface-2), then two more lifts for nesting and hover.
+     The owner's names: canvas #0B0D10, surface #11141A, raised #171B22. */
+  --canvas: #0b0d10;
+  --surface: #11141a;
+  --surface-2: #171b22;
+  --surface-3: #1c212a;
+  --surface-4: #222833;
   /* Legacy name kept for screens not restyled yet. Same value as surface-3. */
-  --surface-muted: #18191a;
-  /* Floating things: dialogs, menus, toasts. */
-  --surface-overlay: #18191a;
+  --surface-muted: #1c212a;
+  /* Floating things: dialogs, menus, toasts. Same as raised. */
+  --surface-overlay: #171b22;
 
-  /* Lines. line = hairline divider, line-hover = lifted or hovered card,
+  /* Lines. line = the owner's border (white 8%), line-hover = lifted card or hovered row,
      line-strong = control border (3:1 on every ground). */
-  --line: #23252a;
-  --line-hover: #34343a;
-  --line-strong: #6b6f78;
+  --line: rgb(255 255 255 / 0.08);
+  --line-hover: rgb(255 255 255 / 0.14);
+  --line-strong: #66707d;
 
-  /* Ink scale. ink-faint is for disabled parts only, never for text that must be read. */
-  --ink: #f7f8f8;
-  --ink-muted: #d0d6e0;
-  --ink-subtle: #8a8f98;
-  --ink-faint: #62666d;
+  /* Ink. ink = the owner's text #E6E8EB, ink-subtle = the owner's muted #8F98A3.
+     ink-muted sits between them for secondary text that must stay easy to read.
+     ink-faint is for disabled parts only, never for text that must be read. */
+  --ink: #e6e8eb;
+  --ink-muted: #b4bbc4;
+  --ink-subtle: #8f98a3;
+  --ink-faint: #5b636e;
 
-  /* One accent. accent = text, icons, links, focus ring. accent-solid = filled buttons. */
-  --accent: #9ba3ff;
-  --accent-solid: #5763d0;
-  --accent-solid-hover: #5e6ad2;
-  --accent-solid-pressed: #4f59c4;
-  --on-accent: #ffffff;
-  --accent-soft: #1b1d36;
-  --accent-soft-ink: #c4c9ff;
+  /* One accent: cobalt. accent-solid = the owner's #4C7DFF (hover #6890FF) for fills, bars and rings.
+     accent = a lighter cobalt for text and icons (#4C7DFF itself is 4.0:1 on surface-4, under AA).
+     White on #4C7DFF is 3.7:1, so the label on a solid accent is the canvas colour (5.3:1). */
+  --accent: #8aa8ff;
+  --accent-solid: #4c7dff;
+  --accent-solid-hover: #6890ff;
+  --accent-solid-pressed: #4677f8;
+  --on-accent: #0b0d10;
+  --accent-soft: #16203a;
+  --accent-soft-ink: #a9c0ff;
 
-  /* Status. Text colour, soft fill, solid fill and the text on the solid fill. */
-  --success: #4ec27a;
-  --success-soft: #0c1c12;
-  --success-solid: #1a7f3c;
-  --on-success: #ffffff;
-  --warning: #e5b453;
-  --warning-soft: #1d1910;
-  --warning-solid: #e5b453;
-  --on-warning: #1a1405;
-  --danger: #f0817c;
-  --danger-soft: #221213;
-  --danger-solid: #c0362c;
-  --on-danger: #ffffff;
+  /* Semantic, for meaning only. Text colour, soft fill, solid fill and the label on the solid. */
+  --success: #34d399;
+  --success-soft: #0d2019;
+  --success-solid: #34d399;
+  --on-success: #0b0d10;
+  --warning: #f5b93d;
+  --warning-soft: #241c0b;
+  --warning-solid: #f5b93d;
+  --on-warning: #0b0d10;
+  --danger: #f26b6b;
+  --danger-soft: #2a1315;
+  --danger-solid: #f26b6b;
+  --on-danger: #0b0d10;
   --info: #8fb4e6;
-  --info-soft: #0f1622;
-  --info-solid: #3f5f87;
-  --on-info: #ffffff;
+  --info-soft: #111a27;
+  --info-solid: #8fb4e6;
+  --on-info: #0b0d10;
 
-  /* Chart series, in order. Lavender, teal, amber, rose, sky. */
-  --chart-1: #8b93ff;
-  --chart-2: #3fb8a9;
-  --chart-3: #e0a13a;
-  --chart-4: #e57b8f;
-  --chart-5: #5aa9e6;
+  /* Subject colours, for charts and badges. A subject keeps its colour everywhere: pick it with
+     a stable hash of the normalised subject name (subjectColorIndex in components/system/subject-color.ts). */
+  --subject-1: #5ea1ff;
+  --subject-2: #2dd4bf;
+  --subject-3: #f5b93d;
+  --subject-4: #f28da6;
+  --subject-5: #a3e635;
+  --subject-6: #c79bff;
+  --subject-7: #ff9f5a;
+  --subject-8: #8fa3b8;
 
-  --focus-ring: #9ba3ff;
-  --selection: #2b2f5c;
+  /* Chart series, in order. Legacy names: the first five subject colours. */
+  --chart-1: #5ea1ff;
+  --chart-2: #2dd4bf;
+  --chart-3: #f5b93d;
+  --chart-4: #f28da6;
+  --chart-5: #a3e635;
+  /* Chart chrome: grid lines and axis ticks. */
+  --chart-grid: rgb(255 255 255 / 0.06);
 
-  --overlay: rgb(0 0 0 / 0.72);
-  --shadow-color: rgb(0 0 0 / 0.6);
-  /* Faint white top edge on lifted dark panels. */
-  --edge-highlight: rgb(255 255 255 / 0.05);
+  --focus-ring: #8aa8ff;
+  --selection: #233661;
+
+  --overlay: rgb(5 6 8 / 0.72);
+  --shadow-color: rgb(0 0 0 / 0.55);
+  /* Brighter top edge on lifted panels. */
+  --edge-highlight: rgb(255 255 255 / 0.07);
+
+  /* Card fill: a gentle top-to-bottom gradient of white over the surface (owner: 4.5% to 1.5%). */
+  --card-fill-from: rgb(255 255 255 / 0.045);
+  --card-fill-to: rgb(255 255 255 / 0.015);
+  /* Cursor-following spotlight and the accent border a hovered card moves towards. */
+  --card-spotlight: rgb(76 125 255 / 0.08);
+  --card-hover-border: rgb(76 125 255 / 0.35);
+  /* Soft light along the top edge of the content column. */
+  --top-light: rgb(140 170 255 / 0.06);
+
+  /* Atmosphere: a large cobalt radial top left (14%), a warm amber / rose-gold radial bottom right (6%),
+     faint noise (2.5%). */
+  --glow-cool: rgb(76 125 255 / 0.14);
+  --glow-warm: rgb(232 160 120 / 0.06);
+  --noise-opacity: 0.025;
 
   /* Stacking order. Use with z-(--z-toast). */
+  --z-atmosphere: 0;
   --z-header: 20;
   --z-nav: 30;
+  --z-confetti: 40;
   --z-overlay: 50;
   --z-popover: 60;
   --z-toast: 70;
   --z-skip: 80;
 
-  /* Motion. One curve, three durations. All cut to ~0 under prefers-reduced-motion. */
-  --duration-fast: 120ms;
+  /* Motion. One curve (ease-out-quint) plus one spring for toasts and pills.
+     micro 150 ms, base 200 ms, entrance 400 ms, stagger 50 ms. All cut to ~0 under reduced motion. */
+  --duration-fast: 150ms;
   --duration-base: 200ms;
-  --duration-slow: 320ms;
+  --duration-slow: 400ms;
+  --stagger: 50ms;
+  /* Count-up numbers and chart sweeps. */
+  --duration-count: 800ms;
+  /* Skeleton shimmer pass. The only looping motion, and only while something loads. */
+  --duration-shimmer: 1400ms;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A soft spring (stiffness 380, damping 30) sampled into linear(). */
+  --ease-spring: linear(0, 0.13 4%, 0.42 10%, 0.75 18%, 0.97 27%, 1.04 34%, 1.05 40%, 1.02 52%, 1 64%, 1);
+
+  /* Layout. Content max width about 1200 px; card padding 20 / 24; section gap 32 / 40. */
+  --content-max: 75rem;
+  --card-pad: 1.25rem;
+  --section-gap: 2rem;
 
   --shell-bottom-inset: calc(5rem + env(safe-area-inset-bottom));
 }
@@ -101,66 +152,94 @@
   :root {
     color-scheme: light;
 
-    --canvas: #f7f7f8;
+    --canvas: #f5f6f8;
     --surface: #ffffff;
-    --surface-2: #f3f3f5;
-    --surface-3: #ececef;
-    --surface-4: #e5e5e9;
-    --surface-muted: #ececef;
+    --surface-2: #f2f4f7;
+    --surface-3: #ebeef2;
+    --surface-4: #e3e7ec;
+    --surface-muted: #ebeef2;
     --surface-overlay: #ffffff;
 
-    --line: #e4e4e8;
-    --line-hover: #d4d4da;
-    --line-strong: #80848d;
+    --line: rgb(16 24 40 / 0.09);
+    --line-hover: rgb(16 24 40 / 0.16);
+    --line-strong: #7d8592;
 
-    --ink: #0f1011;
-    --ink-muted: #3c4149;
-    --ink-subtle: #5c6068;
-    --ink-faint: #9a9ea6;
+    --ink: #0e1116;
+    --ink-muted: #3a414b;
+    --ink-subtle: #565e6a;
+    --ink-faint: #9aa1ab;
 
-    --accent: #4f59c4;
-    --accent-solid: #5763d0;
-    --accent-solid-hover: #4f59c4;
-    --accent-solid-pressed: #4650b5;
+    --accent: #2752cc;
+    --accent-solid: #2f5fe0;
+    --accent-solid-hover: #3767e8;
+    --accent-solid-pressed: #2752cc;
     --on-accent: #ffffff;
-    --accent-soft: #ecedfb;
-    --accent-soft-ink: #3a43a8;
+    --accent-soft: #e8eefd;
+    --accent-soft-ink: #1f45b0;
 
-    --success: #177337;
-    --success-soft: #e6f4ea;
-    --success-solid: #177337;
+    --success: #0f7a4f;
+    --success-soft: #e4f5ec;
+    --success-solid: #0f7a4f;
     --on-success: #ffffff;
     --warning: #8a5a00;
     --warning-soft: #fbf1dc;
-    --warning-solid: #e5b453;
+    --warning-solid: #f5b93d;
     --on-warning: #1a1405;
-    --danger: #c0362c;
-    --danger-soft: #fbe9e7;
-    --danger-solid: #c0362c;
+    --danger: #c23b3b;
+    --danger-soft: #fbe9e8;
+    --danger-solid: #c23b3b;
     --on-danger: #ffffff;
     --info: #3f5f87;
     --info-soft: #e8eef6;
     --info-solid: #3f5f87;
     --on-info: #ffffff;
 
-    --chart-1: #5e6ad2;
-    --chart-2: #0f7d72;
-    --chart-3: #9a6200;
-    --chart-4: #b8425a;
-    --chart-5: #1f6fae;
+    /* Same hues, darker, so each keeps 3:1 on a white card. */
+    --subject-1: #2f74d0;
+    --subject-2: #0f8a7e;
+    --subject-3: #a86f00;
+    --subject-4: #c2456a;
+    --subject-5: #4d7c0f;
+    --subject-6: #8a5cd1;
+    --subject-7: #c25a12;
+    --subject-8: #5a6b7e;
 
-    --focus-ring: #4f59c4;
-    --selection: #d9dcfa;
+    --chart-1: #2f74d0;
+    --chart-2: #0f8a7e;
+    --chart-3: #a86f00;
+    --chart-4: #c2456a;
+    --chart-5: #4d7c0f;
+    --chart-grid: rgb(16 24 40 / 0.07);
 
-    --overlay: rgb(15 16 17 / 0.4);
-    --shadow-color: rgb(15 16 17 / 0.12);
-    --edge-highlight: rgb(255 255 255 / 0.7);
+    --focus-ring: #2752cc;
+    --selection: #d5e0fb;
+
+    --overlay: rgb(14 17 22 / 0.4);
+    --shadow-color: rgb(16 24 40 / 0.1);
+    --edge-highlight: rgb(255 255 255 / 0.9);
+
+    --card-fill-from: rgb(255 255 255 / 1);
+    --card-fill-to: rgb(250 251 253 / 1);
+    --card-spotlight: rgb(47 95 224 / 0.06);
+    --card-hover-border: rgb(47 95 224 / 0.3);
+    --top-light: rgb(255 255 255 / 0.7);
+
+    --glow-cool: rgb(47 95 224 / 0.12);
+    --glow-warm: rgb(232 150 100 / 0.07);
+    --noise-opacity: 0.02;
   }
 }
 
 @media (min-width: 64rem) {
   :root {
     --shell-bottom-inset: 1rem;
+  }
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --card-pad: 1.5rem;
+    --section-gap: 2.5rem;
   }
 }
 
@@ -171,6 +250,7 @@
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-raised: var(--surface-2);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
   --color-surface-4: var(--surface-4);
@@ -206,91 +286,107 @@
   --color-info-soft: var(--info-soft);
   --color-info-solid: var(--info-solid);
   --color-on-info: var(--on-info);
+  --color-subject-1: var(--subject-1);
+  --color-subject-2: var(--subject-2);
+  --color-subject-3: var(--subject-3);
+  --color-subject-4: var(--subject-4);
+  --color-subject-5: var(--subject-5);
+  --color-subject-6: var(--subject-6);
+  --color-subject-7: var(--subject-7);
+  --color-subject-8: var(--subject-8);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-grid: var(--chart-grid);
   --color-focus-ring: var(--focus-ring);
   --color-overlay: var(--overlay);
 
-  /* Inter is loaded by next/font/local in app/layout.tsx (file in app/fonts, no network).
-     font-serif is a legacy alias: StudySprint uses one family. */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  /* Plus Jakarta Sans and JetBrains Mono are loaded by next/font/local in app/layout.tsx
+     (files in app/fonts, SIL OFL, no network). font-serif is a legacy alias of font-sans. */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  --font-serif: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    monospace;
 
-  /* Shadows. Dark leans on the surface ladder and a top edge highlight; light adds soft depth. */
+  /* Three elevation levels. 1 = card, 2 = raised (hovered card, menu trigger), 3 = overlay
+     (dialog, popover, toast). Each carries the brighter top edge. */
   --shadow-*: initial;
-  --shadow-card: inset 0 1px 0 0 var(--edge-highlight), 0 1px 2px 0 var(--shadow-color);
-  --shadow-raised: inset 0 1px 0 0 var(--edge-highlight), 0 4px 12px -2px var(--shadow-color);
+  --shadow-card: inset 0 1px 0 0 var(--edge-highlight), 0 1px 2px 0 var(--shadow-color),
+    0 8px 24px -16px var(--shadow-color);
+  --shadow-raised: inset 0 1px 0 0 var(--edge-highlight), 0 2px 4px -1px var(--shadow-color),
+    0 16px 32px -16px var(--shadow-color);
   --shadow-overlay: inset 0 1px 0 0 var(--edge-highlight), 0 24px 48px -12px var(--shadow-color),
     0 8px 16px -8px var(--shadow-color);
 
-  /* One easing curve for everything. */
+  /* One easing curve for everything; the spring only for toasts and sliding pills. */
   --ease-*: initial;
   --ease-out: var(--ease-out-quint);
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-out-quint);
 
+  --container-content: var(--content-max);
+
   --animate-*: initial;
   --animate-fade-in: fade-in var(--duration-base) var(--ease-out-quint) both;
   --animate-fade-out: fade-out var(--duration-fast) var(--ease-out-quint) both;
   --animate-rise-in: rise-in var(--duration-slow) var(--ease-out-quint) both;
-  --animate-scale-in: scale-in var(--duration-base) var(--ease-out-quint) both;
+  --animate-scale-in: pop-in var(--duration-base) var(--ease-out-quint) both;
   --animate-dialog-in: rise-in var(--duration-base) var(--ease-out-quint) both;
-  --animate-toast-in: toast-in var(--duration-slow) var(--ease-out-quint) both;
+  --animate-toast-in: toast-in var(--duration-slow) var(--ease-spring) both;
   --animate-grow-x: grow-x var(--duration-slow) var(--ease-out-quint) both;
 }
 
 @theme {
-  /* Type scale. Display sizes pull tracking negative; body holds near 0. Body is never below 1rem
-     and metadata never below 0.8125rem (13 px). */
+  /* Type scale 12 / 14 / 16 / 20 / 28 / 40 with fixed line heights. Headings track -0.02em.
+     xl is kept as an alias of lg (20) and display is the 40 px hero numeral with a tight line. */
   --text-*: initial;
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.25rem;
-  --text-xs--letter-spacing: 0;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-xs--letter-spacing: 0.005em;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.3125rem;
-  --text-sm--letter-spacing: -0.003em;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: 0;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
-  --text-base--letter-spacing: -0.006em;
-  --text-lg: 1.125rem;
-  --text-lg--line-height: 1.625rem;
-  --text-lg--letter-spacing: -0.011em;
-  --text-xl: 1.375rem;
+  --text-base--letter-spacing: -0.005em;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: -0.02em;
+  --text-xl: 1.25rem;
   --text-xl--line-height: 1.75rem;
-  --text-xl--letter-spacing: -0.018em;
+  --text-xl--letter-spacing: -0.02em;
   --text-2xl: 1.75rem;
-  --text-2xl--line-height: 2.125rem;
-  --text-2xl--letter-spacing: -0.021em;
+  --text-2xl--line-height: 2.25rem;
+  --text-2xl--letter-spacing: -0.02em;
   --text-3xl: 2.5rem;
-  --text-3xl--line-height: 2.875rem;
-  --text-3xl--letter-spacing: -0.025em;
-  --text-display: 3.5rem;
+  --text-3xl--line-height: 3rem;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-display: 2.5rem;
   --text-display--line-height: 1;
-  --text-display--letter-spacing: -0.032em;
+  --text-display--letter-spacing: -0.03em;
 
-  /* Section eyebrow: small, medium weight, slight positive tracking. */
   --tracking-*: initial;
-  --tracking-eyebrow: 0.03em;
+  --tracking-eyebrow: 0.02em;
   --tracking-tight: -0.02em;
 
-  /* Radius. xs chips, sm tags and list rows, md controls, lg cards and dialogs, xl hero panels. */
+  /* Radius. xs chips, sm tags and list rows, md controls, lg cards (14 px), xl dialogs (16 px). */
   --radius-*: initial;
   --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-lg: 0.875rem;
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
   --radius-full: 9999px;
 
-  /* Spacing stays Tailwind's 4 px step (0.25rem). Owner's scale in steps:
-     xxs 1, xs 2, sm 3, md 4, lg 6, xl 8, xxl 12, section 24. */
+  /* Spacing: Tailwind's 4 px step (0.25rem); use multiples of 2 (8 px) for layout gaps.
+     Named layout steps: p-card (20 / 24), gap-section (32 / 40). */
+  --spacing-card: var(--card-pad);
+  --spacing-section: var(--section-gap);
 }
 
 @keyframes fade-in {
@@ -308,27 +404,53 @@
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(0.375rem);
+    transform: translateY(0.5rem);
   }
 }
 
-@keyframes scale-in {
+/* Popovers and menus: fade with a 4 px rise. */
+@keyframes pop-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: translateY(0.25rem);
+  }
+}
+
+/* Dialog panel: scale and fade. Runs on the panel's backdrop layer only, so controls measure true. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(0.75rem);
+    transform: translateY(0.75rem) scale(0.98);
   }
 }
 
 @keyframes grow-x {
   from {
     transform: scaleX(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Focus ring settles in: the outline starts wider and transparent. Outline is paint-only, no layout. */
+@keyframes focus-in {
+  from {
+    outline-color: transparent;
+    outline-offset: 5px;
   }
 }
 
@@ -343,8 +465,6 @@
     background-color: var(--canvas);
     -webkit-text-size-adjust: 100%;
     scrollbar-color: var(--line-hover) transparent;
-    /* Inter: straight-sided 1 and l for readable numbers and labels. */
-    font-feature-settings: "cv05", "cv08";
   }
 
   body {
@@ -359,12 +479,14 @@
   h3,
   h4 {
     text-wrap: balance;
+    letter-spacing: var(--tracking-tight);
   }
 
   /* One visible focus ring for every interactive element. Never remove it. */
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+    animation: focus-in var(--duration-fast) var(--ease-out-quint);
   }
 
   ::selection {
@@ -398,6 +520,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Numbers that matter (timers, totals, percentages): JetBrains Mono, tabular. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Gradient text, for hero numbers only. */
+@utility hero-number {
+  background-image: linear-gradient(180deg, var(--ink) 30%, var(--accent) 140%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @utility duration-fast {
   transition-duration: var(--duration-fast);
 }
@@ -410,13 +547,136 @@
   transition-duration: var(--duration-slow);
 }
 
-/* Small uppercase-free section label (owner's eyebrow style). */
+/* Small section label (owner's eyebrow style). */
 @utility eyebrow {
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: var(--tracking-eyebrow);
   color: var(--ink-subtle);
+}
+
+/*
+ * Card surface: gradient fill over the surface, 1 px hairline, brighter top edge (in shadow-card),
+ * 14 px corners. Desktop hover (fine pointer): lifts 2 px, an accent border fades in and a soft
+ * spotlight follows the cursor (--spot-x / --spot-y, set by components/system/atmosphere.tsx).
+ * Only transform and opacity animate. Add card-static to switch the hover off.
+ */
+@utility card-surface {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  background-image: linear-gradient(180deg, var(--card-fill-from), var(--card-fill-to));
+  box-shadow: var(--shadow-card);
+  transition: transform var(--duration-base) var(--ease-out-quint);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out-quint);
+  }
+
+  &::before {
+    z-index: -1;
+    background: radial-gradient(
+      22rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
+      var(--card-spotlight),
+      transparent 70%
+    );
+  }
+
+  &::after {
+    border: 1px solid var(--card-hover-border);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.card-static):hover {
+      transform: translateY(-2px);
+    }
+
+    &:not(.card-static):hover::before,
+    &:not(.card-static):hover::after {
+      opacity: 1;
+    }
+  }
+}
+
+@utility card-static {
+  transform: none;
+}
+
+/* Dialog panel: the backdrop layer scales and fades; the content only fades and rises. */
+@utility panel-surface {
+  isolation: isolate;
+  background-color: transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--line-hover);
+    border-radius: inherit;
+    background-color: var(--surface-overlay);
+    box-shadow: var(--shadow-overlay);
+    animation: panel-in var(--duration-base) var(--ease-out-quint) both;
+  }
+
+  & > * {
+    animation: rise-in var(--duration-base) var(--ease-out-quint) both;
+  }
+}
+
+/* Skeleton shimmer: a soft band slides across a still block. Stops under reduced motion. */
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-3);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(90deg, transparent, var(--line), transparent);
+    transform: translateX(-100%);
+    animation: shimmer var(--duration-shimmer) var(--ease-out-quint) infinite;
+  }
+}
+
+/*
+ * Atmosphere: fixed behind everything, never takes a pointer. Base canvas, a cobalt radial top left,
+ * a warm radial bottom right, faint noise. No drift: the app has a no-infinite-animation rule
+ * (tests/e2e/responsive-a11y.spec.ts), so the layer is still.
+ */
+@utility atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-atmosphere);
+  pointer-events: none;
+  background-image:
+    radial-gradient(60rem 42rem at 8% -6%, var(--glow-cool), transparent 65%),
+    radial-gradient(48rem 36rem at 100% 104%, var(--glow-warm), transparent 65%);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: var(--noise-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Soft light along the top edge of the content column. */
+@utility top-light {
+  background-image: radial-gradient(70% 12rem at 50% 0%, var(--top-light), transparent 100%);
+  background-repeat: no-repeat;
 }
 
 /* Reduced motion: every animation and transition stops. Content still appears at its end state. */
