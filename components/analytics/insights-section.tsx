@@ -1,12 +1,11 @@
 import { ArrowRight, CalendarRange, Hourglass, Lightbulb, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { useId } from "react";
+import { SectionCard } from "@/components/system/section-card";
 import { buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { INSIGHT_WINDOW_DAYS, type InsightAction, type InsightCard } from "@/lib/insights";
 import { historyHref } from "./history-link";
 import { plural } from "./format";
-import { HowItWorks } from "./how-it-works";
-import { SectionEmpty, SectionHeader } from "./section-parts";
 
 export interface InsightsSectionProps {
   cards: readonly InsightCard[];
@@ -29,90 +28,88 @@ function actionLink(action: InsightAction, names: ReadonlyMap<string, string>): 
   const name = action.subjectKey ? names.get(action.subjectKey) : undefined;
   return {
     href: historyHref(action.subjectKey),
-    label: name ? `Show entries for ${name} in History` : "Show entries in History",
+    label: name ? `Show sessions for ${name} in History` : "Show sessions in History",
   };
 }
 
 /** Rule-based observations with the numbers behind them. Calm wording, never a cause. */
 export function InsightsSection({ cards, emptyReason, subjectNames }: InsightsSectionProps) {
-  const headingId = useId();
+  const listId = useId();
   const enough = emptyReason.have >= emptyReason.needed;
 
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-4">
-      <SectionHeader headingId={headingId} title="Insights" summary="Short observations from your own records.">
-        <HowItWorks>
-          <p>
-            Observations from your own records, worked out on this device by fixed rules. They always use the last{" "}
-            {INSIGHT_WINDOW_DAYS} days, whichever window is chosen above. They point at patterns worth a look and do not
-            explain why a pattern happens.
-          </p>
-        </HowItWorks>
-      </SectionHeader>
-
+    <SectionCard
+      title="Insights"
+      headline={
+        cards.length > 0
+          ? `${cards.length === 1 ? "One thing" : `${cards.length} things`} worth a look from your last ${INSIGHT_WINDOW_DAYS} days.`
+          : "Short observations from your own records."
+      }
+      infoLabel="How insights are made"
+      info={
+        <>
+          Observations from your own records, worked out on this device by fixed rules. They always use the last{" "}
+          {INSIGHT_WINDOW_DAYS} days, whichever window is chosen above. They point at patterns worth a look and do not
+          explain why a pattern happens.
+        </>
+      }
+      lift={false}
+    >
       {cards.length === 0 ? (
-        <SectionEmpty icon={Lightbulb} title={enough ? "Nothing stands out yet" : "Not enough sessions for insights yet"}>
-          {enough ? (
-            <p className="mt-1">
-              You have {plural(emptyReason.have, "session")} in the last {INSIGHT_WINDOW_DAYS} days, and none of the
-              insight rules found something to point out. This can change as you log more sessions.
-            </p>
-          ) : (
-            <p className="mt-1">
-              Insights need at least {emptyReason.needed} sessions in the last {INSIGHT_WINDOW_DAYS} days. You have{" "}
-              {emptyReason.have} so far.
-            </p>
-          )}
-        </SectionEmpty>
+        <EmptyState
+          icon={Lightbulb}
+          headingLevel={3}
+          title={enough ? "Nothing stands out yet" : "Not enough sessions for insights yet"}
+          description={
+            enough
+              ? `You have ${plural(emptyReason.have, "session")} in the last ${INSIGHT_WINDOW_DAYS} days, and none of the insight rules found something to point out. This can change as you log more sessions.`
+              : `Insights need at least ${emptyReason.needed} sessions in the last ${INSIGHT_WINDOW_DAYS} days. You have ${emptyReason.have} so far.`
+          }
+        />
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-3">
+        <ul className="flex flex-col divide-y divide-line">
           {cards.map((card, index) => {
             const link = card.action ? actionLink(card.action, subjectNames) : null;
             const KindIcon = KIND_ICON[card.kind] ?? Lightbulb;
             return (
-              <li key={card.id} className="min-w-0">
-                <Card
-                  padding="sm"
-                  className="h-full transition-[border-color,box-shadow] duration-fast ease-out hover:border-line-hover hover:shadow-raised"
+              <li key={card.id} className="min-w-0 py-4 first:pt-0 last:pb-0">
+                <article
+                  aria-labelledby={`${listId}-card-${index}`}
+                  className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
                 >
-                  <article aria-labelledby={`${headingId}-card-${index}`} className="flex h-full flex-col gap-3">
-                    <div className="flex items-start gap-3">
-                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-soft-ink">
-                        <KindIcon aria-hidden className="size-4" strokeWidth={1.75} />
-                      </span>
-                      <h3 id={`${headingId}-card-${index}`} className="min-w-0 break-words text-base font-semibold text-ink">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-soft-ink">
+                      <KindIcon aria-hidden className="size-4" strokeWidth={1.75} />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 id={`${listId}-card-${index}`} className="break-words text-base font-semibold text-ink">
                         {card.title}
                       </h3>
-                    </div>
-                    <p className="text-sm text-ink-muted">{card.body}</p>
-                    <div className="flex flex-col gap-1.5 border-t border-line pt-3">
-                      <p className="eyebrow">Based on</p>
-                      <ul className="flex flex-wrap gap-1.5">
-                        {card.evidence.map((line) => (
-                          <li
-                            key={line}
-                            className="tnum min-w-0 max-w-full rounded-sm bg-surface-3 px-2 py-0.5 text-xs text-ink-muted"
-                          >
-                            {line}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    {link ? (
-                      <div className="mt-auto pt-1">
-                        <a href={link.href} className={buttonClasses("secondary", "md", "w-full text-left sm:w-auto")}>
-                          <span className="min-w-0">{link.label}</span>
-                          <ArrowRight aria-hidden className="size-4" />
-                        </a>
+                      <p className="mt-1 text-sm text-ink-muted">{card.body}</p>
+                      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <p className="eyebrow">Based on</p>
+                        <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                          {card.evidence.map((line) => (
+                            <li key={line} className="tnum min-w-0 max-w-full text-xs text-ink-subtle">
+                              {line}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                    ) : null}
-                  </article>
-                </Card>
+                    </div>
+                  </div>
+                  {link ? (
+                    <a href={link.href} className={buttonClasses("secondary", "sm", "max-w-full self-start text-left sm:max-w-64 sm:shrink-0")}>
+                      <span className="min-w-0">{link.label}</span>
+                      <ArrowRight aria-hidden className="size-4" />
+                    </a>
+                  ) : null}
+                </article>
               </li>
             );
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   );
 }

@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { expect } from "vitest";
 import { StudyApp } from "@/components/providers/study-app";
 import { addLocalDays } from "@/lib/date";
@@ -97,4 +98,14 @@ export function matrixCells(subject: string): string[] {
   return within(row)
     .getAllByRole("cell")
     .map((cell) => cell.textContent ?? "");
+}
+
+/** Picks a reporting window pill ("7D", "14D", "30D", "90D") by its number of days. */
+export async function chooseWindow(user: UserEvent, days: number): Promise<void> {
+  await user.click(screen.getByRole("radio", { name: `${days}D` }));
+}
+
+/** Opens the "?" popover of one section, so the text that explains it is on the page. */
+export async function openInfo(user: UserEvent, name: string): Promise<void> {
+  await user.click(section(name).getByRole("button", { name: /^How / }));
 }

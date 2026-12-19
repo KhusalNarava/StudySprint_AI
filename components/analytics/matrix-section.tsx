@@ -1,23 +1,17 @@
 "use client";
 
-import { ChartScatter, Info } from "lucide-react";
+import { ArrowRight, ChartScatter, Info } from "lucide-react";
 import { useId } from "react";
+import { SectionCard } from "@/components/system/section-card";
 import { buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatAverage, type EffortConfidenceMatrix, type MatrixSubject } from "@/lib/analytics";
-import {
-  QUADRANT_LABEL,
-  QUADRANT_MEANING,
-  QUADRANT_ORDER,
-  describeMatrixReason,
-  formatTime,
-  plural,
-} from "./format";
+import { subjectColorVar } from "@/lib/subject-color";
+import { describeMatrixReason, formatTime, matrixConclusion, plural } from "./format";
 import { historyHref } from "./history-link";
-import { HowItWorks } from "./how-it-works";
+import { QUADRANT_LABEL, QUADRANT_MEANING, QUADRANT_ORDER } from "./labels";
 import { MatrixChart } from "./matrix-chart";
 import { QuadrantGlyph } from "./quadrant-glyph";
-import { SectionEmpty, SectionHeader } from "./section-parts";
 import { useMinWidth } from "./use-min-width";
 
 /** Below this width the chart is left out. Phones still get a shorter chart. */
@@ -29,7 +23,7 @@ function HistoryLink({ subject }: { subject: MatrixSubject }) {
   return (
     <a
       href={historyHref(subject.subjectKey)}
-      aria-label={`Show entries for ${subject.subject} in History`}
+      aria-label={`Show sessions for ${subject.subject} in History`}
       className={buttonClasses("secondary", "sm")}
     >
       History
@@ -46,6 +40,12 @@ function Group({ subject }: { subject: MatrixSubject }) {
   );
 }
 
+function SubjectDot({ subject }: { subject: string }) {
+  return (
+    <span aria-hidden className="mr-2 inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(subject) }} />
+  );
+}
+
 function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
   return (
     <table className="w-full table-fixed border-collapse text-left text-sm">
@@ -54,12 +54,14 @@ function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
       </caption>
       <thead className="border-b border-line text-xs text-ink-subtle">
         <tr>
-          <th scope="col" className="w-[18%] py-2 pl-4 pr-3 font-medium sm:pl-6">Subject</th>
+          <th scope="col" className="w-[18%] py-2 pr-3 font-medium">Subject</th>
           <th scope="col" className="w-[11%] py-2 pr-3 font-medium">Time</th>
           <th scope="col" className="w-[10%] py-2 pr-3 font-medium">Sessions</th>
           <th scope="col" className="w-[13%] py-2 pr-3 font-medium">Average confidence (of 5)</th>
-          <th scope="col" className="py-2 pr-3 font-medium">Group and how it was decided</th>
-          <th scope="col" className="w-28 py-2 pr-4 font-medium sm:pr-6">Entries</th>
+          <th scope="col" className="py-2 pr-3 font-medium">Why</th>
+          <th scope="col" className="w-24 py-2 font-medium">
+            <span className="sr-only">Open in </span>History
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -68,7 +70,10 @@ function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
             key={subject.subjectKey}
             className="border-b border-line align-top transition-colors duration-fast ease-out last:border-b-0 hover:bg-surface-2"
           >
-            <th scope="row" className="break-words py-3 pl-4 pr-3 font-semibold text-ink sm:pl-6">{subject.subject}</th>
+            <th scope="row" className="break-words py-3 pr-3 font-semibold text-ink">
+              <SubjectDot subject={subject.subject} />
+              {subject.subject}
+            </th>
             <td className="tnum py-3 pr-3 text-ink">{formatTime(subject.minutes)}</td>
             <td className="tnum py-3 pr-3 text-ink">{subject.sessions}</td>
             <td className="tnum py-3 pr-3 text-ink">{formatAverage(subject.averageConfidence)}</td>
@@ -76,7 +81,7 @@ function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
               <Group subject={subject} />
               <p className="mt-1 text-ink-subtle">{describeMatrixReason(subject, matrix)}</p>
             </td>
-            <td className="py-3 pr-4 sm:pr-6">
+            <td className="py-3">
               <HistoryLink subject={subject} />
             </td>
           </tr>
@@ -90,8 +95,11 @@ function MatrixStack({ matrix, labelId }: { matrix: EffortConfidenceMatrix; labe
   return (
     <ul aria-labelledby={labelId} className="flex flex-col divide-y divide-line">
       {matrix.subjects.map((subject) => (
-        <li key={subject.subjectKey} className="min-w-0 p-4">
-          <p className="break-words font-semibold text-ink">{subject.subject}</p>
+        <li key={subject.subjectKey} className="min-w-0 py-3 first:pt-0 last:pb-0">
+          <p className="break-words font-semibold text-ink">
+            <SubjectDot subject={subject.subject} />
+            {subject.subject}
+          </p>
           <p className="mt-1 text-sm">
             <Group subject={subject} />
           </p>
@@ -110,9 +118,7 @@ function MatrixStack({ matrix, labelId }: { matrix: EffortConfidenceMatrix; labe
             </div>
           </dl>
           <details className="mt-1 text-sm">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent">
-              Why this group
-            </summary>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent">Why</summary>
             <p className="text-ink-muted">{describeMatrixReason(subject, matrix)}</p>
           </details>
           <div className="mt-2">
@@ -129,8 +135,8 @@ function Legend({ matrix }: { matrix: EffortConfidenceMatrix }) {
   const shown = QUADRANT_ORDER.filter((quadrant) => present.has(quadrant));
   const empty = QUADRANT_ORDER.filter((quadrant) => !present.has(quadrant));
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <ul aria-label="Groups" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2 text-sm">
+      <ul aria-label="Groups" className="grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((quadrant) => (
           <li key={quadrant} className="flex min-w-0 items-start gap-2.5">
             <span className="mt-0.5">
@@ -151,15 +157,13 @@ function Legend({ matrix }: { matrix: EffortConfidenceMatrix }) {
     </div>
   );
 }
+
 export interface MatrixSectionProps {
   matrix: EffortConfidenceMatrix;
-  /** Plain words for the window, for example "Last 30 days: 19 Nov to 18 Dec". */
-  windowSentence: string;
 }
 
-/** Effort vs. Confidence: the chart, the rule that decides "high" and "low", and the table. */
-export function MatrixSection({ matrix, windowSentence }: MatrixSectionProps) {
-  const headingId = useId();
+/** Effort vs. confidence: the chart, the rule that decides "high" and "low" (in the ? popover), and the table. */
+export function MatrixSection({ matrix }: MatrixSectionProps) {
   const tableLabelId = useId();
   const showChart = useMinWidth(CHART_MIN_WIDTH_PX);
   const wideChart = useMinWidth(WIDE_CHART_PX);
@@ -167,88 +171,91 @@ export function MatrixSection({ matrix, windowSentence }: MatrixSectionProps) {
   const low = formatAverage(matrix.lowThreshold);
   const high = formatAverage(matrix.highThreshold);
   const notPlaced = matrix.subjects.length > 0 && matrix.subjects.every((subject) => subject.reason === "not_enough_data");
+  const hasSubjects = matrix.subjects.length > 0;
 
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-4">
-      <SectionHeader
-        headingId={headingId}
-        title="Effort vs. confidence"
-        summary={
+    <SectionCard
+      title="Effort vs. confidence"
+      headline={matrixConclusion(matrix)}
+      infoLabel="How the groups are decided"
+      info={
+        hasSubjects ? (
           <>
-            Each subject is placed by the time you studied it and your average confidence in it. {windowSentence}.
-          </>
-        }
-      >
-        {matrix.subjects.length > 0 ? (
-          <HowItWorks>
-            <p className="text-ink">
-              How high and low are decided in this window: more time means at or above the median of{" "}
-              {formatTime(matrix.medianMinutes)} across your subjects. Low confidence means an average of {low} or lower,
-              and high confidence means {high} or higher. Averages in between are shown as Developing.
+            <p>
+              Each subject is placed by the time you studied it and your average confidence in it. More time means at or
+              above the median of {formatTime(matrix.medianMinutes)} across your subjects. Low confidence means an average
+              of {low} or lower, and high confidence means {high} or higher. Averages in between show as Not enough data
+              yet.
             </p>
-            <p>This is a planning aid, not a measure of ability. Time spent does not show how well it was spent.</p>
-          </HowItWorks>
-        ) : null}
-      </SectionHeader>
-
-      {matrix.subjects.length === 0 ? (
-        <SectionEmpty icon={ChartScatter} title="Nothing to place yet">
-          <p className="mt-1">
-            No sessions fall inside this window, so there is nothing to place yet. Choose a longer window or log a
-            session.
-          </p>
-        </SectionEmpty>
+            <p className="mt-2">This is a planning aid, not a measure of ability. Time spent does not show how well it was spent.</p>
+          </>
+        ) : (
+          "Each subject is placed by the time you studied it and your average confidence in it."
+        )
+      }
+      footer={
+        hasSubjects ? (
+          <a href={historyHref()} className={buttonClasses("ghost", "sm", "-ml-2.5")}>
+            Open History
+            <ArrowRight aria-hidden className="size-4" />
+          </a>
+        ) : undefined
+      }
+      lift={false}
+    >
+      {!hasSubjects ? (
+        <EmptyState
+          icon={ChartScatter}
+          headingLevel={3}
+          title="Nothing to place yet"
+          description="No sessions fall inside this window, so there is nothing to place yet. Choose a longer window or log a session."
+        />
       ) : (
-        <>
+        <div className="flex min-w-0 flex-col gap-5">
           {notPlaced ? (
-            <p role="status" className="flex items-start gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info">
-              <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <p role="status" className="flex items-start gap-2 text-xs text-ink-subtle">
+              <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               <span className="min-w-0">
                 Not enough data yet. Groups need at least {matrix.minSubjects} subjects with {matrix.minSessionsPerSubject}{" "}
-                or more sessions each in this window. Until then every subject is shown as Developing / not enough data.
+                or more sessions each in this window.
               </span>
             </p>
           ) : null}
 
-          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-            {showChart ? (
-              <Card padding="none" className="flex min-w-0 flex-col">
-                <figure className="flex min-w-0 flex-col gap-1 p-3 sm:p-4">
-                  <figcaption className="px-1 text-xs text-ink-subtle">
-                    Chart: time studied (minutes) against average confidence (1 to 5), one marker per subject
-                  </figcaption>
-                  <div
-                    role="img"
-                    aria-label={`Scatter chart with ${plural(matrix.subjects.length, "subject")}. The same numbers are in the table below.`}
-                    className="min-w-0"
-                  >
-                    <MatrixChart matrix={matrix} height={wideChart ? undefined : 240} compact={!wideChart} />
-                  </div>
-                  {wideChart ? null : (
-                    <p className="tnum px-1 text-xs text-ink-subtle">
-                      Median {formatTime(matrix.medianMinutes)}. Low confidence is {low} or lower, high is {high} or higher.
-                    </p>
-                  )}
-                </figure>
-              </Card>
-            ) : (
-              <p className="max-w-prose text-sm text-ink-muted">
-                The chart needs a wider screen. The list below has the same numbers.
-              </p>
-            )}
-            <Card padding="sm" className="min-w-0 self-start">
-              <Legend matrix={matrix} />
-            </Card>
-          </div>
+          {showChart ? (
+            <figure className="flex min-w-0 flex-col gap-1">
+              <figcaption className="sr-only">
+                Chart: time studied (minutes) against average confidence (1 to 5), one marker per subject
+              </figcaption>
+              <div
+                role="img"
+                aria-label={`Scatter chart with ${plural(matrix.subjects.length, "subject")}. The same numbers are in the table below.`}
+                className="min-w-0"
+              >
+                <MatrixChart matrix={matrix} height={wideChart ? undefined : 240} compact={!wideChart} />
+              </div>
+              {wideChart ? null : (
+                <p className="tnum text-xs text-ink-subtle">
+                  Median {formatTime(matrix.medianMinutes)}. Low confidence is {low} or lower, high is {high} or higher.
+                </p>
+              )}
+            </figure>
+          ) : (
+            <p className="max-w-prose text-sm text-ink-muted">
+              The chart needs a wider screen. The list below has the same numbers.
+            </p>
+          )}
 
-          <Card padding="none" className="flex min-w-0 flex-col">
-            <h3 id={tableLabelId} className="px-4 pb-2 pt-4 text-sm font-semibold text-ink sm:px-6">
+          <Legend matrix={matrix} />
+
+          <div className="min-w-0 border-t border-line pt-4">
+            <h3 id={tableLabelId} className="mb-2 text-sm font-semibold text-ink">
               Subjects in this window
             </h3>
             {showTable ? <MatrixTable matrix={matrix} /> : <MatrixStack matrix={matrix} labelId={tableLabelId} />}
-          </Card>
-        </>
+          </div>
+        </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

@@ -11,9 +11,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { CHART_AXIS, CHART_GRID } from "@/components/system/chart-frame";
+import { usePrefersReducedMotion } from "@/components/system/motion";
 import { formatAverage, type EffortConfidenceMatrix, type Quadrant } from "@/lib/analytics";
+import { subjectColorVar } from "@/lib/subject-color";
 import { CHART_TEXT_FILL, truncateMiddle } from "./chart-text";
-import { QUADRANT_LABEL, formatTime, plural } from "./format";
+import { formatTime, plural } from "./format";
+import { QUADRANT_LABEL, QUADRANT_TONE } from "./labels";
 import { GlyphShape } from "./quadrant-glyph";
 
 export const MATRIX_CHART_HEIGHT = 380;
@@ -24,12 +28,13 @@ const Y_MAX = 5.5;
 const Y_TICKS = [1, 2, 3, 4, 5];
 const MAX_LABEL_CHARS = 22;
 const MAX_LABEL_CHARS_COMPACT = 12;
+// Quadrants are tinted with their semantic colour at about 8%.
+const TINT_OPACITY = 0.08;
 // Every piece of text inside the chart takes the subtle ink token, so it never falls back to library greys.
 // Size comes from the type scale (text-xs on the wrapper below), never from a number here.
 const AXIS_TICK = { fill: CHART_TEXT_FILL };
 const AXIS_LABEL = { fill: CHART_TEXT_FILL };
-// Hairlines: grid at the line token, quadrant dividers one step stronger and dashed.
-const GRID_STROKE = "var(--line)";
+// Quadrant dividers one step stronger than the grid and dashed.
 const DIVIDER_STROKE = "var(--line-strong)";
 
 interface MatrixPoint {
@@ -86,7 +91,10 @@ function MatrixTooltip({ active, payload }: { active?: boolean; payload?: readon
   if (!isMatrixPoint(point)) return null;
   return (
     <div className="max-w-60 rounded-lg border border-line-hover bg-surface-overlay p-3 text-sm text-ink shadow-overlay">
-      <p className="break-words font-semibold">{point.subject}</p>
+      <p className="flex items-center gap-2 break-words font-semibold">
+        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(point.subject) }} />
+        {point.subject}
+      </p>
       <p className="tnum text-ink-muted">
         {formatTime(point.minutes)} in {plural(point.sessions, "session")}
       </p>
@@ -101,22 +109,24 @@ export interface MatrixChartProps {
   /** Shorter plot on a phone. Defaults to the desktop height. */
   height?: number;
   /**
-   * Phone layout: shorter marker names, no y-axis title, and no median/low/high captions inside the
-   * plot (the section writes them under the chart instead). The chart is described by its figure caption.
+   * Phone layout: shorter marker names, no y-axis title, and no group names or median/low/high captions inside
+   * the plot (the section writes them under the chart instead). The chart is described by its figure caption.
    */
   compact?: boolean;
 }
 
 /**
  * The scatter chart: minutes studied (x) against average confidence (y), one marker per
- * subject. Quadrant lines come from the library's median and thresholds. The chart is
+ * subject, in the subject's colour. The marker shape names the group. Quadrants are tinted about 8% in
+ * their semantic colour, and the lines come from the library's median and thresholds. The chart is
  * decoration for the sighted; the table beside it holds the same numbers for everyone.
  *
- * Markers draw in with the scale-in motion token (staggered by the fast duration). That is CSS, so the
- * global prefers-reduced-motion rule switches it off with no script. The library's own
- * animation stays off because it cannot read that preference or the duration tokens.
+ * Markers pop in with the scale-in motion token, one after another. That is CSS (transform and
+ * opacity), and both the global prefers-reduced-motion rule and `reduced` below switch it off. The
+ * Recharts animation stays off on purpose: it would re-run the label placement on every frame.
  */
 export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = false }: MatrixChartProps) {
+  const reduced = usePrefersReducedMotion();
   const points: MatrixPoint[] = matrix.subjects.map((subject) => ({
     subjectKey: subject.subjectKey,
     subject: subject.subject,
@@ -133,6 +143,8 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
   const markerRadius = compact ? 6 : 7;
   const labelGap = markerRadius + 7;
   const maxLabelChars = compact ? MAX_LABEL_CHARS_COMPACT : MAX_LABEL_CHARS;
+  const areaLabel = (quadrant: Quadrant, position: "insideTopLeft" | "insideTopRight" | "insideBottomLeft" | "insideBottomRight") =>
+    compact ? undefined : { value: QUADRANT_LABEL[quadrant], position, ...AXIS_LABEL };
 
   return (
     <div
@@ -145,8 +157,9 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
     >
       <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 640, height }}>
         <ScatterChart accessibilityLayer={false} margin={{ top: 12, right: compact ? 12 : 20, bottom: 8, left: 4 }}>
-          <CartesianGrid vertical={false} stroke={GRID_STROKE} />
+          <CartesianGrid {...CHART_GRID} />
           <XAxis
+            {...CHART_AXIS}
             type="number"
             dataKey="minutes"
             name="Minutes studied"
@@ -154,11 +167,11 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
             allowDecimals={false}
             height={compact ? 44 : 52}
             tick={AXIS_TICK}
-            tickLine={false}
             tickMargin={4}
             label={{ value: "Time studied in this window (minutes)", position: "insideBottom", offset: 0, ...AXIS_LABEL }}
           />
           <YAxis
+            {...CHART_AXIS}
             type="number"
             dataKey="averageConfidence"
             name="Average confidence"
@@ -166,7 +179,6 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
             ticks={Y_TICKS}
             width={compact ? 32 : 52}
             tick={AXIS_TICK}
-            tickLine={false}
             tickMargin={4}
             label={
               compact
@@ -174,14 +186,14 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
                 : { value: "Average confidence (1 to 5)", angle: -90, position: "insideLeft", offset: 12, style: { textAnchor: "middle" }, ...AXIS_LABEL }
             }
           />
-          <ReferenceArea x1={0} x2={medianMinutes} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.high_efficiency, position: "insideTopLeft", ...AXIS_LABEL }} />
-          <ReferenceArea x1={medianMinutes} x2={xMax} y1={highThreshold} y2={Y_MAX} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.stronghold, position: "insideTopRight", ...AXIS_LABEL }} />
-          <ReferenceArea x1={0} x2={medianMinutes} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.neglected_risk, position: "insideBottomLeft", ...AXIS_LABEL }} />
-          <ReferenceArea x1={medianMinutes} x2={xMax} y1={Y_MIN} y2={lowThreshold} fill="none" stroke="none" label={{ value: QUADRANT_LABEL.effort_trap, position: "insideBottomRight", ...AXIS_LABEL }} />
+          <ReferenceArea x1={0} x2={medianMinutes} y1={highThreshold} y2={Y_MAX} fill={QUADRANT_TONE.high_efficiency} fillOpacity={TINT_OPACITY} stroke="none" label={areaLabel("high_efficiency", "insideTopLeft")} />
+          <ReferenceArea x1={medianMinutes} x2={xMax} y1={highThreshold} y2={Y_MAX} fill={QUADRANT_TONE.stronghold} fillOpacity={TINT_OPACITY} stroke="none" label={areaLabel("stronghold", "insideTopRight")} />
+          <ReferenceArea x1={0} x2={medianMinutes} y1={Y_MIN} y2={lowThreshold} fill={QUADRANT_TONE.neglected_risk} fillOpacity={TINT_OPACITY} stroke="none" label={areaLabel("neglected_risk", "insideBottomLeft")} />
+          <ReferenceArea x1={medianMinutes} x2={xMax} y1={Y_MIN} y2={lowThreshold} fill={QUADRANT_TONE.effort_trap} fillOpacity={TINT_OPACITY} stroke="none" label={areaLabel("effort_trap", "insideBottomRight")} />
           <ReferenceLine x={medianMinutes} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Median ${formatTime(medianMinutes)}`, position: "insideTopLeft", ...AXIS_LABEL }} />
           <ReferenceLine y={lowThreshold} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `Low: ${formatAverage(lowThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
           <ReferenceLine y={highThreshold} stroke={DIVIDER_STROKE} strokeDasharray="4 4" label={compact ? undefined : { value: `High: ${formatAverage(highThreshold)}`, position: "insideBottomRight", ...AXIS_LABEL }} />
-          <Tooltip content={MatrixTooltip} cursor={false} isAnimationActive={false} />
+          <Tooltip content={MatrixTooltip} cursor={false} isAnimationActive={!reduced} />
           <Scatter
             data={points}
             isAnimationActive={false}
@@ -195,9 +207,9 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
               return (
                 <g
                   className="origin-center animate-scale-in [transform-box:fill-box]"
-                  style={{ animationDelay: `calc(var(--duration-fast) * ${Math.max(index, 0)})` }}
+                  style={{ animationDelay: reduced ? undefined : `calc(var(--duration-fast) * ${Math.max(index, 0)})` }}
                 >
-                  <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={markerRadius} />
+                  <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={markerRadius} color={subjectColorVar(point.subject)} />
                   <text
                     x={shape.cx + (labelOnLeft ? -labelGap : labelGap)}
                     y={labelY}

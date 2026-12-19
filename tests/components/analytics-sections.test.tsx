@@ -6,7 +6,7 @@ import { confidenceTrajectory, revisionFreshness } from "@/lib/analytics";
 import { generateInsights, insightsEmptyReason } from "@/lib/insights";
 import { buildSampleSessions } from "@/lib/sample-data";
 import "./_cleanup";
-import { TODAY, fixedNow, logged, renderAnalytics, section, seedState } from "./analytics-utils";
+import { TODAY, chooseWindow, fixedNow, logged, openInfo, renderAnalytics, section, seedState } from "./analytics-utils";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -45,14 +45,17 @@ describe("Revision freshness", () => {
   });
 
   it("calls the value an estimate, explains what lower means, and never says memory retention", async () => {
+    const user = userEvent.setup();
     seedState(data);
     await renderAnalytics();
+    await openInfo(user, "Revision freshness");
     const region = section("Revision freshness");
     expect(region.getByText(/An estimate from how long ago you last studied a subject/)).toBeInTheDocument();
     expect(region.getByText(/A lower value suggests it may be time to revise/)).toBeInTheDocument();
     expect(region.getByText(/not a measured memory score/)).toBeInTheDocument();
     expect(region.queryByText(/retention/i)).toBeNull();
-    expect(region.getAllByText("Estimated revision freshness")).toHaveLength(3);
+    expect(region.getAllByRole("progressbar", { name: /^Estimated revision freshness/ })).toHaveLength(3);
+    expect(region.getByText(/^Estimate only: Stale looks the least fresh/)).toBeInTheDocument();
   });
 
   it("Revise opens the entry form with that subject filled in", async () => {
@@ -74,7 +77,7 @@ describe("Revision freshness", () => {
   });
 });
 
-describe("Confidence trajectory", () => {
+describe("Confidence trend", () => {
   function run(subject: string, ratings: Array<1 | 2 | 3 | 4 | 5>, firstDaysAgo = 12) {
     return ratings.map((rating, index) => logged(subject, firstDaysAgo - index, 30, rating));
   }
@@ -89,7 +92,7 @@ describe("Confidence trajectory", () => {
   it("shows the delta with direction in words for subjects with enough sessions", async () => {
     seedState(data);
     await renderAnalytics();
-    const region = section("Confidence trajectory");
+    const region = section("Confidence trend");
     const library = confidenceTrajectory(data, TODAY, 30);
     expect(library.filter((item) => item.status === "ready").map((item) => item.subject).sort()).toEqual(["Falling", "Rising", "Steady"]);
 
@@ -107,7 +110,7 @@ describe("Confidence trajectory", () => {
   it("shows Building baseline for 2 to 5 sessions and hides one-session subjects", async () => {
     seedState(data);
     await renderAnalytics();
-    const region = section("Confidence trajectory");
+    const region = section("Confidence trend");
     const starter = within(region.getByText("Starter").closest("li") as HTMLElement);
     expect(starter.getByText("Building baseline: 3 of 6 sessions")).toBeInTheDocument();
     expect(region.queryByText("Single")).toBeNull();
@@ -117,7 +120,7 @@ describe("Confidence trajectory", () => {
   it("uses calm styling: no danger or success colours", async () => {
     seedState(data);
     await renderAnalytics();
-    const html = screen.getByRole("region", { name: "Confidence trajectory" }).innerHTML;
+    const html = screen.getByRole("region", { name: "Confidence trend" }).innerHTML;
     expect(html).not.toMatch(/danger|success|warning/);
   });
 
@@ -125,7 +128,7 @@ describe("Confidence trajectory", () => {
     seedState([logged("Single", 1, 30, 3), logged("Other", 2, 30, 3)]);
     await renderAnalytics();
     expect(
-      section("Confidence trajectory").getByText(/No subject has two or more sessions in this window yet/),
+      section("Confidence trend").getByText(/No subject has two or more sessions in this window yet/),
     ).toBeInTheDocument();
   });
 
@@ -133,16 +136,16 @@ describe("Confidence trajectory", () => {
     const user = userEvent.setup();
     seedState(data);
     await renderAnalytics();
-    expect(section("Confidence trajectory").getByText("Rising")).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Change window"), "7");
-    expect(section("Confidence trajectory").queryByText("Rising")).toBeNull();
-    expect(section("Confidence trajectory").getByText(/No subject has two or more sessions/)).toBeInTheDocument();
+    expect(section("Confidence trend").getByText("Rising")).toBeInTheDocument();
+    await chooseWindow(user, 7);
+    expect(section("Confidence trend").queryByText("Rising")).toBeNull();
+    expect(section("Confidence trend").getByText(/No subject has two or more sessions/)).toBeInTheDocument();
   });
 
   it("counts verified confidence in place of the self rating", async () => {
     seedState(run("Audited", [1, 1, 1, 1, 1, 1]).map((session, index) => (index >= 3 ? { ...session, verifiedConfidence: 4 } : session)));
     await renderAnalytics();
-    const row = section("Confidence trajectory").getByText("Audited").closest("li") as HTMLElement;
+    const row = section("Confidence trend").getByText("Audited").closest("li") as HTMLElement;
     expect(within(row).getByText("Average confidence 1 before, 4 now (+3, out of 5)")).toBeInTheDocument();
     expect(within(row).getByText("Improving")).toBeInTheDocument();
   });
@@ -168,7 +171,7 @@ describe("Insight cards", () => {
       if (card.action?.kind === "open_alerts") {
         expect(article.getByRole("link", { name: "See alerts in your workspace" })).toHaveAttribute("href", "#workspace");
       } else if (card.action?.subjectKey) {
-        const link = article.getByRole("link", { name: /^Show entries for .+ in History$/ });
+        const link = article.getByRole("link", { name: /^Show sessions for .+ in History$/ });
         expect(link).toHaveAttribute("href", `#history?subject=${encodeURIComponent(card.action.subjectKey)}`);
       }
     }
@@ -187,9 +190,10 @@ describe("Insight cards", () => {
     seedState(buildSampleSessions(TODAY, fixedNow()));
     await renderAnalytics();
     const before = section("Insights").getAllByRole("article").map((article) => article.textContent);
-    await user.selectOptions(screen.getByLabelText("Change window"), "7");
+    await chooseWindow(user, 7);
     const after = section("Insights").getAllByRole("article").map((article) => article.textContent);
     expect(after).toEqual(before);
+    await openInfo(user, "Insights");
     expect(section("Insights").getByText(/They always use the last 30 days, whichever window is chosen above/)).toBeInTheDocument();
   });
 

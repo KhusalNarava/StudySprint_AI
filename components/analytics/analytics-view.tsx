@@ -4,12 +4,11 @@ import { BarChart3, CalendarRange, RotateCcw, Target } from "lucide-react";
 import { useEntryDialog } from "@/components/entry/entry-dialog";
 import { SampleBanner, useDataActions } from "@/components/history/data-controls";
 import { useStudy } from "@/components/providers/study-provider";
+import { Stagger } from "@/components/system/motion";
+import { SectionCard } from "@/components/system/section-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Field, useFieldControl } from "@/components/ui/field";
-import { controlClasses } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
@@ -21,62 +20,31 @@ import {
 } from "@/lib/analytics";
 import { generateInsights, insightsEmptyReason } from "@/lib/insights";
 import { groupBySubject } from "@/lib/selectors";
-import { formatTime, formatWindowSentence } from "./format";
+import { buildTakeaways } from "@/lib/takeaways";
+import { formatTime, formatWindowSentence, plural } from "./format";
 import { FreshnessSection } from "./freshness-section";
-import { HowItWorks } from "./how-it-works";
 import { InsightsSection } from "./insights-section";
 import { MatrixSection } from "./matrix-section";
-import { SectionEmpty } from "./section-parts";
+import { TakeawaysStrip } from "./takeaways-strip";
 import { TrajectorySection } from "./trajectory-section";
 
 /** The windows a student can pick. A stored value that is not in this list is added to it. */
-export const WINDOW_CHOICES: readonly number[] = [7, 14, 30, 60, 90];
+export const WINDOW_CHOICES: readonly number[] = [7, 14, 30, 90];
 
 function AnalyticsSkeleton() {
   return (
     <div role="status">
       <VisuallyHidden>Loading your analytics</VisuallyHidden>
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-12 sm:w-2/3" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Skeleton className="col-span-2 h-24 sm:col-span-1" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-        </div>
-        <Skeleton className="h-72" />
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Skeleton className="h-48" />
-          <Skeleton className="h-48" />
+      <div className="flex flex-col gap-section">
+        <Skeleton className="h-32" />
+        <Skeleton className="h-44" />
+        <Skeleton className="h-96" />
+        <div className="grid gap-section xl:grid-cols-2">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-64" />
         </div>
       </div>
     </div>
-  );
-}
-
-function WindowSelect({
-  value,
-  choices,
-  onChange,
-}: {
-  value: number;
-  choices: readonly number[];
-  onChange: (days: number) => void;
-}) {
-  const field = useFieldControl();
-  return (
-    <select
-      {...field}
-      name="analyticsWindowDays"
-      className={controlClasses}
-      value={value}
-      onChange={(event) => onChange(Number(event.target.value))}
-    >
-      {choices.map((days) => (
-        <option key={days} value={days}>
-          Last {days} days
-        </option>
-      ))}
-    </select>
   );
 }
 
@@ -100,14 +68,14 @@ function Figure({ value }: { value: string }) {
   );
 }
 
-function SummaryItem({ label, value, className }: { label: string; value: string; className?: string }) {
+function SummaryItem({ label, value }: { label: string; value: string }) {
   return (
-    <Card padding="sm" className={cn("flex flex-col gap-1 sm:p-5", className)}>
+    <div className="flex min-w-0 flex-col gap-1 px-4 first:pl-0 last:pr-0">
       <dt className="eyebrow">{label}</dt>
-      <dd className="tnum text-2xl font-semibold text-ink sm:text-3xl">
+      <dd className="hero-number tnum text-2xl font-semibold text-ink sm:text-3xl">
         <Figure value={value} />
       </dd>
-    </Card>
+    </div>
   );
 }
 
@@ -119,9 +87,9 @@ function PreviewRow() {
     { icon: CalendarRange, title: "How it is moving", text: "Confidence over your latest sessions, and short notes from your own records." },
   ];
   return (
-    <ul aria-label="What this page will show" className="grid gap-3 md:grid-cols-3">
+    <ul aria-label="What this page will show" className="grid gap-4 md:grid-cols-3">
       {items.map(({ icon: Icon, title, text }) => (
-        <li key={title} className="flex min-w-0 gap-3 rounded-lg border border-line bg-surface p-4">
+        <li key={title} className="flex min-w-0 gap-3 rounded-lg border border-dashed border-line-hover p-4">
           <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-3 text-ink-subtle">
             <Icon aria-hidden className="size-4" strokeWidth={1.75} />
           </span>
@@ -135,7 +103,7 @@ function PreviewRow() {
   );
 }
 
-/** Pro Analytics and Insights (PRD 9). Every number comes from lib/analytics and lib/insights. */
+/** Pro Analytics and Insights (PRD 9). Every number comes from lib/analytics, lib/insights and lib/takeaways. */
 export function AnalyticsView() {
   const { hydrated, today } = useStudy();
   // `today` is "" until saved data has loaded, and a date cannot be worked out before then.
@@ -150,11 +118,11 @@ function AnalyticsContent({ today }: { today: string }) {
 
   if (state.sessions.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-section">
         <EmptyState
           icon={BarChart3}
-          title="No study entries to analyse yet"
-          description="Analytics are worked out from your own study entries. Add your first session, or load fictional sample data to see how this page works."
+          title="No sessions to analyse yet"
+          description="Analytics are worked out from your own sessions. Add your first session, or load fictional sample data to see how this page works."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => openNew()}>Add your first session</Button>
@@ -181,59 +149,65 @@ function AnalyticsContent({ today }: { today: string }) {
   const trajectories = confidenceTrajectory(state.sessions, today, reportWindow.days);
   const cards = generateInsights(state, today);
   const emptyReason = insightsEmptyReason(state, today);
+  const takeaways = buildTakeaways(state, today);
   const subjectNames = new Map(groupBySubject(state.sessions).map((group) => [group.subjectKey, group.subject]));
   const choices = WINDOW_CHOICES.includes(reportWindow.days)
     ? WINDOW_CHOICES
     : [...WINDOW_CHOICES, reportWindow.days].sort((a, b) => a - b);
 
+  // Section order, top to bottom: Takeaways, Reporting window, Effort vs. confidence,
+  // Revision freshness + Confidence trend, Insights.
+  // Slot: the "Syllabus & Chapters" card goes after Insights (a later item adds it; nothing is built here).
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-section">
       {data.sampleCount > 0 ? <SampleBanner onRemove={data.requestRemoveSample} /> : null}
 
-      <section aria-labelledby="analytics-window-heading" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h2 id="analytics-window-heading" className="text-lg font-semibold text-ink">
-              Reporting window
-            </h2>
-            <p aria-live="polite" className="tnum text-sm text-ink-subtle">
-              {windowSentence}
-            </p>
-            <HowItWorks>
-              <p>
-                The summary, the chart and the trajectory use this window. Revision freshness uses all of your history, and
-                insights use the last 30 days.
-              </p>
-            </HowItWorks>
-          </div>
-          <Field label="Change window" className="w-full sm:w-52 lg:mr-88">
-            <WindowSelect
-              value={reportWindow.days}
-              choices={choices}
-              onChange={(next) => dispatch({ type: "SET_PREFERENCES", patch: { analyticsWindowDays: next } })}
+      <Stagger className="flex flex-col gap-section">
+        {takeaways.length > 0 ? (
+          <TakeawaysStrip takeaways={takeaways} subjectNames={subjectNames} onAct={(subject) => openNew(subject ? { subject } : undefined)} />
+        ) : null}
+
+        <SectionCard
+          title="Reporting window"
+          headline={windowSentence}
+          infoLabel="How the window is used"
+          info="The summary, the chart and the trend use this window. Revision freshness uses all of your history, and insights use the last 30 days."
+          controls={
+            <SegmentedControl
+              aria-label="Change window"
+              size="sm"
+              value={String(reportWindow.days)}
+              options={choices.map((choice) => ({ value: String(choice), label: `${choice}D` }))}
+              onValueChange={(next) => dispatch({ type: "SET_PREFERENCES", patch: { analyticsWindowDays: Number(next) } })}
             />
-          </Field>
+          }
+          lift={false}
+        >
+          <dl className="grid grid-cols-3 divide-x divide-line">
+            <SummaryItem label="Time studied" value={formatTime(totalMinutes)} />
+            <SummaryItem label="Sessions" value={String(totalSessions)} />
+            <SummaryItem label="Subjects" value={String(stats.length)} />
+          </dl>
+          <p role="status" className="sr-only">
+            Showing {plural(totalSessions, "session")} from the last {reportWindow.days} days.
+          </p>
+          {totalSessions === 0 ? (
+            <p className="mt-4 text-sm text-ink-subtle">
+              You have no sessions in this window. Choose a longer window to see earlier sessions, or log a new one.
+            </p>
+          ) : null}
+        </SectionCard>
+
+        <MatrixSection matrix={matrix} />
+
+        {/* Two cards side by side on a wide screen, stacked on a phone. */}
+        <div className="grid min-w-0 gap-section xl:grid-cols-2">
+          <FreshnessSection freshness={freshness} onRevise={(subject) => openNew({ subject })} />
+          <TrajectorySection trajectories={trajectories} windowSentence={windowSentence} />
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <SummaryItem label="Time studied" value={formatTime(totalMinutes)} className="col-span-2 sm:col-span-1" />
-          <SummaryItem label="Sessions" value={String(totalSessions)} />
-          <SummaryItem label="Subjects" value={String(stats.length)} />
-        </dl>
-        {totalSessions === 0 ? (
-          <SectionEmpty icon={CalendarRange}>
-            <p>You have no sessions in this window. Choose a longer window to see earlier entries, or add a new one.</p>
-          </SectionEmpty>
-        ) : null}
-      </section>
-
-      <MatrixSection matrix={matrix} windowSentence={windowSentence} />
-      {/* Two lists side by side on a wide screen, stacked on a phone. */}
-      <div className="grid min-w-0 items-start gap-8 xl:grid-cols-2">
-        <FreshnessSection freshness={freshness} onRevise={(subject) => openNew({ subject })} />
-        <TrajectorySection trajectories={trajectories} windowSentence={windowSentence} />
-      </div>
-      <InsightsSection cards={cards} emptyReason={emptyReason} subjectNames={subjectNames} />
+        <InsightsSection cards={cards} emptyReason={emptyReason} subjectNames={subjectNames} />
+      </Stagger>
       {data.dialogs}
     </div>
   );

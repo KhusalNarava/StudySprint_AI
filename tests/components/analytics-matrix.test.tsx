@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { QUADRANT_LABEL } from "@/components/analytics/format";
+import { QUADRANT_LABEL } from "@/components/analytics/labels";
 import { effortConfidenceMatrix, formatAverage } from "@/lib/analytics";
 import "./_cleanup";
 import {
@@ -10,7 +10,9 @@ import {
   matrixCells,
   matrixRow,
   matrixTableSubjects,
+  openInfo,
   renderAnalytics,
+  chooseWindow,
   section,
   seedState,
   setScreenWidth,
@@ -49,12 +51,12 @@ const FIVE_GROUPS = [
 ];
 
 const EXPECTED: Record<string, string> = {
-  Alpha: "Effort Trap",
-  Bravo: "Neglected Risk",
-  Charlie: "Stronghold",
-  Delta: "High Efficiency",
-  Echo: "Developing / not enough data",
-  Foxtrot: "Developing / not enough data",
+  Alpha: "High effort, low confidence",
+  Bravo: "Low effort, low confidence",
+  Charlie: "Strong",
+  Delta: "Efficient",
+  Echo: "Not enough data yet",
+  Foxtrot: "Not enough data yet",
 };
 
 describe("Effort vs. confidence matrix", () => {
@@ -97,8 +99,10 @@ describe("Effort vs. confidence matrix", () => {
   });
 
   it("states the thresholds and the median from the library, a planning aid, and the axes and units", async () => {
+    const user = userEvent.setup();
     seedState(FIVE_GROUPS);
     await renderAnalytics();
+    await openInfo(user, "Effort vs. confidence");
     const matrix = effortConfidenceMatrix(FIVE_GROUPS, TODAY, 30);
     const region = section("Effort vs. confidence");
     expect(
@@ -138,9 +142,9 @@ describe("Effort vs. confidence matrix", () => {
     await renderAnalytics();
     const legend = within(screen.getByRole("list", { name: "Groups" }));
     expect(legend.getAllByRole("listitem")).toHaveLength(2);
-    expect(legend.getByText("Effort Trap")).toBeInTheDocument();
-    expect(legend.getByText("Neglected Risk")).toBeInTheDocument();
-    expect(screen.getByText(/None in this window: .*Stronghold.*High Efficiency/)).toBeInTheDocument();
+    expect(legend.getByText("High effort, low confidence")).toBeInTheDocument();
+    expect(legend.getByText("Low effort, low confidence")).toBeInTheDocument();
+    expect(screen.getByText(/None in this window: .*Strong.*Efficient/)).toBeInTheDocument();
   });
 
   it("draws one labelled marker per subject in the chart", async () => {
@@ -181,15 +185,15 @@ describe("Effort vs. confidence matrix", () => {
     seedState(data);
     await renderAnalytics();
     expect(matrixCells("Verified")[2]).toBe("5");
-    expect(matrixRow("Verified").getByText("Stronghold")).toBeInTheDocument();
-    expect(matrixRow("Plain").getByText("Neglected Risk")).toBeInTheDocument();
+    expect(matrixRow("Verified").getByText("Strong")).toBeInTheDocument();
+    expect(matrixRow("Plain").getByText("Low effort, low confidence")).toBeInTheDocument();
     expect(within(screen.getByRole("progressbar", { name: /Verified/ }).closest("li") as HTMLElement).getByText(/Latest confidence used: 5 of 5/)).toBeInTheDocument();
   });
 
   it("links each subject to its history", async () => {
     seedState(FIVE_GROUPS);
     await renderAnalytics();
-    expect(matrixRow("Alpha").getByRole("link", { name: "Show entries for Alpha in History" })).toHaveAttribute(
+    expect(matrixRow("Alpha").getByRole("link", { name: "Show sessions for Alpha in History" })).toHaveAttribute(
       "href",
       "#history?subject=alpha",
     );
@@ -203,9 +207,9 @@ describe("Effort vs. confidence matrix", () => {
       const list = screen.getByRole("list", { name: "Subjects in this window" });
       const first = within(within(list).getAllByRole("listitem")[0]);
       expect(first.getByText("Alpha")).toBeInTheDocument();
-      expect(first.getByText("Effort Trap")).toBeInTheDocument();
+      expect(first.getByText("High effort, low confidence")).toBeInTheDocument();
       expect(first.getByText("5 h")).toBeInTheDocument();
-      expect(first.getByRole("link", { name: "Show entries for Alpha in History" })).toBeInTheDocument();
+      expect(first.getByRole("link", { name: "Show sessions for Alpha in History" })).toBeInTheDocument();
     } finally {
       restore();
     }
@@ -221,13 +225,13 @@ describe("Effort vs. confidence matrix", () => {
     ];
     seedState(data);
     await renderAnalytics();
-    expect(matrixRow("Alpha").getByText("Effort Trap")).toBeInTheDocument();
-    expect(matrixRow("Bravo").getByText("High Efficiency")).toBeInTheDocument();
-    expect(screen.queryByText(/Not enough data yet\./)).toBeNull();
+    expect(matrixRow("Alpha").getByText("High effort, low confidence")).toBeInTheDocument();
+    expect(matrixRow("Bravo").getByText("Efficient")).toBeInTheDocument();
+    expect(screen.queryByText(/Not enough data yet\. Groups need/)).toBeNull();
 
-    await user.selectOptions(screen.getByLabelText("Change window"), "7");
-    expect(matrixRow("Alpha").getByText("Developing / not enough data")).toBeInTheDocument();
-    expect(matrixRow("Bravo").getByText("Developing / not enough data")).toBeInTheDocument();
-    expect(screen.getByText(/Not enough data yet\./)).toBeInTheDocument();
+    await chooseWindow(user, 7);
+    expect(matrixRow("Alpha").getByText("Not enough data yet")).toBeInTheDocument();
+    expect(matrixRow("Bravo").getByText("Not enough data yet")).toBeInTheDocument();
+    expect(screen.getByText(/Not enough data yet\. Groups need/)).toBeInTheDocument();
   });
 });

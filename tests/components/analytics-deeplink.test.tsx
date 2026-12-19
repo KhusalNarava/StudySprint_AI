@@ -162,7 +162,7 @@ describe("Links from the analytics view", () => {
     const user = userEvent.setup();
     seedState(FOUR);
     await renderAnalytics();
-    await user.click(screen.getByRole("link", { name: "Show entries for Physics in History" }));
+    await user.click(screen.getByRole("link", { name: "Show sessions for Physics in History" }));
     expect(await screen.findByRole("heading", { level: 1, name: "History" })).toBeInTheDocument();
     expect(window.location.hash).toBe("#history?subject=physics");
     expect(subjectSelect().value).toBe("physics");

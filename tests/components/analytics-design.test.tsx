@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildSampleSessions } from "@/lib/sample-data";
 import "./_cleanup";
@@ -9,15 +10,21 @@ beforeEach(() => {
 });
 
 describe("Analytics design pass", () => {
-  it("puts each long explanation behind a How this works disclosure that is closed at first", async () => {
+  it("puts each long explanation behind a ? popover that is closed at first and opens on a tap", async () => {
+    const user = userEvent.setup();
     seedState(buildSampleSessions(TODAY, fixedNow()));
     await renderAnalytics();
-    for (const name of ["Reporting window", "Effort vs. confidence", "Revision freshness", "Confidence trajectory", "Insights"]) {
-      const summary = section(name).getByText("How this works");
-      const details = summary.closest("details");
-      expect(details, name).not.toBeNull();
-      expect(details).not.toHaveAttribute("open");
+    for (const name of ["Takeaways", "Reporting window", "Effort vs. confidence", "Revision freshness", "Confidence trend", "Insights"]) {
+      const button = section(name).getByRole("button", { name: /^How / });
+      expect(button, name).toHaveAttribute("aria-expanded", "false");
+      expect(section(name).queryByRole("note"), name).toBeNull();
+      await user.click(button);
+      expect(section(name).getByRole("note"), name).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(section(name).queryByRole("note"), name).toBeNull();
     }
+    // The old "How this works" accordions are gone.
+    expect(screen.queryByText("How this works")).toBeNull();
   });
 
   it("keeps the numerals and units together in the summary tiles", async () => {
@@ -30,7 +37,7 @@ describe("Analytics design pass", () => {
     const data = [2, 2, 2, 4, 4, 4].map((rating, index) => logged("Rising", 12 - index, 30, rating as 2 | 4));
     seedState(data);
     await renderAnalytics();
-    const row = within(section("Confidence trajectory").getByText("Rising").closest("li") as HTMLElement);
+    const row = within(section("Confidence trend").getByText("Rising").closest("li") as HTMLElement);
     expect(row.getByText("Improving")).toBeInTheDocument();
     expect(row.getByText("Ring: before. Dot: now.").closest("[aria-hidden='true']")).not.toBeNull();
   });

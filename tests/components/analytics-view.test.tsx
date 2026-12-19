@@ -11,15 +11,19 @@ import { buildSampleSessions } from "@/lib/sample-data";
 import "./_cleanup";
 import {
   TODAY,
+  chooseWindow,
   fixedNow,
   logged,
   matrixTableSubjects,
+  openInfo,
   renderAnalytics,
+  section,
   seedState,
   setScreenWidth,
   storedState,
   summaryValue,
 } from "./analytics-utils";
+import { buildTakeaways } from "@/lib/takeaways";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -29,8 +33,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function windowSelect() {
-  return screen.getByLabelText("Change window");
+function windowPills() {
+  return screen.getByRole("radiogroup", { name: "Change window" });
 }
 
 // The window sentence writes its dates like everywhere else in the app (formatDisplayDate).
@@ -51,13 +55,14 @@ describe("Analytics view: states", () => {
       </ToastProvider>,
     );
     expect(html).toContain("Loading your analytics");
-    expect(html).not.toContain("No study entries");
+    expect(html).not.toContain("No sessions to analyse");
     expect(html).not.toContain("Last 30 days");
   });
 
   it("with no sessions shows an intentional empty state, no charts and no numbers", async () => {
     await renderAnalytics();
-    expect(screen.getByRole("heading", { level: 2, name: "No study entries to analyse yet" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "No sessions to analyse yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Takeaways" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add your first session" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeInTheDocument();
     expect(screen.queryByRole("img")).toBeNull();
@@ -78,7 +83,7 @@ describe("Analytics view: states", () => {
     await renderAnalytics();
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
     expect(await screen.findByRole("region", { name: "Effort vs. confidence" })).toBeInTheDocument();
-    for (const name of ["Reporting window", "Revision freshness", "Confidence trajectory", "Insights"]) {
+    for (const name of ["Takeaways", "Reporting window", "Revision freshness", "Confidence trend", "Insights"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
     expect(screen.getByText("Sample data is loaded (fictional)")).toBeInTheDocument();
@@ -104,7 +109,8 @@ describe("Analytics view: states", () => {
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/because of|caused|proves|you are failing|lazy|memory retention/i);
     // The estimate is always named as one, and never called a retention score.
-    expect(screen.getAllByText("Estimated revision freshness", { exact: false }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("progressbar", { name: /^Estimated revision freshness/ }).length).toBeGreaterThan(0);
+    expect(section("Revision freshness").getByText(/^Estimate only/)).toBeInTheDocument();
   });
 });
 
@@ -113,13 +119,12 @@ describe("Analytics view: reporting window", () => {
     seedState([logged("Physics", 1, 30, 3)]);
     await renderAnalytics();
     expect(screen.getByText(windowSentence(30, "2026-11-19", "2026-12-18"))).toBeInTheDocument();
-    expect(windowSelect()).toHaveValue("30");
-    expect(within(windowSelect()).getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Last 7 days",
-      "Last 14 days",
-      "Last 30 days",
-      "Last 60 days",
-      "Last 90 days",
+    expect(screen.getByRole("radio", { name: "30D" })).toBeChecked();
+    expect(within(windowPills()).getAllByRole("radio").map((radio) => radio.parentElement?.textContent)).toEqual([
+      "7D",
+      "14D",
+      "30D",
+      "90D",
     ]);
   });
 
@@ -138,11 +143,10 @@ describe("Analytics view: reporting window", () => {
       ["7", windowSentence(7, "2026-12-12", "2026-12-18"), "30 min", "1", "1"],
       ["14", windowSentence(14, "2026-12-05", "2026-12-18"), "1 h 10 min", "2", "2"],
       ["30", windowSentence(30, "2026-11-19", "2026-12-18"), "2 h", "3", "3"],
-      ["60", windowSentence(60, "2026-10-20", "2026-12-18"), "3 h", "4", "4"],
       ["90", windowSentence(90, "2026-09-20", "2026-12-18"), "4 h 10 min", "5", "5"],
     ];
     for (const [days, sentence, time, sessions, subjects] of expected) {
-      await user.selectOptions(windowSelect(), days);
+      await chooseWindow(user, Number(days));
       expect(screen.getByText(sentence)).toBeInTheDocument();
       expect(summaryValue("Time studied")).toBe(time);
       expect(summaryValue("Sessions")).toBe(sessions);
@@ -154,7 +158,7 @@ describe("Analytics view: reporting window", () => {
   it("starts from the saved window", async () => {
     seedState([logged("Physics", 5, 30, 3), logged("Chemistry", 20, 30, 3)], { analyticsWindowDays: 7 });
     await renderAnalytics();
-    expect(windowSelect()).toHaveValue("7");
+    expect(screen.getByRole("radio", { name: "7D" })).toBeChecked();
     expect(screen.getByText(windowSentence(7, "2026-12-12", "2026-12-18"))).toBeInTheDocument();
     expect(summaryValue("Sessions")).toBe("1");
   });
@@ -162,8 +166,8 @@ describe("Analytics view: reporting window", () => {
   it("keeps an unusual saved window selectable", async () => {
     seedState([logged("Physics", 5, 30, 3)], { analyticsWindowDays: 45 });
     await renderAnalytics();
-    expect(windowSelect()).toHaveValue("45");
-    expect(screen.getByRole("option", { name: "Last 45 days" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "45D" })).toBeChecked();
+    expect(within(windowPills()).getAllByRole("radio")).toHaveLength(5);
   });
 
   it("includes day 29 and leaves out day 30 of a 30-day window", async () => {
@@ -186,9 +190,40 @@ describe("Analytics view: reporting window", () => {
   });
 
   it("explains which sections use which window", async () => {
+    const user = userEvent.setup();
     seedState([logged("Physics", 1, 30, 3)]);
     await renderAnalytics();
+    await openInfo(user, "Reporting window");
     expect(screen.getByText(/Revision freshness uses all of your history, and insights use the last 30 days/)).toBeInTheDocument();
+  });
+});
+
+describe("Analytics view: takeaways", () => {
+  it("opens with the library's takeaways, each with one action that opens the log form", async () => {
+    const user = userEvent.setup();
+    const sessions = buildSampleSessions(TODAY, fixedNow());
+    seedState(sessions);
+    await renderAnalytics();
+    const expected = buildTakeaways({ sessions, weeklyGoalMinutes: 600 }, TODAY);
+    expect(expected.length).toBeGreaterThan(0);
+    const region = section("Takeaways");
+    const rows = region.getAllByRole("listitem");
+    expect(rows).toHaveLength(expected.length);
+    for (const item of expected) expect(region.getByText(item.text)).toBeInTheDocument();
+    expect(rows.every((row) => within(row).getAllByRole("button").length === 1)).toBe(true);
+
+    await user.click(within(rows[0]).getByRole("button"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("Revise fills the subject into the log form", async () => {
+    const user = userEvent.setup();
+    // Chemistry was last studied 10 days ago, so it gets a "days since" takeaway with a Revise action.
+    seedState([logged("Chemistry", 10, 30, 3), logged("Physics", 0, 30, 3)]);
+    await renderAnalytics();
+    await user.click(section("Takeaways").getByRole("button", { name: "Revise Chemistry, from takeaways" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByLabelText(/^Subject/)).toHaveValue("Chemistry");
   });
 });
 

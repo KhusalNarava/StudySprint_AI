@@ -23,30 +23,28 @@ export function plural(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? "" : "s"}`;
 }
 
-export const QUADRANT_LABEL: Record<Quadrant, string> = {
-  effort_trap: "Effort Trap",
-  neglected_risk: "Neglected Risk",
-  stronghold: "Stronghold",
-  high_efficiency: "High Efficiency",
-  developing: "Developing / not enough data",
-};
+/** "A", "A and B", "A, B and 2 more". */
+export function joinNames(names: readonly string[], max = 2): string {
+  if (names.length <= 1) return names.join("");
+  if (names.length <= max) return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${names.slice(0, max).join(", ")} and ${names.length - max} more`;
+}
 
-/** One short plain-words meaning for each group, used in the legend. */
-export const QUADRANT_MEANING: Record<Quadrant, string> = {
-  effort_trap: "more time than the median, low confidence",
-  neglected_risk: "less time than the median, low confidence",
-  stronghold: "more time than the median, high confidence",
-  high_efficiency: "less time than the median, high confidence",
-  developing: "middle confidence, or too little data to place",
-};
-
-export const QUADRANT_ORDER: readonly Quadrant[] = [
-  "effort_trap",
-  "neglected_risk",
-  "stronghold",
-  "high_efficiency",
-  "developing",
-];
+/** One line saying what the chart shows, from the library's groups. Only what the numbers say, never a cause. */
+export function matrixConclusion(matrix: EffortConfidenceMatrix): string {
+  const named = (quadrant: Quadrant) => matrix.subjects.filter((s) => s.quadrant === quadrant).map((s) => s.subject);
+  if (matrix.subjects.length === 0) return "No sessions in this window yet.";
+  if (matrix.subjects.every((s) => s.reason === "not_enough_data")) {
+    return "Not enough data yet to place your subjects into groups.";
+  }
+  const trap = named("effort_trap");
+  if (trap.length > 0) return `${joinNames(trap)} got a lot of time, but your confidence is still low.`;
+  const neglected = named("neglected_risk");
+  if (neglected.length > 0) return `${joinNames(neglected)} got little time, and your confidence is low.`;
+  const strong = [...named("stronghold"), ...named("high_efficiency")];
+  if (strong.length > 0) return `Your confidence in ${joinNames(strong)} matches the time you spend.`;
+  return "Your subjects sit in the middle: no clear gap between time and confidence.";
+}
 
 /** Why one subject sits where it does, in plain words, using this window's numbers. */
 export function describeMatrixReason(subject: MatrixSubject, matrix: EffortConfidenceMatrix): string {
