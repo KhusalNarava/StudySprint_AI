@@ -13,6 +13,7 @@ import { addLocalDays } from "@/lib/date";
 import { isSampleSession } from "@/lib/store";
 import type { StudySession } from "@/lib/types";
 import { describeSession, formatConfidence, formatConfidenceShort, formatDisplayDate, formatMinutes } from "./format";
+import type { SubjectColorMap } from "@/lib/subject-color";
 import { SubjectChip } from "./subject-chip";
 
 export interface HistoryListProps {
@@ -23,6 +24,8 @@ export interface HistoryListProps {
   /** Ids of rows that were just added: they get a brief highlight. */
   highlightIds?: ReadonlySet<string>;
   onHighlightDone?: (id: string) => void;
+  /** Colours for every subject in the history, so filtering never recolours a subject. */
+  colors?: SubjectColorMap;
   onEdit: (session: StudySession) => void;
   onDelete: (session: StudySession) => void;
 }
@@ -113,6 +116,7 @@ function SessionRow({
   highlighted,
   onHighlightDone,
   reduced,
+  colors,
   onEdit,
   onDelete,
 }: {
@@ -120,6 +124,7 @@ function SessionRow({
   highlighted: boolean;
   onHighlightDone?: (id: string) => void;
   reduced: boolean;
+  colors?: SubjectColorMap;
   onEdit: (session: StudySession) => void;
   onDelete: (session: StudySession) => void;
 }) {
@@ -150,7 +155,7 @@ function SessionRow({
         />
       ) : null}
       <span className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-1.5 md:col-start-auto md:row-start-auto">
-        <SubjectChip subject={session.subject} />
+        <SubjectChip subject={session.subject} colors={colors} />
         {isSampleSession(session) ? <Badge variant="sample">Sample</Badge> : null}
         <time dateTime={session.date} className="sr-only">
           {formatDisplayDate(session.date)}
@@ -181,7 +186,7 @@ function SessionRow({
  * slide in, out and into their new place when sessions are added, removed or filtered
  * (framer-motion layout; transform and opacity only, and off under reduced motion).
  */
-export function HistoryList({ sessions, today, highlightIds, onHighlightDone, onEdit, onDelete }: HistoryListProps) {
+export function HistoryList({ sessions, today, highlightIds, onHighlightDone, colors, onEdit, onDelete }: HistoryListProps) {
   const reduced = usePrefersReducedMotion();
   const children: ReactNode[] = [];
   sessions.forEach((session, index) => {
@@ -199,6 +204,7 @@ export function HistoryList({ sessions, today, highlightIds, onHighlightDone, on
         highlighted={highlightIds?.has(session.id) ?? false}
         onHighlightDone={onHighlightDone}
         reduced={reduced}
+        colors={colors}
         onEdit={onEdit}
         onDelete={onDelete}
       />,

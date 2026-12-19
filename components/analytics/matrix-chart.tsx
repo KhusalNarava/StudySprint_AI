@@ -14,7 +14,7 @@ import {
 import { CHART_AXIS, CHART_GRID } from "@/components/system/chart-frame";
 import { usePrefersReducedMotion } from "@/components/system/motion";
 import { formatAverage, type EffortConfidenceMatrix, type Quadrant } from "@/lib/analytics";
-import { subjectColorVar } from "@/lib/subject-color";
+import { subjectColorVar, type SubjectColorMap } from "@/lib/subject-color";
 import { CHART_TEXT_FILL, truncateMiddle } from "./chart-text";
 import { formatTime, plural } from "./format";
 import { QUADRANT_LABEL, QUADRANT_TONE } from "./labels";
@@ -44,6 +44,7 @@ interface MatrixPoint {
   averageConfidence: number;
   sessions: number;
   quadrant: Quadrant;
+  color: string;
 }
 
 function isMatrixPoint(value: unknown): value is MatrixPoint {
@@ -53,7 +54,8 @@ function isMatrixPoint(value: unknown): value is MatrixPoint {
     "subject" in value &&
     "minutes" in value &&
     "averageConfidence" in value &&
-    "quadrant" in value
+    "quadrant" in value &&
+    "color" in value
   );
 }
 
@@ -92,7 +94,7 @@ function MatrixTooltip({ active, payload }: { active?: boolean; payload?: readon
   return (
     <div className="max-w-60 rounded-lg border border-line-hover bg-surface-overlay p-3 text-sm text-ink shadow-overlay">
       <p className="flex items-center gap-2 break-words font-semibold">
-        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(point.subject) }} />
+        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: point.color }} />
         {point.subject}
       </p>
       <p className="tnum text-ink-muted">
@@ -113,6 +115,8 @@ export interface MatrixChartProps {
    * the plot (the section writes them under the chart instead). The chart is described by its figure caption.
    */
   compact?: boolean;
+  /** Colours for the subjects drawn together (see subjectColorMap). Without it each name uses its own hash. */
+  colors?: SubjectColorMap;
 }
 
 /**
@@ -125,7 +129,7 @@ export interface MatrixChartProps {
  * opacity), and both the global prefers-reduced-motion rule and `reduced` below switch it off. The
  * Recharts animation stays off on purpose: it would re-run the label placement on every frame.
  */
-export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = false }: MatrixChartProps) {
+export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = false, colors }: MatrixChartProps) {
   const reduced = usePrefersReducedMotion();
   const points: MatrixPoint[] = matrix.subjects.map((subject) => ({
     subjectKey: subject.subjectKey,
@@ -134,6 +138,7 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
     averageConfidence: subject.averageConfidence,
     sessions: subject.sessions,
     quadrant: subject.quadrant,
+    color: subjectColorVar(subject.subject, colors),
   }));
   const largest = Math.max(matrix.medianMinutes, ...points.map((point) => point.minutes));
   const xMax = Math.max(60, Math.ceil((largest * 1.25) / 30) * 30);
@@ -209,7 +214,7 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
                   className="origin-center animate-scale-in [transform-box:fill-box]"
                   style={{ animationDelay: reduced ? undefined : `calc(var(--duration-fast) * ${Math.max(index, 0)})` }}
                 >
-                  <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={markerRadius} color={subjectColorVar(point.subject)} />
+                  <GlyphShape quadrant={point.quadrant} cx={shape.cx} cy={shape.cy} r={markerRadius} color={point.color} />
                   <text
                     x={shape.cx + (labelOnLeft ? -labelGap : labelGap)}
                     y={labelY}

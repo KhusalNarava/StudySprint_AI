@@ -5,7 +5,7 @@
 import { addLocalDays, getRollingSevenDayStart, isValidDateKey, parseLocalDate } from "./date";
 import { getBrowserStorage } from "./storage";
 import type { SaveResult, StorageLike } from "./storage";
-import { normaliseSubjectDisplay, subjectColorVar } from "./subject-color";
+import { normaliseSubjectDisplay, sessionSubjectColors, subjectColorVar } from "./subject-color";
 import type { StudySession } from "./types";
 
 // ---------------------------------------------------------------- subject shares
@@ -79,12 +79,14 @@ export function subjectShares(sessions: readonly StudySession[], window: ChartWi
     leftover -= 1;
   }
 
+  // Colours come from every subject in the list, not only this window, so a subject keeps its colour on every screen.
+  const colors = sessionSubjectColors(sessions);
   return rows.map((row, index) => ({
     subjectKey: row.subjectKey,
     subject: normaliseSubjectDisplay(row.first.subject),
     minutes: row.minutes,
     percent: percents[index],
-    color: subjectColorVar(row.subjectKey),
+    color: subjectColorVar(row.subjectKey, colors),
   }));
 }
 

@@ -10,17 +10,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui/cn";
-import { normaliseSubjectDisplay, subjectColorIndex, subjectColorVar } from "@/lib/subject-color";
+import { normaliseSubjectDisplay, subjectColorIndex, subjectColorVar, type SubjectColorMap } from "@/lib/subject-color";
 
 // Eight colour slots, eight shapes: the glyph repeats the colour, so colour is never the only cue.
-// The slot comes from the same hash as every chart (lib/subject-color.ts), so a subject keeps its
+// The slot comes from the same map as every chart (lib/subject-color.ts), so a subject keeps its
 // colour and its shape on every screen. The subject name is always printed next to the glyph.
 const GLYPHS: readonly LucideIcon[] = [Circle, Square, Triangle, Diamond, Hexagon, Pentagon, Octagon, Star];
 
 /** A subject as a small chip: a glyph in the subject colour, a soft tint of it, and the name. */
-export function SubjectChip({ subject, className }: { subject: string; className?: string }) {
-  const Glyph = GLYPHS[subjectColorIndex(subject)];
-  const colour = subjectColorVar(subject);
+export function SubjectChip({ subject, colors, className }: { subject: string; colors?: SubjectColorMap; className?: string }) {
+  const Glyph = GLYPHS[subjectColorIndex(subject, colors)];
+  const colour = subjectColorVar(subject, colors);
   return (
     <span
       data-subject-chip

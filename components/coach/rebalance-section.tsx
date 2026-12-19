@@ -13,10 +13,10 @@ import { useCoachRequest } from "./use-coach-request";
 const INFO =
   "The coach looks at the minutes still missing from your weekly goal and spreads them over the days ahead, starting with the subjects you have left longest. Your saved plan stays as it is until you choose Use this plan.";
 
-export type RebalanceSectionProps = Pick<PlanSectionProps, "buildDigest" | "saved" | "onUse">;
+export type RebalanceSectionProps = Pick<PlanSectionProps, "buildDigest" | "saved" | "onUse" | "colors">;
 
 /** "I fell behind": one tap builds a revised plan, shown beside the saved plan. Nothing is replaced silently. */
-export function RebalanceSection({ buildDigest, saved, onUse }: RebalanceSectionProps) {
+export function RebalanceSection({ buildDigest, saved, onUse, colors }: RebalanceSectionProps) {
   const { state, run, reset } = useCoachRequest("rebalance");
   const loading = state.status === "loading";
   const fresh = state.status === "done" && state.result.mode === "rebalance" ? state : null;
@@ -44,7 +44,7 @@ export function RebalanceSection({ buildDigest, saved, onUse }: RebalanceSection
               <div className="flex min-w-0 flex-col gap-3">
                 <h3 className="text-sm font-semibold text-ink">Your plan</h3>
                 {saved ? (
-                  <PlanBody plan={saved.plan} source={saved.source} />
+                  <PlanBody plan={saved.plan} source={saved.source} colors={colors} />
                 ) : (
                   <p className="text-sm text-ink-subtle">
                     You have no saved plan yet. The revised plan is shown on its own.
@@ -53,7 +53,7 @@ export function RebalanceSection({ buildDigest, saved, onUse }: RebalanceSection
               </div>
               <div className="flex min-w-0 flex-col gap-3 border-t border-line pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
                 <h3 className="text-sm font-semibold text-ink">Revised plan</h3>
-                <PlanBody plan={fresh.result} source={fresh.result.source} notice={fresh.notice} />
+                <PlanBody plan={fresh.result} source={fresh.result.source} notice={fresh.notice} colors={colors} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

@@ -7,6 +7,7 @@ import { SectionCard } from "@/components/system/section-card";
 import { Button } from "@/components/ui/button";
 import type { CoachSuccess } from "@/lib/ai/schemas";
 import { formatDisplayDate, formatLocalDate } from "@/lib/date";
+import type { SubjectColorMap } from "@/lib/subject-color";
 import type { ContextDigest } from "@/lib/types";
 import { planMinutes } from "./plan-days";
 import type { SavedPlan, SavedPlanBody } from "./plan-storage";
@@ -21,6 +22,8 @@ export interface PlanSectionProps {
   saved: SavedPlan | null;
   onUse: (plan: SavedPlanBody, source: "ai" | "local") => void;
   onClear: () => void;
+  /** Colours for every subject the student studies, so a plan chip matches History and Analytics. */
+  colors?: SubjectColorMap;
 }
 
 export function toPlanBody(result: CoachSuccess): SavedPlanBody | null {
@@ -29,7 +32,7 @@ export function toPlanBody(result: CoachSuccess): SavedPlanBody | null {
 }
 
 /** "This week's plan": build a plan, keep it with Use this plan, remove it with Clear plan. */
-export function PlanSection({ buildDigest, saved, onUse, onClear }: PlanSectionProps) {
+export function PlanSection({ buildDigest, saved, onUse, onClear, colors }: PlanSectionProps) {
   const { state, run, reset } = useCoachRequest("plan");
   const loading = state.status === "loading";
   const fresh = state.status === "done" && state.result.mode === "plan" ? state : null;
@@ -53,7 +56,7 @@ export function PlanSection({ buildDigest, saved, onUse, onClear }: PlanSectionP
         {fresh && fresh.result.mode === "plan" ? (
           <FadeUp key={fresh.result.summary} className="flex flex-col gap-4 border-t border-line pt-4">
             <h3 className="text-sm font-semibold text-ink">New suggestion</h3>
-            <PlanBody plan={fresh.result} source={fresh.result.source} notice={fresh.notice}>
+            <PlanBody plan={fresh.result} source={fresh.result.source} notice={fresh.notice} colors={colors}>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button
                   onClick={() => {
@@ -75,7 +78,7 @@ export function PlanSection({ buildDigest, saved, onUse, onClear }: PlanSectionP
         {saved ? (
           <div className="flex flex-col gap-4 border-t border-line pt-4">
             <h3 className="text-sm font-semibold text-ink">Your saved plan</h3>
-            <PlanBody plan={saved.plan} source={saved.source}>
+            <PlanBody plan={saved.plan} source={saved.source} colors={colors}>
               <div className="pt-1">
                 <Button variant="ghost" onClick={onClear}>
                   <Trash2 aria-hidden className="size-4" strokeWidth={ICON_STROKE} />

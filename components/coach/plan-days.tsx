@@ -5,6 +5,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { PlanDayResult } from "@/lib/ai/schemas";
 import { formatDisplayDate } from "@/lib/date";
+import type { SubjectColorMap } from "@/lib/subject-color";
 import type { StudyMethod } from "@/lib/types";
 import { youtubeSearchUrl } from "./youtube";
 
@@ -20,7 +21,7 @@ export function planMinutes(days: readonly PlanDayResult[]): number {
 }
 
 /** Day by day: subject, minutes, one reason each, and a YouTube search link when there is a query. */
-export function PlanDays({ days }: { days: readonly PlanDayResult[] }) {
+export function PlanDays({ days, colors }: { days: readonly PlanDayResult[]; colors?: SubjectColorMap }) {
   if (days.length === 0) {
     return <p className="text-sm text-ink-subtle">No study blocks are planned in this plan.</p>;
   }
@@ -36,7 +37,7 @@ export function PlanDays({ days }: { days: readonly PlanDayResult[] }) {
             {day.items.map((item, index) => (
               <li key={`${item.subject}-${item.topic}-${index}`} className="flex min-w-0 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <SubjectChip subject={item.subject} />
+                  <SubjectChip subject={item.subject} colors={colors} />
                   <span className="tnum text-sm font-semibold text-ink">{item.minutes} min</span>
                   <span className="text-xs text-ink-subtle">{METHOD_LABEL[item.method]}</span>
                 </div>

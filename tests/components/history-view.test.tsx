@@ -121,6 +121,24 @@ describe("History list (F2)", () => {
     expect(colour(all[1])).toBe(colour(all[3]));
   });
 
+  it("draws the five sample subjects in five different colours and glyphs", async () => {
+    seedSessions(buildSampleSessions(TODAY, fixedNow()));
+    await renderHistoryApp();
+    const bySubject = new Map<string, { colour: string; glyph: string }>();
+    for (const row of rows()) {
+      const chip = row.querySelector("[data-subject-chip]");
+      const svg = chip?.querySelector<SVGElement>("svg");
+      bySubject.set((chip?.textContent ?? "").trim(), {
+        colour: svg?.style.color ?? "",
+        glyph: svg?.getAttribute("class") ?? "",
+      });
+    }
+    expect([...bySubject.keys()].sort()).toEqual(["Chemistry", "History", "Literature", "Mathematics", "Physics"]);
+    const values = [...bySubject.values()];
+    expect(new Set(values.map((value) => value.colour)).size).toBe(5);
+    for (const value of values) expect(value.colour).toMatch(/^var\(--subject-[1-8]\)$/);
+  });
+
   it("badges sample entries and leaves real ones unbadged", async () => {
     seedSessions([a, makeSession({ id: "sample_001", subject: "Mathematics" })]);
     await renderHistoryApp();

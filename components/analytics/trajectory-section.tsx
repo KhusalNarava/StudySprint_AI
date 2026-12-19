@@ -9,7 +9,7 @@ import {
   type ConfidenceTrajectory,
   type TrajectoryDirection,
 } from "@/lib/analytics";
-import { subjectColorVar } from "@/lib/subject-color";
+import { subjectColorVar, type SubjectColorMap } from "@/lib/subject-color";
 import { DIRECTION_LABEL, formatDelta, joinNames } from "./format";
 import { historyHref } from "./history-link";
 
@@ -24,6 +24,8 @@ type ReadyTrajectory = Extract<ConfidenceTrajectory, { status: "ready" }>;
 export interface TrajectorySectionProps {
   trajectories: readonly ConfidenceTrajectory[];
   windowSentence: string;
+  /** Colours for the subjects on screen (see subjectColorMap). */
+  colors?: SubjectColorMap;
 }
 
 /** One line saying what the trend shows. Only subjects with a ready trend are named. */
@@ -44,7 +46,7 @@ function trendHeadline(ready: readonly ReadyTrajectory[]): string {
  * Two to five sessions show "Building baseline". Neutral styling: the subject's own colour for every
  * direction, no red or green.
  */
-export function TrajectorySection({ trajectories, windowSentence }: TrajectorySectionProps) {
+export function TrajectorySection({ trajectories, windowSentence, colors }: TrajectorySectionProps) {
   const listed = trajectories.filter((item) => item.sessionsHave >= 2);
   const ready = listed.filter((item): item is ReadyTrajectory => item.status === "ready");
 
@@ -82,7 +84,7 @@ export function TrajectorySection({ trajectories, windowSentence }: TrajectorySe
         <ul className="flex flex-col divide-y divide-line">
           {listed.map((item) => (
             <li key={item.subjectKey} className="flex min-w-0 flex-col gap-2.5 py-3 first:pt-0 last:pb-0">
-              {item.status === "building_baseline" ? <BaselineRow item={item} /> : <TrajectoryReady item={item} />}
+              {item.status === "building_baseline" ? <BaselineRow item={item} colors={colors} /> : <TrajectoryReady item={item} colors={colors} />}
             </li>
           ))}
         </ul>
@@ -91,10 +93,10 @@ export function TrajectorySection({ trajectories, windowSentence }: TrajectorySe
   );
 }
 
-function SubjectName({ subject }: { subject: string }) {
+function SubjectName({ subject, colors }: { subject: string; colors?: SubjectColorMap }) {
   return (
     <p className="flex min-w-0 items-center gap-2 break-words font-semibold text-ink">
-      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(subject) }} />
+      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(subject, colors) }} />
       {subject}
     </p>
   );
@@ -105,12 +107,12 @@ function scalePercent(average: number): number {
   return Math.min(100, Math.max(0, ((average - 1) / 4) * 100));
 }
 
-function BaselineRow({ item }: { item: Extract<ConfidenceTrajectory, { status: "building_baseline" }> }) {
+function BaselineRow({ item, colors }: { item: Extract<ConfidenceTrajectory, { status: "building_baseline" }>; colors?: SubjectColorMap }) {
   const needed = Math.max(item.sessionsNeeded, 1);
-  const color = subjectColorVar(item.subject);
+  const color = subjectColorVar(item.subject, colors);
   return (
     <>
-      <SubjectName subject={item.subject} />
+      <SubjectName subject={item.subject} colors={colors} />
       {/* One small step per session still needed. Decorative: the sentence below says it in words. */}
       <div aria-hidden className="flex max-w-48 gap-1">
         {Array.from({ length: needed }, (_, step) => (
@@ -128,15 +130,15 @@ function BaselineRow({ item }: { item: Extract<ConfidenceTrajectory, { status: "
   );
 }
 
-function TrajectoryReady({ item }: { item: ReadyTrajectory }) {
+function TrajectoryReady({ item, colors }: { item: ReadyTrajectory; colors?: SubjectColorMap }) {
   const Icon = DIRECTION_ICON[item.direction];
   const before = scalePercent(item.previousAverage);
   const now = scalePercent(item.recentAverage);
-  const color = subjectColorVar(item.subject);
+  const color = subjectColorVar(item.subject, colors);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <SubjectName subject={item.subject} />
+        <SubjectName subject={item.subject} colors={colors} />
         <Badge variant="info" className="gap-1.5 text-sm">
           <Icon aria-hidden className="size-4" />
           {DIRECTION_LABEL[item.direction]}

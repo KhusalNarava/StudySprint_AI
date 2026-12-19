@@ -20,6 +20,7 @@ import {
 } from "@/lib/analytics";
 import { generateInsights, insightsEmptyReason } from "@/lib/insights";
 import { groupBySubject } from "@/lib/selectors";
+import { sessionSubjectColors } from "@/lib/subject-color";
 import { buildTakeaways } from "@/lib/takeaways";
 import { formatTime, formatWindowSentence, plural } from "./format";
 import { FreshnessSection } from "./freshness-section";
@@ -151,6 +152,7 @@ function AnalyticsContent({ today }: { today: string }) {
   const cards = generateInsights(state, today);
   const emptyReason = insightsEmptyReason(state, today);
   const takeaways = buildTakeaways(state, today);
+  const colors = sessionSubjectColors(state.sessions);
   const subjectNames = new Map(groupBySubject(state.sessions).map((group) => [group.subjectKey, group.subject]));
   const choices = WINDOW_CHOICES.includes(reportWindow.days)
     ? WINDOW_CHOICES
@@ -198,12 +200,12 @@ function AnalyticsContent({ today }: { today: string }) {
           ) : null}
         </SectionCard>
 
-        <MatrixSection matrix={matrix} />
+        <MatrixSection matrix={matrix} colors={colors} />
 
         {/* Two cards side by side on a wide screen, stacked on a phone. */}
         <div className="grid min-w-0 gap-section xl:grid-cols-2">
-          <FreshnessSection freshness={freshness} onRevise={(subject) => openNew({ subject })} />
-          <TrajectorySection trajectories={trajectories} windowSentence={windowSentence} />
+          <FreshnessSection freshness={freshness} onRevise={(subject) => openNew({ subject })} colors={colors} />
+          <TrajectorySection trajectories={trajectories} windowSentence={windowSentence} colors={colors} />
         </div>
 
         <InsightsSection cards={cards} emptyReason={emptyReason} subjectNames={subjectNames} />

@@ -8,7 +8,7 @@ import { SectionCard } from "@/components/system/section-card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { weakestSubject } from "@/lib/selectors";
-import { subjectColorVar } from "@/lib/subject-color";
+import { sessionSubjectColors, subjectColorVar, type SubjectColorMap } from "@/lib/subject-color";
 import { overallSyllabusPercent, syllabusReadiness } from "@/lib/syllabus";
 import type { Chapter } from "@/lib/types";
 import { ChapterChecklist } from "./chapter-checklist";
@@ -32,6 +32,7 @@ function SubjectItem({
   onToggle,
   weakest,
   today,
+  colors,
   onDelete,
 }: {
   row: SubjectRow;
@@ -39,6 +40,7 @@ function SubjectItem({
   onToggle: () => void;
   weakest: boolean;
   today: string;
+  colors: SubjectColorMap;
   onDelete: (chapter: Chapter) => void;
 }) {
   const { state } = useStudy();
@@ -56,7 +58,7 @@ function SubjectItem({
           className="group flex min-h-11 w-full items-center rounded-md text-left hover:bg-surface-3"
         >
           <span className="flex w-full items-center gap-2.5 text-sm font-medium text-ink">
-            <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(row.name) }} />
+            <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(row.name, colors) }} />
             <span className="min-w-0 flex-1 break-words">{summary}</span>
             <ChevronDown
               aria-hidden
@@ -70,7 +72,7 @@ function SubjectItem({
       {row.total > 0 ? (
         <SyllabusBar
           percent={row.percent}
-          color={subjectColorVar(row.name)}
+          color={subjectColorVar(row.name, colors)}
           label={`${row.name} syllabus`}
           valueText={`${row.done} of ${row.total} chapters done, ${row.percent}%`}
         />
@@ -96,6 +98,7 @@ export function SyllabusCard({ today }: { today: string }) {
   const [pendingDelete, setPendingDelete] = useState<Chapter | null>(null);
 
   const rows = useMemo(() => buildSubjectRows(state), [state]);
+  const colors = useMemo(() => sessionSubjectColors(state.sessions), [state.sessions]);
   const weakest = useMemo(() => weakestSubject(state.sessions, today)?.subject, [state.sessions, today]);
   const totalDone = rows.reduce((sum, row) => sum + row.done, 0);
   const totalChapters = rows.reduce((sum, row) => sum + row.total, 0);
@@ -150,6 +153,7 @@ export function SyllabusCard({ today }: { today: string }) {
                 onToggle={() => toggle(row.key)}
                 weakest={sameSubject(weakest, row.key)}
                 today={today}
+                colors={colors}
                 onDelete={setPendingDelete}
               />
             ))}

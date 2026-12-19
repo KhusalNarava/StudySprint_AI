@@ -6,7 +6,7 @@ import { SectionCard } from "@/components/system/section-card";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatAverage, type EffortConfidenceMatrix, type MatrixSubject } from "@/lib/analytics";
-import { subjectColorVar } from "@/lib/subject-color";
+import { subjectColorVar, type SubjectColorMap } from "@/lib/subject-color";
 import { describeMatrixReason, formatTime, matrixConclusion, plural } from "./format";
 import { historyHref } from "./history-link";
 import { QUADRANT_LABEL, QUADRANT_MEANING, QUADRANT_ORDER } from "./labels";
@@ -40,13 +40,13 @@ function Group({ subject }: { subject: MatrixSubject }) {
   );
 }
 
-function SubjectDot({ subject }: { subject: string }) {
+function SubjectDot({ subject, colors }: { subject: string; colors?: SubjectColorMap }) {
   return (
-    <span aria-hidden className="mr-2 inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(subject) }} />
+    <span aria-hidden className="mr-2 inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(subject, colors) }} />
   );
 }
 
-function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
+function MatrixTable({ matrix, colors }: { matrix: EffortConfidenceMatrix; colors?: SubjectColorMap }) {
   return (
     <table className="w-full table-fixed border-collapse text-left text-sm">
       <caption className="sr-only">
@@ -71,7 +71,7 @@ function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
             className="border-b border-line align-top transition-colors duration-fast ease-out last:border-b-0 hover:bg-surface-2"
           >
             <th scope="row" className="break-words py-3 pr-3 font-semibold text-ink">
-              <SubjectDot subject={subject.subject} />
+              <SubjectDot subject={subject.subject} colors={colors} />
               {subject.subject}
             </th>
             <td className="tnum py-3 pr-3 text-ink">{formatTime(subject.minutes)}</td>
@@ -91,13 +91,13 @@ function MatrixTable({ matrix }: { matrix: EffortConfidenceMatrix }) {
   );
 }
 
-function MatrixStack({ matrix, labelId }: { matrix: EffortConfidenceMatrix; labelId: string }) {
+function MatrixStack({ matrix, labelId, colors }: { matrix: EffortConfidenceMatrix; labelId: string; colors?: SubjectColorMap }) {
   return (
     <ul aria-labelledby={labelId} className="flex flex-col divide-y divide-line">
       {matrix.subjects.map((subject) => (
         <li key={subject.subjectKey} className="min-w-0 py-3 first:pt-0 last:pb-0">
           <p className="break-words font-semibold text-ink">
-            <SubjectDot subject={subject.subject} />
+            <SubjectDot subject={subject.subject} colors={colors} />
             {subject.subject}
           </p>
           <p className="mt-1 text-sm">
@@ -160,10 +160,12 @@ function Legend({ matrix }: { matrix: EffortConfidenceMatrix }) {
 
 export interface MatrixSectionProps {
   matrix: EffortConfidenceMatrix;
+  /** Colours for the subjects on screen (see subjectColorMap). */
+  colors?: SubjectColorMap;
 }
 
 /** Effort vs. confidence: the chart, the rule that decides "high" and "low" (in the ? popover), and the table. */
-export function MatrixSection({ matrix }: MatrixSectionProps) {
+export function MatrixSection({ matrix, colors }: MatrixSectionProps) {
   const tableLabelId = useId();
   const showChart = useMinWidth(CHART_MIN_WIDTH_PX);
   const wideChart = useMinWidth(WIDE_CHART_PX);
@@ -232,7 +234,7 @@ export function MatrixSection({ matrix }: MatrixSectionProps) {
                 aria-label={`Scatter chart with ${plural(matrix.subjects.length, "subject")}. The same numbers are in the table below.`}
                 className="min-w-0"
               >
-                <MatrixChart matrix={matrix} height={wideChart ? undefined : 240} compact={!wideChart} />
+                <MatrixChart matrix={matrix} colors={colors} height={wideChart ? undefined : 240} compact={!wideChart} />
               </div>
               {wideChart ? null : (
                 <p className="tnum text-xs text-ink-subtle">
@@ -252,7 +254,7 @@ export function MatrixSection({ matrix }: MatrixSectionProps) {
             <h3 id={tableLabelId} className="mb-2 text-sm font-semibold text-ink">
               Subjects in this window
             </h3>
-            {showTable ? <MatrixTable matrix={matrix} /> : <MatrixStack matrix={matrix} labelId={tableLabelId} />}
+            {showTable ? <MatrixTable matrix={matrix} colors={colors} /> : <MatrixStack matrix={matrix} labelId={tableLabelId} colors={colors} />}
           </div>
         </div>
       )}

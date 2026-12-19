@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { buildContextDigest } from "@/lib/context-digest";
 import { loadDailyGoal } from "@/lib/consistency";
+import { sessionSubjectColors } from "@/lib/subject-color";
 import { AskSection } from "./ask-section";
 import { DigestDisclosure } from "./digest-disclosure";
 import { PlanSection } from "./plan-section";
@@ -71,6 +72,7 @@ export function CoachView({ onAddEntry }: ViewProps) {
   }, [state, today, now, saved]);
   const preview = useMemo(() => (hydrated ? buildDigest() : null), [hydrated, buildDigest]);
 
+  const colors = useMemo(() => sessionSubjectColors(state.sessions), [state.sessions]);
   const subjects = useMemo(() => (preview ? preview.subjectBreakdown.map((row) => row.subject) : []), [preview]);
 
   const keepPlan = useCallback(
@@ -125,8 +127,8 @@ export function CoachView({ onAddEntry }: ViewProps) {
             />
           </Card>
         )}
-        <PlanSection buildDigest={buildDigest} saved={saved} onUse={keepPlan} onClear={clearPlan} />
-        <RebalanceSection buildDigest={buildDigest} saved={saved} onUse={keepPlan} />
+        <PlanSection buildDigest={buildDigest} saved={saved} onUse={keepPlan} onClear={clearPlan} colors={colors} />
+        <RebalanceSection buildDigest={buildDigest} saved={saved} onUse={keepPlan} colors={colors} />
         <AskSection buildDigest={buildDigest} subjects={subjects} onLogSession={onAddEntry} />
         <DigestDisclosure digest={preview} />
       </Stagger>

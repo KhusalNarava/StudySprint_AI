@@ -42,6 +42,22 @@ describe("subjectShares", () => {
     expect(shares[0].color).toMatch(/^var\(--subject-[1-8]\)$/);
   });
 
+  it("gives five subjects five different colours (Physics and Literature used to share one)", () => {
+    const names = ["Mathematics", "Physics", "Chemistry", "History", "Literature"];
+    const sessions = names.map((subject, index) => makeSession({ subject, date: "2026-12-18", minutes: 30 + index }));
+    const colours = subjectShares(sessions, window).map((share) => share.color);
+    expect(colours).toHaveLength(5);
+    expect(new Set(colours).size).toBe(5);
+  });
+
+  it("colours a subject the same when a filter or the window hides the others", () => {
+    const names = ["Mathematics", "Physics", "Chemistry", "History", "Literature"];
+    const all = names.map((subject) => makeSession({ subject, date: "2026-12-18", minutes: 30 }));
+    const old = names.slice(1).map((subject) => makeSession({ subject, date: "2026-11-01", minutes: 30 }));
+    const full = subjectShares(all, window).find((share) => share.subject === "Mathematics");
+    const narrow = subjectShares([all[0], ...old], window).find((share) => share.subject === "Mathematics");
+    expect(narrow?.color).toBe(full?.color);
+  });
   it("uses the first spelling, shown in Title Case", () => {
     const sessions = [
       makeSession({ subject: "data science", date: "2026-12-18", minutes: 10, createdAt: 5 }),

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { SubjectFreshness } from "@/lib/analytics";
 import { formatDisplayDate } from "@/lib/date";
-import { subjectColorVar } from "@/lib/subject-color";
+import { subjectColorVar, type SubjectColorMap } from "@/lib/subject-color";
 import { plural } from "./format";
 
 export interface FreshnessSectionProps {
@@ -15,10 +15,12 @@ export interface FreshnessSectionProps {
   freshness: readonly SubjectFreshness[];
   /** Opens the entry form with this subject already filled in. */
   onRevise: (subject: string) => void;
+  /** Colours for the subjects on screen (see subjectColorMap). */
+  colors?: SubjectColorMap;
 }
 
 /** Estimated revision freshness per subject, with a Revise action. Always labelled an estimate. */
-export function FreshnessSection({ freshness, onRevise }: FreshnessSectionProps) {
+export function FreshnessSection({ freshness, onRevise, colors }: FreshnessSectionProps) {
   const least = freshness[0];
   return (
     <SectionCard
@@ -56,7 +58,7 @@ export function FreshnessSection({ freshness, onRevise }: FreshnessSectionProps)
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="flex min-w-0 items-center gap-2 break-words font-semibold text-ink">
-                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(item.subject) }} />
+                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectColorVar(item.subject, colors) }} />
                     {item.subject}
                   </p>
                   <p className="tnum shrink-0 text-sm text-ink-muted">{item.freshness} of 100</p>
@@ -70,7 +72,7 @@ export function FreshnessSection({ freshness, onRevise }: FreshnessSectionProps)
                   aria-valuetext={`${item.freshness} out of 100 (estimate)`}
                   className="mt-2"
                 >
-                  <GrowBar value={item.freshness / 100} tone="subject" color={subjectColorVar(item.subject)} index={index} />
+                  <GrowBar value={item.freshness / 100} tone="subject" color={subjectColorVar(item.subject, colors)} index={index} />
                 </div>
                 <p className="mt-2 text-xs text-ink-subtle">
                   Last studied {formatDisplayDate(item.lastStudiedDate)} ({plural(item.daysSince, "day")} ago). Latest

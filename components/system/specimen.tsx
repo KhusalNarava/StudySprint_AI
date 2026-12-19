@@ -21,9 +21,10 @@ import { ICON_STROKE } from "./icons";
 import { AnimatedRing, CountUp, DrawCheck, GrowBar, MotionProvider, Stagger } from "./motion";
 import { PageHeader } from "./page-header";
 import { SectionCard } from "./section-card";
-import { subjectColor } from "./subject-color";
+import { subjectColor, subjectColorMap } from "./subject-color";
 
 const SUBJECTS = ["Mathematics", "Physics", "Chemistry", "Biology", "History", "English", "Art", "Economics"];
+const SUBJECT_COLORS = subjectColorMap(SUBJECTS);
 
 function Inner() {
   const { toast } = useToast();
@@ -88,12 +89,12 @@ function Inner() {
           }
           lift={false}
         >
-          <ChartFrame legend={SUBJECTS.slice(0, 4).map((label) => ({ label, color: subjectColor(label) }))}>
+          <ChartFrame legend={SUBJECTS.slice(0, 4).map((label) => ({ label, color: subjectColor(label, SUBJECT_COLORS) }))}>
             <div className="flex flex-col gap-3">
               {SUBJECTS.slice(0, 4).map((name, i) => (
                 <div key={name} className="flex items-center gap-3 text-sm">
                   <span className="w-28 shrink-0 text-ink-muted">{name}</span>
-                  <GrowBar value={[0.9, 0.62, 0.4, 0.22][i]} tone="subject" color={subjectColor(name)} index={i} className="h-2" />
+                  <GrowBar value={[0.9, 0.62, 0.4, 0.22][i]} tone="subject" color={subjectColor(name, SUBJECT_COLORS)} index={i} className="h-2" />
                 </div>
               ))}
             </div>
@@ -145,7 +146,7 @@ function Inner() {
             <div className="mt-4 flex flex-wrap gap-2">
               {SUBJECTS.map((s) => (
                 <Badge key={s}>
-                  <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: subjectColor(s) }} />
+                  <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: subjectColor(s, SUBJECT_COLORS) }} />
                   {s}
                 </Badge>
               ))}

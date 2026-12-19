@@ -21,6 +21,7 @@ import {
 } from "@/lib/selectors";
 import { RECOVERY_KEY } from "@/lib/storage";
 import { isSampleSession } from "@/lib/store";
+import { sessionSubjectColors } from "@/lib/subject-color";
 import type { StudySession } from "@/lib/types";
 import { DataControls, SampleBanner, useDataActions } from "./data-controls";
 import { describeSession, formatDisplayDate } from "./format";
@@ -110,6 +111,7 @@ export function HistoryView() {
   if (!hydrated) return <HistorySkeleton />;
 
   const total = state.sessions.length;
+  const colors = sessionSubjectColors(state.sessions);
   const subjects = groupBySubject(state.sessions).map((group) => ({
     key: group.subjectKey,
     label: group.subject,
@@ -234,6 +236,7 @@ export function HistoryView() {
                 sessions={visible}
                 today={today}
                 highlightIds={highlightIds}
+                colors={colors}
                 onHighlightDone={clearHighlight}
                 onEdit={(session) => openEdit(session.id)}
                 onDelete={handleDelete}

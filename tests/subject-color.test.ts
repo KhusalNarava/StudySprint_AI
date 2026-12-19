@@ -3,7 +3,9 @@ import { makeSubjectKey } from "../lib/schemas";
 import {
   SUBJECT_COLOR_SLOTS,
   normaliseSubjectDisplay,
+  sessionSubjectColors,
   subjectColorIndex,
+  subjectColorMap,
   subjectColorVar,
 } from "../lib/subject-color";
 
@@ -60,9 +62,7 @@ describe("subjectColorIndex and subjectColorVar", () => {
 
   it("uses more than one slot across common subjects", () => {
     const slots = new Set(
-      ["Mathematics", "Physics", "Chemistry", "History", "Literature", "Biology", "Geography", "Economics"].map(
-        subjectColorIndex,
-      ),
+      ["Mathematics", "Physics", "Chemistry", "History", "Literature", "Biology", "Geography", "Economics"].map((subject) => subjectColorIndex(subject)),
     );
     expect(slots.size).toBeGreaterThanOrEqual(4);
   });
@@ -72,5 +72,64 @@ describe("subjectColorIndex and subjectColorVar", () => {
       expect(subjectColorVar(text)).toBe(`var(--subject-${subjectColorIndex(text) + 1})`);
       expect(subjectColorVar(text)).toMatch(/^var\(--subject-[1-8]\)$/);
     }
+  });
+});
+
+describe("subjectColorMap", () => {
+  const SAMPLE = ["Mathematics", "Physics", "Chemistry", "History", "Literature"];
+
+  it("gives the five sample subjects five different slots", () => {
+    // Before the map, Physics and Literature shared a slot, and so did Mathematics and Chemistry.
+    expect(new Set(SAMPLE.map((name) => subjectColorIndex(name))).size).toBeLessThan(5);
+    const map = subjectColorMap(SAMPLE);
+    expect(new Set(SAMPLE.map((name) => subjectColorIndex(name, map))).size).toBe(5);
+  });
+
+  it("is the same for any input order, spelling and repeat", () => {
+    const expected = subjectColorMap(SAMPLE);
+    const shuffled = subjectColorMap(["  LITERATURE ", "physics", "History", "Chemistry", "mathematics", "Physics"]);
+    expect([...shuffled].sort()).toEqual([...expected].sort());
+  });
+
+  it("keeps the plain hash slot when nothing clashes", () => {
+    const map = subjectColorMap(["Mathematics"]);
+    expect(subjectColorIndex("Mathematics", map)).toBe(subjectColorIndex("Mathematics"));
+  });
+
+  it("a new subject does not move a subject that was alone on its slot", () => {
+    const base = subjectColorMap(SAMPLE);
+    const plain = (name: string) => subjectColorIndex(name);
+    const alone = SAMPLE.filter((name) => SAMPLE.filter((other) => plain(other) === plain(name)).length === 1);
+    expect(alone.length).toBeGreaterThan(0);
+    // A new name whose plain slot is not used by any sample subject.
+    const fresh = ["Biology", "Geography", "Economics", "Art", "Music", "Latin", "Drama", "Law"].find(
+      (name) => !SAMPLE.some((other) => plain(other) === plain(name)),
+    );
+    expect(fresh).toBeDefined();
+    const withFresh = subjectColorMap([...SAMPLE, fresh as string]);
+    for (const name of alone) expect(subjectColorIndex(name, withFresh)).toBe(subjectColorIndex(name, base));
+  });
+
+  it("uses every slot once for 8 subjects, and stays in range beyond 8", () => {
+    const eight = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    expect(new Set(subjectColorMap(eight).values()).size).toBe(8);
+    const many = subjectColorMap([...eight, "i", "j", "k", "l"]);
+    expect(many.size).toBe(12);
+    for (const slot of many.values()) {
+      expect(slot).toBeGreaterThanOrEqual(0);
+      expect(slot).toBeLessThan(SUBJECT_COLOR_SLOTS);
+    }
+  });
+
+  it("falls back to the plain hash for a subject that is not in the map", () => {
+    const map = subjectColorMap(SAMPLE);
+    expect(subjectColorIndex("Geography", map)).toBe(subjectColorIndex("Geography"));
+    expect(subjectColorVar("Geography", map)).toBe(subjectColorVar("Geography"));
+    expect(subjectColorIndex("Geography", new Map())).toBe(subjectColorIndex("Geography"));
+  });
+
+  it("builds the map from session subject keys", () => {
+    const map = sessionSubjectColors(SAMPLE.map((name) => ({ subjectKey: name.toLowerCase() })));
+    expect(new Set(map.values()).size).toBe(5);
   });
 });

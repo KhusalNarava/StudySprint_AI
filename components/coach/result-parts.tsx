@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { PlanResult, RebalanceResult } from "@/lib/ai/schemas";
+import type { SubjectColorMap } from "@/lib/subject-color";
 import type { CoachNotice } from "./use-coach-request";
 import { PlanDays, planMinutes } from "./plan-days";
 
@@ -55,11 +56,13 @@ export function PlanBody({
   plan,
   source,
   notice = null,
+  colors,
   children,
 }: {
   plan: PlanResult | RebalanceResult;
   source: "ai" | "local";
   notice?: CoachNotice;
+  colors?: SubjectColorMap;
   children?: ReactNode;
 }) {
   return (
@@ -81,7 +84,7 @@ export function PlanBody({
           ))}
         </ul>
       ) : null}
-      <PlanDays days={plan.days} />
+      <PlanDays days={plan.days} colors={colors} />
       {children}
     </div>
   );
