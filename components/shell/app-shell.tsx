@@ -170,7 +170,7 @@ export function AppShell({ onAddEntry }: AppShellProps) {
                           strokeWidth={isActive ? ICON_STROKE_ACTIVE : ICON_STROKE}
                         />
                       </span>
-                      <span className="relative min-w-0 leading-tight">{view.label}</span>
+                      <span className="relative min-w-0 whitespace-nowrap leading-tight">{view.label}</span>
                     </a>
                   </li>
                 );
