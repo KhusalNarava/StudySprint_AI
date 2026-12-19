@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { buildSampleSessions } from "@/lib/sample-data";
+import { buildSampleSessions, buildSampleSyllabus } from "@/lib/sample-data";
 import { isSampleSession } from "@/lib/store";
 import type { StudySession } from "@/lib/types";
 import { sessionsLabel } from "./format";
@@ -40,7 +40,8 @@ export function useDataActions(): DataActions {
   const realCount = state.sessions.length - sampleCount;
 
   function loadSample(sessions: StudySession[]) {
-    dispatch({ type: "LOAD_SAMPLE_DATA", sessions });
+    // The sample chapters (sample_ch_...) load with the sessions, so Workspace, History and Analytics all show them.
+    dispatch({ type: "LOAD_SAMPLE_DATA", sessions, syllabus: buildSampleSyllabus() });
     toast({
       title: "Sample data loaded",
       description: `${sessionsLabel(sessions.length)} of fictional data added. You can remove them any time.`,
