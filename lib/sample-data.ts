@@ -5,7 +5,7 @@
 
 import { addLocalDays } from "./date";
 import { makeSubjectKey } from "./schemas";
-import type { Confidence, StudySession } from "./types";
+import type { Chapter, Confidence, StudySession, Syllabus } from "./types";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -66,4 +66,26 @@ export function buildSampleSessions(todayKey: string, now: Date): StudySession[]
       updatedAt: createdAt,
     };
   });
+}
+
+// Sample chapters: 3 or 4 per subject with mixed progress (done, started, not started).
+// Ids start with "sample_" so removing the sample data removes them too. Keys are subject keys.
+const SAMPLE_CHAPTERS: ReadonlyArray<readonly [subject: string, titles: ReadonlyArray<readonly [string, number]>]> = [
+  ["Mathematics", [["Functions", 100], ["Linear algebra", 100], ["Calculus basics", 70], ["Probability", 0]]],
+  ["Physics", [["Kinematics", 100], ["Waves", 55], ["Optics", 30]]],
+  ["Chemistry", [["Periodic table", 100], ["Bonding", 80], ["Reactions", 25], ["Organic basics", 0]]],
+  ["History", [["Industrial era", 100], ["World wars", 40], ["Post-war world", 0]]],
+  ["Literature", [["Poetry", 100], ["Essay structure", 50], ["Drama", 0]]],
+];
+
+export function buildSampleSyllabus(): Syllabus {
+  const syllabus: Syllabus = {};
+  let counter = 0;
+  for (const [subject, chapters] of SAMPLE_CHAPTERS) {
+    syllabus[makeSubjectKey(subject)] = chapters.map(([title, progress]): Chapter => {
+      counter += 1;
+      return { id: `sample_ch_${String(counter).padStart(3, "0")}`, title, progress };
+    });
+  }
+  return syllabus;
 }
