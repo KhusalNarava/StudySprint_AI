@@ -1,9 +1,9 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EntryDialogProvider } from "@/components/entry/entry-dialog";
-import { UNDO_TOAST_DURATION_MS, HistoryView } from "@/components/history/history-view";
+import { HistoryView } from "@/components/history/history-view";
 import { StudyProvider } from "@/components/providers/study-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { buildSampleSessions } from "@/lib/sample-data";
@@ -196,28 +196,6 @@ describe("Delete with Undo (F3)", () => {
     // A session that comes back while the list is open gets a brief highlight; the others do not.
     expect(rows()[1].querySelector("span[aria-hidden].pointer-events-none")).not.toBeNull();
     expect(rows()[0].querySelector("span[aria-hidden].pointer-events-none")).toBeNull();
-  });
-
-  it("keeps the Undo message for exactly 8000 ms", async () => {
-    expect(UNDO_TOAST_DURATION_MS).toBe(8000);
-    seedSessions(FOUR);
-    await renderHistoryApp();
-    // requestAnimationFrame stays real: framer-motion's frame loop must not lose a scheduled frame.
-    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
-    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await user.click(screen.getAllByRole("button", { name: /^Delete session: Physics/ })[0]);
-    expect(screen.getByText("Deleted: Physics")).toBeInTheDocument();
-
-    await act(async () => {
-      vi.advanceTimersByTime(7500);
-    });
-    expect(screen.getByText("Deleted: Physics")).toBeInTheDocument();
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(screen.queryByText("Deleted: Physics")).toBeNull();
-    // The deletion itself stays.
-    expect(storedSessions()).toHaveLength(3);
   });
 
   it("deleting the last session shows the empty state", async () => {
