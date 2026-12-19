@@ -22,6 +22,9 @@ export const MAX_PLAN_HISTORY = 10;
 // Most sessions kept in one browser (CONFLICT_LOG D6). Far above real use; keeps History and storage fast.
 export const MAX_STORED_SESSIONS = 5000;
 export const MAX_PLAN_ITEMS = 100;
+export const MAX_CHAPTER_TITLE_LENGTH = 100;
+export const MAX_CHAPTERS_PER_SUBJECT = 100;
+export const MAX_SYLLABUS_SUBJECTS = 200;
 export const MIN_FOCUS_PRESET_MINUTES = 1;
 export const MAX_FOCUS_PRESET_MINUTES = 240;
 export const MIN_ANALYTICS_WINDOW_DAYS = 1;
@@ -319,6 +322,7 @@ export const StudySessionSchema = z
     verifiedConfidence: ConfidenceSchema.optional(),
     auditNote: z.string().max(MAX_NOTE_LENGTH).optional(),
     auditAt: TimestampSchema.optional(),
+    chapterId: IdSchema.optional(),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema,
   })
@@ -426,6 +430,29 @@ export const PreferencesSchema = z.object({
     .max(MAX_ANALYTICS_WINDOW_DAYS),
 });
 
+export const ChapterSchema = z.object({
+  id: IdSchema,
+  title: z.string().min(1).max(MAX_CHAPTER_TITLE_LENGTH).refine(isSafeText, { error: UNSAFE_MESSAGE }),
+  progress: z.number().int().min(0).max(100),
+});
+
+// Optional and additive. Keys are subject keys; chapter ids are unique across the whole syllabus.
+export const SyllabusSchema = z
+  .record(z.string().min(1).max(MAX_SUBJECT_LENGTH), z.array(ChapterSchema).max(MAX_CHAPTERS_PER_SUBJECT))
+  .refine((syllabus) => Object.keys(syllabus).length <= MAX_SYLLABUS_SUBJECTS, {
+    error: "Too many subjects in the syllabus.",
+  })
+  .refine((syllabus) => Object.keys(syllabus).every((key) => key === makeSubjectKey(key)), {
+    error: "Syllabus keys must be subject keys.",
+  })
+  .refine(
+    (syllabus) => {
+      const ids = Object.values(syllabus).flatMap((chapters) => chapters.map((chapter) => chapter.id));
+      return new Set(ids).size === ids.length;
+    },
+    { error: "Chapter ids must be unique." },
+  );
+
 export const STORAGE_SCHEMA_VERSION = 1;
 
 export const StudySprintStateSchema = z
@@ -438,6 +465,7 @@ export const StudySprintStateSchema = z
     planHistory: z.array(AdaptivePlanSchema).max(MAX_PLAN_HISTORY),
     focusTimer: FocusTimerStateSchema,
     preferences: PreferencesSchema,
+    syllabus: SyllabusSchema.optional(),
   })
   .refine((state) => new Set(state.sessions.map((session) => session.id)).size === state.sessions.length, {
     error: "Session ids must be unique.",

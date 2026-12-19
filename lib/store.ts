@@ -13,6 +13,7 @@ import {
   MAX_WEAKNESS_NOTES,
   PreferencesSchema,
   StudySessionSchema,
+  SyllabusSchema,
   WeaknessNoteSchema,
   ExamProfileSchema,
   WeeklyGoalMinutesSchema,
@@ -23,6 +24,7 @@ import {
 } from "./schemas";
 import type { StudyEntryData } from "./schemas";
 import { createInitialState } from "./storage";
+import { addChapters, applyChapterProgress, findChapter, removeChapter, setChapterProgress } from "./syllabus";
 import type {
   AdaptivePlan,
   AdaptivePlanItem,
@@ -31,6 +33,7 @@ import type {
   FocusTimerState,
   StudySession,
   StudySprintState,
+  Syllabus,
   WeaknessNote,
 } from "./types";
 
@@ -44,7 +47,8 @@ export function isSessionLimitReached(state: Pick<StudySprintState, "sessions">)
 }
 
 export type StudyAction =
-  | { type: "ADD_SESSION"; session: StudySession }
+  // chapterProgress: the "Chapter progress now" value. With session.chapterId it raises that chapter, never lowers it.
+  | { type: "ADD_SESSION"; session: StudySession; chapterProgress?: number }
   | { type: "UPDATE_SESSION"; sessionId: string; patch: Partial<StudySession> }
   | { type: "DELETE_SESSION"; sessionId: string }
   | { type: "RESTORE_SESSION"; session: StudySession }
@@ -67,7 +71,10 @@ export type StudyAction =
     }
   | { type: "SET_FOCUS_TIMER_PREFERENCES"; patch: Partial<FocusTimerState> }
   | { type: "SET_PREFERENCES"; patch: Partial<StudySprintState["preferences"]> }
-  | { type: "LOAD_SAMPLE_DATA"; sessions: StudySession[] }
+  | { type: "ADD_CHAPTERS"; subjectKey: string; input: string }
+  | { type: "REMOVE_CHAPTER"; chapterId: string }
+  | { type: "SET_CHAPTER_PROGRESS"; chapterId: string; progress: number }
+  | { type: "LOAD_SAMPLE_DATA"; sessions: StudySession[]; syllabus?: Syllabus }
   | { type: "REMOVE_SAMPLE_DATA" }
   | { type: "CLEAR_ALL_DATA" };
 
@@ -177,8 +184,40 @@ function reduceUpdateSession(
     auditAt: has("auditAt") ? patch.auditAt : existing.auditAt,
     updatedAt: now.getTime(),
   };
+  // A chapter belongs to one subject, so a new subject drops the link. Progress is never recalculated here.
+  if (candidate.subjectKey !== existing.subjectKey) delete candidate.chapterId;
   const parsed = StudySessionSchema.safeParse(candidate);
   return parsed.success ? replaceSession(state, parsed.data) : state;
+}
+
+// The syllabus without the sample chapters. Undefined when nothing is left, so a saved state with no
+// chapters of its own looks like it did before sample data was loaded.
+function withoutSampleChapters(syllabus: Syllabus | undefined): Syllabus | undefined {
+  const kept = Object.entries(syllabus ?? {})
+    .map(([key, chapters]) => [key, chapters.filter((chapter) => !chapter.id.startsWith(SAMPLE_ID_PREFIX))] as const)
+    .filter(([, chapters]) => chapters.length > 0);
+  return kept.length === 0 ? undefined : Object.fromEntries(kept);
+}
+
+// A new session that names a chapter. The chapter must belong to the same subject, otherwise the link is
+// dropped and the session is saved without it. A progress value only raises the chapter; it never lowers it.
+function reduceAddChapterSession(
+  state: StudySprintState,
+  session: StudySession,
+  chapterProgress: number | undefined,
+): StudySprintState {
+  const found = session.chapterId === undefined ? null : findChapter(state.syllabus, session.chapterId);
+  if (!found || found.subjectKey !== session.subjectKey) {
+    const withoutLink: StudySession = { ...session };
+    delete withoutLink.chapterId;
+    return { ...state, sessions: [...state.sessions, withoutLink] };
+  }
+  const syllabus = chapterProgress === undefined ? state.syllabus : applyChapterProgress(state.syllabus, found.chapter.id, chapterProgress);
+  return {
+    ...state,
+    sessions: [...state.sessions, session],
+    ...(syllabus === undefined ? {} : { syllabus }),
+  };
 }
 
 function reduceSaveWeaknessNote(state: StudySprintState, note: WeaknessNote): StudySprintState {
@@ -234,7 +273,30 @@ function reduceSetActivePlan(state: StudySprintState, plan: AdaptivePlan): Study
   };
 }
 
-function reduceLoadSample(state: StudySprintState, sessions: StudySession[], now: Date): StudySprintState {
+// Sample chapters are added next to the student's own. Ids that exist are skipped. Anything that would make
+// the syllabus invalid (too many chapters, a bad record) is dropped on its own; the sessions still load.
+function mergeSampleSyllabus(current: Syllabus | undefined, sample: Syllabus | undefined): Syllabus | undefined {
+  if (!sample || typeof sample !== "object") return current;
+  let merged: Syllabus = { ...(current ?? {}) };
+  const known = new Set(Object.values(merged).flatMap((chapters) => chapters.map((chapter) => chapter.id)));
+  for (const [key, chapters] of Object.entries(sample)) {
+    if (!Array.isArray(chapters)) continue;
+    const fresh = chapters.filter((chapter) => chapter && !known.has(chapter.id));
+    if (fresh.length === 0) continue;
+    for (const chapter of fresh) known.add(chapter.id);
+    const own = Object.prototype.hasOwnProperty.call(merged, key) ? (merged[key] ?? []) : [];
+    merged = { ...merged, [key]: [...own, ...fresh] };
+  }
+  const parsed = SyllabusSchema.safeParse(merged);
+  return parsed.success ? parsed.data : current;
+}
+
+function reduceLoadSample(
+  state: StudySprintState,
+  sessions: StudySession[],
+  now: Date,
+  sampleSyllabus?: Syllabus,
+): StudySprintState {
   if (!Array.isArray(sessions)) return state;
   const todayKey = todayLocalKey(now);
   const seen = new Set(state.sessions.map((session) => session.id));
@@ -247,10 +309,12 @@ function reduceLoadSample(state: StudySprintState, sessions: StudySession[], now
     added.push(checked);
   }
   if (added.length === 0) return state;
+  const syllabus = mergeSampleSyllabus(state.syllabus, sampleSyllabus);
   return {
     ...state,
     sessions: [...state.sessions, ...added],
     preferences: { ...state.preferences, hasLoadedSampleData: true },
+    ...(syllabus === undefined ? {} : { syllabus }),
   };
 }
 
@@ -265,7 +329,22 @@ export function reduce(
       const checked = checkedSession(action.session, todayLocalKey(now));
       if (isSessionLimitReached(state)) return state;
       if (!checked || state.sessions.some((session) => session.id === checked.id)) return state;
-      return { ...state, sessions: [...state.sessions, checked] };
+      if (action.type === "RESTORE_SESSION" || checked.chapterId === undefined) {
+        return { ...state, sessions: [...state.sessions, checked] };
+      }
+      return reduceAddChapterSession(state, checked, action.chapterProgress);
+    }
+    case "ADD_CHAPTERS": {
+      const syllabus = addChapters(state.syllabus, action.subjectKey, action.input);
+      return syllabus === state.syllabus || syllabus === undefined ? state : { ...state, syllabus };
+    }
+    case "REMOVE_CHAPTER": {
+      const syllabus = removeChapter(state.syllabus, action.chapterId);
+      return syllabus === state.syllabus || syllabus === undefined ? state : { ...state, syllabus };
+    }
+    case "SET_CHAPTER_PROGRESS": {
+      const syllabus = setChapterProgress(state.syllabus, action.chapterId, action.progress);
+      return syllabus === state.syllabus || syllabus === undefined ? state : { ...state, syllabus };
     }
     case "UPDATE_SESSION":
       return reduceUpdateSession(state, action.sessionId, action.patch, now);
@@ -311,14 +390,21 @@ export function reduce(
       return next.success ? { ...state, preferences: next.data } : state;
     }
     case "LOAD_SAMPLE_DATA":
-      return reduceLoadSample(state, action.sessions, now);
+      return reduceLoadSample(state, action.sessions, now, action.syllabus);
     case "REMOVE_SAMPLE_DATA": {
-      if (!state.sessions.some(isSampleSession)) return state;
-      return {
+      const hasSampleChapters = Object.values(state.syllabus ?? {}).some((chapters) =>
+        chapters.some((chapter) => chapter.id.startsWith(SAMPLE_ID_PREFIX)),
+      );
+      if (!state.sessions.some(isSampleSession) && !hasSampleChapters) return state;
+      const next: StudySprintState = {
         ...state,
         sessions: state.sessions.filter((session) => !isSampleSession(session)),
         preferences: { ...state.preferences, hasLoadedSampleData: false },
       };
+      const syllabus = withoutSampleChapters(state.syllabus);
+      if (syllabus === undefined) delete next.syllabus;
+      else next.syllabus = syllabus;
+      return next;
     }
     case "CLEAR_ALL_DATA":
       return createInitialState();

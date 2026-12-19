@@ -17,9 +17,19 @@ export interface StudySession {
   verifiedConfidence?: Confidence;
   auditNote?: string;
   auditAt?: number;
+  chapterId?: string; // Optional link to a chapter in the subject's syllabus
   createdAt: number; // Epoch milliseconds
   updatedAt: number;
 }
+
+export interface Chapter {
+  id: string;
+  title: string; // 1..100 chars
+  progress: number; // Integer, 0..100. 100 means done.
+}
+
+// Chapters per subject, keyed by subjectKey. A missing subject means no chapters.
+export type Syllabus = { [subjectKey: string]: Chapter[] };
 
 export interface WeaknessNote {
   id: string;
@@ -84,6 +94,7 @@ export interface StudySprintState {
     hasLoadedSampleData: boolean;
     analyticsWindowDays: number; // Default 30
   };
+  syllabus?: Syllabus; // Optional and additive: missing equals no chapters
 }
 
 export interface ContextDigest {
