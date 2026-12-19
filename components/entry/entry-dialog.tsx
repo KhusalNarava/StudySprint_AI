@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { isFutureDate, isValidDateKey } from "@/lib/date";
+import { currentStreak, loadDailyGoal } from "@/lib/consistency";
 import { NEW_SESSION_TITLE } from "@/lib/labels";
 import { MAX_STORED_SESSIONS, type StudyEntryData } from "@/lib/schemas";
 import { subjectSuggestions } from "@/lib/selectors";
@@ -154,6 +155,10 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
           },
         },
       });
+      if (celebrated.daily) {
+        const streak = Math.max(currentStreak([...state.sessions, session], today, loadDailyGoal()), 1);
+        toast({ title: `Daily goal complete - ${streak}-day streak`, tone: "success" });
+      }
       close();
       return;
     }
