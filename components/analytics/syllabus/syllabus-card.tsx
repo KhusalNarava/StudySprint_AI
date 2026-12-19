@@ -66,12 +66,15 @@ function SubjectItem({
           </span>
         </button>
       </h3>
-      <SyllabusBar
-        percent={row.percent}
-        color={subjectColorVar(row.name)}
-        label={`${row.name} syllabus`}
-        valueText={`${row.done} of ${row.total} chapters done, ${row.percent}%`}
-      />
+      {/* No bar without chapters: there is no progress to show, and an empty bar would only add a 0%. */}
+      {row.total > 0 ? (
+        <SyllabusBar
+          percent={row.percent}
+          color={subjectColorVar(row.name)}
+          label={`${row.name} syllabus`}
+          valueText={`${row.done} of ${row.total} chapters done, ${row.percent}%`}
+        />
+      ) : null}
       {readiness ? <ReadinessLine subjectName={row.name} readiness={readiness} weakest={weakest} /> : null}
       <div id={panelId}>
         {open ? (
