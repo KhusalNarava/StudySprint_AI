@@ -86,7 +86,7 @@ for (const scheme of SCHEMES) {
       await gotoView(page, "coach");
       await scan(page, "coach-sample", found);
       await page.getByRole("region", { name: "This week's plan" }).getByRole("button", { name: "Build my plan" }).click();
-      await expect(page.getByText("Local guidance (no AI key)").first()).toBeVisible();
+      await expect(page.getByText("Offline guidance").first()).toBeVisible();
       await scan(page, "coach-plan", found);
 
       await gotoView(page, "timer");
@@ -225,7 +225,7 @@ for (const scheme of SCHEMES) {
       await goAndSettle(page, "coach");
       checkStops("coach", await walk(page));
       await page.getByRole("region", { name: "This week's plan" }).getByRole("button", { name: "Build my plan" }).click();
-      await expect(page.getByText("Local guidance (no AI key)").first()).toBeVisible();
+      await expect(page.getByText("Offline guidance").first()).toBeVisible();
       checkStops("coach, plan built", await walk(page));
       await goAndSettle(page, "timer");
       checkStops("timer", await walk(page));

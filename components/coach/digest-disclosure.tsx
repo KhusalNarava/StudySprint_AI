@@ -23,7 +23,13 @@ export function describeDigest(digest: ContextDigest): string[] {
     lines.push("Your daily goal, how many subjects you studied today and your streak.");
   }
   if (digest.examProfile) {
-    lines.push("Your exam details: name, date, days left, target, study intensity and daily minutes.");
+    const exam = digest.examProfile;
+    const date = exam.examDate ?? "no date set";
+    const left =
+      exam.daysRemaining === null
+        ? "days left not set"
+        : `${exam.daysRemaining} ${exam.daysRemaining === 1 ? "day" : "days"} left`;
+    lines.push(`Exam: ${exam.examName}. Date: ${date}. ${left}.`);
   }
   if (digest.syllabus && digest.syllabus.length > 0) {
     lines.push("Chapters done and left for each subject.");

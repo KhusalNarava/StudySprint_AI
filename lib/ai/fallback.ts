@@ -48,11 +48,17 @@ export function prioritiseSubjects(digest: ContextDigest): SubjectRow[] {
   });
 }
 
+// 1-2 rebuild with worked examples, 3 targeted practice, 4-5 timed recall.
 function methodFor(confidence: number): StudyMethod {
   if (confidence <= 2) return "rebuild";
-  if (confidence <= 3) return "guided_practice";
-  if (confidence <= 4) return "focused_drill";
+  if (confidence < 4) return "guided_practice";
   return "timed_recall";
+}
+
+// Catch-up keeps weak and neglected subjects. A strong subject (confidence 4-5, studied in the last 2 days) is trimmed when someone else still needs the minutes.
+function needySubjects(subjects: readonly SubjectRow[]): SubjectRow[] {
+  const needy = subjects.filter((row) => row.daysInactive >= NEGLECT_DAYS || row.averageConfidence < 4);
+  return needy.length > 0 ? needy : [...subjects];
 }
 
 function weakTopic(digest: ContextDigest, row: SubjectRow): string {
@@ -151,18 +157,19 @@ function buildWeek(digest: ContextDigest, catchUp: boolean): Week {
   if (goalMet && catchUp) return { days: [], warnings: noDataWarnings(digest), total: 0, goalMet };
 
   // A rest day: the goal is met and the student studied the last 3 days in a row. It is today if they have not studied yet.
+  const pool = catchUp ? needySubjects(subjects) : subjects;
   const streak = digest.studyToday?.currentStreak ?? 0;
   const restIndex = !goalMet || streak < 3 || horizon < 3 ? -1 : digest.studyToday?.goalMet ? 1 : 0;
   const active = Array.from({ length: horizon }, (_, i) => i).filter((i) => i !== restIndex);
 
-  const revision = subjects.length >= 2 ? revisionSubject(subjects) : undefined;
+  const revision = pool.length >= 2 ? revisionSubject(pool) : undefined;
   // shortcut: a nearly met goal still gets a light plan every day, because yesterday's minutes leave the 7 day window; upgrade when the digest carries per day minutes.
   const weekMinutes = Math.max(remaining, MAINTENANCE_MINUTES * active.length);
   const revisionMinutes = revision && weekMinutes >= 60 ? REVISION_MINUTES : 0;
   const target = weekMinutes - revisionMinutes;
 
   // A revision subject gets its own slot, so the rotation leaves it out when other subjects remain.
-  const rotation = revisionMinutes > 0 && subjects.length >= 3 ? subjects.filter((row) => row !== revision) : subjects;
+  const rotation = revisionMinutes > 0 && pool.length >= 3 ? pool.filter((row) => row !== revision) : pool;
   const maxBlocks = Math.min(MAX_BLOCKS, rotation.length);
   const examDaily = digest.examProfile?.dailyAvailableMinutes ?? 0;
   const dayCap = Math.min(maxBlocks * MAX_BLOCK_MINUTES, examDaily > 0 ? Math.max(MIN_PLAN_BLOCK, examDaily) : MAX_DAILY_MINUTES);
@@ -258,15 +265,64 @@ export function fallbackPlan(digest: ContextDigest): PlanResult {
   return { mode: "plan", summary, days: week.days, warnings: week.warnings.slice(0, 3) };
 }
 
+function labelSubject(name: string): string {
+  return cleanText(name, 60) || "Study block";
+}
+
+// Even split (before) versus the minutes the catch-up actually assigns (after).
+export function triageNote(digest: ContextDigest, days: PlanDayResult[]): string {
+  const names = [...new Set(digest.subjectBreakdown.map((row) => labelSubject(row.subject)))];
+  if (names.length === 0 || days.length === 0) return "";
+  const total = days.reduce((sum, day) => sum + day.items.reduce((inner, item) => inner + item.minutes, 0), 0);
+  if (total <= 0) return "";
+  const beforeParts = spread(total, names.length);
+  const before = new Map(names.map((name, index) => [name, beforeParts[index] ?? 0]));
+  const after = new Map(names.map((name) => [name, 0]));
+  for (const day of days) {
+    for (const item of day.items) {
+      const name = labelSubject(item.subject);
+      if (!after.has(name)) continue;
+      after.set(name, (after.get(name) ?? 0) + item.minutes);
+    }
+  }
+  let cutName = "";
+  let cutBy = 0;
+  let gainName = "";
+  let gainBy = 0;
+  for (const name of names) {
+    const delta = (before.get(name) ?? 0) - (after.get(name) ?? 0);
+    if (delta > cutBy) {
+      cutBy = delta;
+      cutName = name;
+    }
+    if (-delta > gainBy) {
+      gainBy = -delta;
+      gainName = name;
+    }
+  }
+  const beforeText = names.map((name) => `${name} ${before.get(name) ?? 0}`).join(", ");
+  const afterText = names.map((name) => `${name} ${after.get(name) ?? 0}`).join(", ");
+  const line =
+    cutBy >= 5 && cutName !== "" && gainName !== ""
+      ? `What changed: Cut ${cutName} by ${cutBy} min to rescue ${gainName}.`
+      : "What changed: The missing minutes stay on the subjects that need them.";
+  return `${line} Before: ${beforeText}. After: ${afterText}.`;
+}
+
 // The same week, without a rest day or a maintenance plan: only the minutes still missing from the goal.
 export function fallbackRebalance(digest: ContextDigest): RebalanceResult {
   const week = buildWeek(digest, true);
+  const base =
+    week.total > 0
+      ? `Catch-up plan: ${week.total} minutes over ${plural(week.days.length, "day")}, neglected subjects first.`
+      : "Nothing to rebalance right now.";
+  const note = week.days.length > 0 ? triageNote(digest, week.days) : "";
+  const withNote = note ? `${base} ${note}` : base;
+  const lineOnly = note.includes(" Before:") ? `${base} ${note.slice(0, note.indexOf(" Before:"))}` : base;
+  const summary = withNote.length <= 300 ? withNote : lineOnly.length <= 300 ? lineOnly : base;
   return {
     mode: "rebalance",
-    summary:
-      week.total > 0
-        ? `Catch-up plan: ${week.total} minutes over ${plural(week.days.length, "day")}, neglected subjects first.`
-        : "Nothing to rebalance right now.",
+    summary,
     days: week.days,
     warnings: week.warnings.slice(0, 3),
   };

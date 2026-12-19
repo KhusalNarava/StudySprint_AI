@@ -202,4 +202,25 @@ describe("local fallback", () => {
     expect(cleanText("Algebra https://youtube.com/watch?v=1 notes", 60)).toBe("Algebra notes");
     expect(cleanText("a\u0000b", 60)).toBe("a b");
   });
+
+  it("matches the method to confidence: weak rebuild, middle practice, strong recall", () => {
+    const planFor = (confidence: number) =>
+      fallbackPlan(digestFrom([makeSession({ subject: "Art", date: "2026-12-10", selfReportedConfidence: confidence })]));
+    expect(planFor(2).days[0].items[0].method).toBe("rebuild");
+    expect(planFor(3).days[0].items[0].method).toBe("guided_practice");
+    expect(planFor(5).days[0].items[0].method).toBe("timed_recall");
+  });
+
+  it("cuts a strong subject and states what changed, with before and after", () => {
+    const result = fallbackRebalance(sampleDigest());
+    const subjects = result.days.flatMap((day) => day.items).map((item) => item.subject);
+    expect(subjects).not.toContain("Maths");
+    expect(subjects).toContain("Physics");
+    expect(result.summary).toMatch(/What changed: Cut Maths by \d+ min to rescue /);
+    expect(result.summary).toMatch(/Before: .+ After: /);
+    expect(result.summary.length).toBeLessThanOrEqual(300);
+    const met = fallbackRebalance({ ...sampleDigest(), remainingGoalMinutes: 0 });
+    expect(met.summary).toBe("Nothing to rebalance right now.");
+    expect(met.days).toEqual([]);
+  });
 });

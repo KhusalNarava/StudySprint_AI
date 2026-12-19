@@ -74,14 +74,14 @@ describe("Coach navigation", () => {
 });
 
 describe("This week's plan", () => {
-  it("shows an AI suggestion badge and a YouTube SEARCH link for an AI plan", async () => {
+  it("shows a Gemini badge and a YouTube SEARCH link for an AI plan", async () => {
     mockedCoach.mockResolvedValue(planResult("ai"));
     const { user } = await renderCoach();
     await user.click(screen.getByRole("button", { name: "Build my plan" }));
 
     const region = planRegion();
-    expect(await within(region).findByText("AI suggestion")).toBeInTheDocument();
-    expect(within(region).queryByText(/Local guidance/)).toBeNull();
+    expect(await within(region).findByText("Gemini")).toBeInTheDocument();
+    expect(within(region).queryByText("Offline guidance")).toBeNull();
     expect(within(region).getByText("Start with Physics.")).toBeInTheDocument();
 
     const link = within(region).getByRole("link", { name: /Search YouTube: physics optics lesson/ });
@@ -100,8 +100,8 @@ describe("This week's plan", () => {
     const { user } = await renderCoach();
     await user.click(screen.getByRole("button", { name: "Build my plan" }));
     const region = planRegion();
-    expect(await within(region).findByText("Local guidance (no AI key)")).toBeInTheDocument();
-    expect(within(region).queryByText("AI suggestion")).toBeNull();
+    expect(await within(region).findByText("Offline guidance")).toBeInTheDocument();
+    expect(within(region).queryByText("Gemini")).toBeNull();
   });
 
   it("disables the button and shows a loading state while it works", async () => {
@@ -113,7 +113,7 @@ describe("This week's plan", () => {
     expect(busy).toBeDisabled();
     expect(within(planRegion()).getByRole("status")).toHaveTextContent("Building your plan");
     finish(planResult("local"));
-    expect(await within(planRegion()).findByText("Local guidance (no AI key)")).toBeInTheDocument();
+    expect(await within(planRegion()).findByText("Offline guidance")).toBeInTheDocument();
     expect(within(planRegion()).getByRole("button", { name: "Build my plan" })).toBeEnabled();
   });
 
@@ -122,7 +122,7 @@ describe("This week's plan", () => {
     const { user } = await renderCoach();
     await user.click(screen.getByRole("button", { name: "Build my plan" }));
     const region = planRegion();
-    expect(await within(region).findByText("Local guidance (no AI key)")).toBeInTheDocument();
+    expect(await within(region).findByText("Offline guidance")).toBeInTheDocument();
     expect(within(region).getByText(/could not be reached just now/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Failed to fetch|secret\.example|TypeError/);
   });
@@ -208,6 +208,23 @@ describe("I fell behind", () => {
     await user.click(screen.getByRole("button", { name: "Revise my plan" }));
     expect(await within(rebalanceRegion()).findByText(/no saved plan yet/)).toBeInTheDocument();
   });
+
+  it("hides Use this plan and Keep my plan when nothing can be moved", async () => {
+    mockedCoach.mockResolvedValue({
+      ok: true,
+      source: "local",
+      mode: "rebalance",
+      summary: "Nothing to rebalance right now.",
+      days: [],
+      warnings: [],
+    });
+    const { user } = await renderCoach();
+    await user.click(screen.getByRole("button", { name: "Revise my plan" }));
+    const region = rebalanceRegion();
+    expect(await within(region).findByText("Nothing to rebalance right now.")).toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: "Use this plan" })).toBeNull();
+    expect(within(region).queryByRole("button", { name: "Keep my plan" })).toBeNull();
+  });
 });
 
 describe("Ask the coach", () => {
@@ -225,7 +242,7 @@ describe("Ask the coach", () => {
     await waitFor(() => expect(mockedCoach).toHaveBeenCalledTimes(1));
     expect(mockedCoach.mock.calls[0][0]).toBe("coach");
     expect(mockedCoach.mock.calls[0][2]).toHaveLength(500);
-    expect(await within(askRegion()).findByText("AI suggestion")).toBeInTheDocument();
+    expect(await within(askRegion()).findByText("Gemini")).toBeInTheDocument();
   });
 
   it("turns next steps into buttons that open existing screens", async () => {
@@ -236,7 +253,7 @@ describe("Ask the coach", () => {
     await user.type(within(askRegion()).getByRole("textbox", { name: /Your question/ }), "What next?");
     await user.click(within(askRegion()).getByRole("button", { name: "Ask the coach" }));
 
-    expect(await within(askRegion()).findByText("Local guidance (no AI key)")).toBeInTheDocument();
+    expect(await within(askRegion()).findByText("Offline guidance")).toBeInTheDocument();
     const revise = within(askRegion()).getByRole("link", { name: "Revise Physics in History" });
     expect(revise).toHaveAttribute("href", "#history?subject=physics");
     await user.click(within(askRegion()).getByRole("button", { name: "Log a session" }));

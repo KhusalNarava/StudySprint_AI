@@ -39,8 +39,8 @@ for (const scheme of ["dark", "light"] as const) {
     const build = plan.getByRole("button", { name: "Build my plan" });
     if (isMobile(page)) expect((await build.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await build.click();
-    await expect(plan.getByText("Local guidance (no AI key)")).toBeVisible();
-    await expect(page.getByText("AI suggestion")).toHaveCount(0);
+    await expect(plan.getByText("Offline guidance")).toBeVisible();
+    await expect(page.getByText("Gemini", { exact: true })).toHaveCount(0);
     const links = plan.getByRole("link", { name: /Search YouTube/ });
     expect(await links.count()).toBeGreaterThan(0);
     for (const href of await links.evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""))) {
@@ -56,7 +56,7 @@ for (const scheme of ["dark", "light"] as const) {
     await page.reload();
     await waitReady(page);
     await expect(plan.getByRole("heading", { name: "Your saved plan" })).toBeVisible();
-    await expect(plan.getByText("Local guidance (no AI key)")).toBeVisible();
+    await expect(plan.getByText("Offline guidance")).toBeVisible();
 
     // Rebalance shows the old and the revised plan, and changes nothing until chosen.
     await rebalance.getByRole("button", { name: "Revise my plan" }).click();
@@ -70,7 +70,7 @@ for (const scheme of ["dark", "light"] as const) {
     // Ask: short answer, next steps that open existing screens.
     await ask.getByRole("textbox", { name: /Your question/ }).fill("How should I revise my weakest subject?");
     await ask.getByRole("button", { name: "Ask the coach" }).click();
-    await expect(ask.getByText("Local guidance (no AI key)")).toBeVisible();
+    await expect(ask.getByText("Offline guidance")).toBeVisible();
     await expect(ask.getByRole("list", { name: "Next steps" })).toBeVisible();
     await shot(page, scheme, "coach-ask");
 

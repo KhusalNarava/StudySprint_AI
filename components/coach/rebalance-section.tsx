@@ -7,7 +7,7 @@ import { SectionCard } from "@/components/system/section-card";
 import { Button } from "@/components/ui/button";
 import type { PlanSectionProps } from "./plan-section";
 import { toPlanBody } from "./plan-section";
-import { PlanBody, ResultSkeleton } from "./result-parts";
+import { PlanBody, ResultNotice, ResultSkeleton, SourceBadge } from "./result-parts";
 import { useCoachRequest } from "./use-coach-request";
 
 const INFO =
@@ -38,7 +38,15 @@ export function RebalanceSection({ buildDigest, saved, onUse, colors }: Rebalanc
 
         {loading ? <ResultSkeleton label="Revising your plan" /> : null}
 
-        {fresh && fresh.result.mode === "rebalance" ? (
+        {fresh && fresh.result.mode === "rebalance" && fresh.result.days.length === 0 ? (
+          <FadeUp key={fresh.result.summary} className="flex flex-col gap-3 border-t border-line pt-4">
+            <SourceBadge source={fresh.result.source} />
+            <ResultNotice notice={fresh.notice} />
+            <p className="wrap-anywhere text-sm text-ink">{fresh.result.summary}</p>
+          </FadeUp>
+        ) : null}
+
+        {fresh && fresh.result.mode === "rebalance" && fresh.result.days.length > 0 ? (
           <FadeUp key={fresh.result.summary} className="flex flex-col gap-4 border-t border-line pt-4">
             <div className="grid gap-6 md:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-3">

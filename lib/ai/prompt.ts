@@ -21,12 +21,13 @@ export function buildSystemPrompt(mode: CoachMode): string {
   if (mode === "plan") {
     return `${SHARED_RULES}
 Task: write a study plan for the next 7 days, starting on the date "today" in the digest. Use only dates from today to today + 6.
-Match the method to confidence: 1-2 rebuild, 3 guided_practice, 4 focused_drill, 5 timed_recall.
+Match the method to confidence: 1-2 rebuild, 3 guided_practice, 4-5 timed_recall.
+If the digest has an exam, use its name, its date and the days left.
 Answer shape: ${PLAN_SHAPE.replace("MODE", "plan")}`;
   }
   if (mode === "rebalance") {
     return `${SHARED_RULES}
-Task: the student fell behind. Rebalance the remaining study days so the missing weekly minutes are spread over the days left (at most 7, starting today). If an exam is closer than 7 days, stop at the exam date.
+Task: the student fell behind. Rebalance the remaining study days so the missing weekly minutes are spread over the days left (at most 7, starting today). If an exam is closer than 7 days, stop at the exam date. Use the exam name, date and days left when the digest has them. Trim subjects at confidence 4 or 5 that were studied in the last 2 days, and put those minutes on weak and neglected subjects. The summary must include one line that starts with "What changed:" plus the before and after minutes.
 Answer shape: ${PLAN_SHAPE.replace("MODE", "rebalance")}`;
   }
   return `${SHARED_RULES}

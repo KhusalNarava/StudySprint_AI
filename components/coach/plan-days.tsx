@@ -10,11 +10,18 @@ import type { StudyMethod } from "@/lib/types";
 import { youtubeSearchUrl } from "./youtube";
 
 const METHOD_LABEL: Record<StudyMethod, string> = {
-  rebuild: "Rebuild the basics",
-  guided_practice: "Guided practice",
+  rebuild: "Rebuild with worked examples",
+  guided_practice: "Targeted practice",
   focused_drill: "Focused drill",
   timed_recall: "Timed recall",
 };
+
+function deliverableFor(method: StudyMethod, topic: string): string {
+  const name = topic && topic !== "Revision" ? topic : "this block";
+  if (method === "rebuild") return `Deliverable: redo one worked example on ${name}.`;
+  if (method === "timed_recall") return `Deliverable: a timed closed-book recall of ${name}.`;
+  return `Deliverable: a marked practice set on ${name}.`;
+}
 
 export function planMinutes(days: readonly PlanDayResult[]): number {
   return days.reduce((sum, day) => sum + day.items.reduce((inner, item) => inner + item.minutes, 0), 0);
@@ -41,7 +48,8 @@ export function PlanDays({ days, colors }: { days: readonly PlanDayResult[]; col
                   <span className="tnum text-sm font-semibold text-ink">{item.minutes} min</span>
                   <span className="text-xs text-ink-subtle">{METHOD_LABEL[item.method]}</span>
                 </div>
-                {item.topic ? <p className="wrap-anywhere text-sm text-ink">{item.topic}</p> : null}
+                <p className="wrap-anywhere text-sm text-ink">{deliverableFor(item.method, item.topic)}</p>
+                {item.topic ? <p className="wrap-anywhere text-sm text-ink-muted">{item.topic}</p> : null}
                 <p className="wrap-anywhere text-sm text-ink-muted">{item.reason}</p>
                 {item.youtubeSearchQuery ? (
                   <a

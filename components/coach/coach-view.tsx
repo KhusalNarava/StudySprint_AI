@@ -6,6 +6,7 @@ import { useDataActions } from "@/components/history/data-controls";
 import { useStudy } from "@/components/providers/study-provider";
 import type { ViewProps } from "@/components/shell/views";
 import { Stagger } from "@/components/system/motion";
+import { DailyPace } from "@/components/system/daily-pace";
 import { ICON_STROKE } from "@/components/system/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -51,7 +52,7 @@ function CoachSkeleton() {
 
 /**
  * "What should I study next, and how?" A plan, a rebalance for a week that went off track, and a
- * short question box. Every answer says whether it is an AI suggestion or local guidance, and
+ * short question box. Every answer says whether it came from Gemini or from offline guidance, and
  * nothing changes the student's study data: a plan is only kept when the student chooses Use this plan.
  */
 export function CoachView({ onAddEntry }: ViewProps) {
@@ -104,6 +105,7 @@ export function CoachView({ onAddEntry }: ViewProps) {
       )}
 
       <Stagger className="flex flex-col gap-6 lg:gap-8">
+        <DailyPace minutes={state.weeklyGoalMinutes} />
         {hasEntries ? null : (
           <Card>
             <EmptyState

@@ -104,7 +104,7 @@ for (const scheme of ["dark", "light"] as const) {
       await page.getByRole("button", { name: "Load sample data" }).click();
       const plan = page.getByRole("region", { name: "This week's plan" });
       await plan.getByRole("button", { name: "Build my plan" }).click();
-      await expect(plan.getByText("Local guidance (no AI key)")).toBeVisible();
+      await expect(plan.getByText("Offline guidance")).toBeVisible();
       await shot(page, "17-coach-plan");
     });
 

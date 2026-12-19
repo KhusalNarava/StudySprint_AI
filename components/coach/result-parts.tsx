@@ -14,12 +14,12 @@ export function SourceBadge({ source }: { source: "ai" | "local" }) {
   return source === "ai" ? (
     <Badge variant="accent">
       <Sparkles aria-hidden className="size-3" strokeWidth={ICON_STROKE} />
-      AI suggestion
+      Gemini
     </Badge>
   ) : (
     <Badge variant="neutral">
       <Laptop aria-hidden className="size-3" strokeWidth={ICON_STROKE} />
-      Local guidance (no AI key)
+      Offline guidance
     </Badge>
   );
 }

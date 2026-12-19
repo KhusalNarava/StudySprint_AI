@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { DailyPace } from "@/components/system/daily-pace";
 import { minutesToHoursLabel, validateWeeklyGoalHours } from "@/lib/schemas";
 import { weeklyProgress } from "@/lib/selectors";
 
@@ -89,9 +90,7 @@ export function WeeklyGoalCard({ hasEntries }: { hasEntries: boolean }) {
       footer={
         editing ? undefined : (
           <>
-            <p className="mr-auto text-sm text-ink-muted">
-              Goal: <span className="tnum font-medium text-ink">{goalLabel}</span> per week
-            </p>
+            <DailyPace minutes={progress.goalMinutes} />
             <Button ref={changeRef} variant="secondary" size="sm" onClick={open}>
               Change goal
             </Button>
