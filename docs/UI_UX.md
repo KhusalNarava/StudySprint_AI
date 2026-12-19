@@ -99,7 +99,7 @@ The designer or coding agent has freedom to define the visual system. The follow
 - Use motion to communicate state changes, not as decoration.
 - Keep common transitions subtle and fast, usually around 150–200ms.
 - Respect reduced-motion preferences.
-- Avoid animated backgrounds, glowing effects, constant pulsing, or distracting chart animations.
+- Avoid constant pulsing, looping decoration and distracting chart animations. Rich, purposeful motion is encouraged: enter and exit, ring and chart fills, hover and press feedback. Animate only transform and opacity. A slow ambient background drift is allowed if it uses transform or opacity only and stops under reduced motion.
 
 ---
 
@@ -448,8 +448,8 @@ Examples:
 
 ## 16. Anti-Patterns — Do Not Ship
 
-- Generic neon purple/blue gradients, glowing borders, or blurred colour orbs used as decoration.
-- Dark glassmorphism applied to every surface without a clear information purpose.
+- NO neon or highly saturated gradients. NO rainbow or multi-hue blobs. NO glowing neon borders. NO heavy backdrop-blur glassmorphism.
+- Allowed and encouraged (owner rule, 19 Dec 2026): soft ambient background gradients (low opacity, at most two hues from the theme tokens), a subtle noise texture, layered card surfaces with gradient fills, soft accent tints on charts and rings, and rich, purposeful motion.
 - Giant AI marketing hero that pushes the working dashboard below the fold.
 - Emoji-heavy navigation, KPI cards, or section headings.
 - Excessive nested cards, borders, shadows, and pills.

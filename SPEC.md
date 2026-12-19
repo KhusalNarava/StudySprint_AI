@@ -401,7 +401,7 @@ The implementation must satisfy:
 
 - Workspace-first entry; no login or marketing hero wall.
 - Professional typographic hierarchy and cohesive visual system.
-- No generic neon AI gradients, glows, emoji navigation, or nested card clutter.
+- No neon or highly saturated gradients, glowing neon borders, heavy glassmorphism, emoji navigation, or nested card clutter. Soft ambient gradients, noise, layered surfaces and purposeful motion are allowed.
 - Clear labels and units for all data.
 - Mobile parity at 375px and desktop at 1440px+.
 - Minimum 44×44px primary touch targets.

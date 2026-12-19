@@ -15,7 +15,7 @@ Full system: `docs/DESIGN_SYSTEM.md`. Tokens: `app/globals.css`. Quality bar: da
 7. Focus: never remove the global focus ring; never add `outline-none` to an interactive element.
 8. Touch: every control is at least 44 x 44 px under `pointer: coarse`. Design 375 px for thumbs; no horizontal overflow at 320 px.
 9. Copy: the main action is always named "Log a session". Plain, calm words; no shame, no jargon.
-10. Never: neon purple or cyan gradients, glass, blurred blobs, glow, emoji chrome, a second accent, lavender as a fill.
+10. Never: neon or highly saturated gradients, rainbow or multi-hue blobs, glowing neon borders, heavy backdrop-blur glass, emoji chrome, a second accent, lavender as a solid fill. Allowed (owner rule, 19 Dec 2026): soft ambient gradients (low opacity, at most two hues from tokens), subtle noise, layered gradient-fill surfaces, soft accent tints, purposeful motion on transform and opacity only.
 11. Do not change `lib/`. Keep every role, aria label and visible text that tests depend on.
 
 `.kiro/steering/ui-ux-pro-max/` (third-party, local only) is a reference checklist. These rules win over it.

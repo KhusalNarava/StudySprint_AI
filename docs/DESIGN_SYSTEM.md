@@ -12,7 +12,7 @@ Dark-first, product-first, quiet. A near-black canvas, a four-step surface ladde
 - Dark is the default and the hero look. A polished light theme follows `prefers-color-scheme: light` (projectors, bright rooms, accessibility). There is no manual toggle.
 - The accent marks the primary action, the active place, links, focus and the first chart series. Nothing else. Never as a section background or card fill.
 - Status colours mark real states only, and always come with text or an icon.
-- No gradients, glow, glass, blurred shapes or emoji. No second accent.
+- Depth is allowed: soft ambient background gradients (low opacity, at most two hues from the theme tokens), a subtle noise texture, layered surfaces with gradient fills, soft accent tints on charts and rings, and rich, purposeful motion. No neon or highly saturated gradients, rainbow blobs, glowing neon borders, heavy backdrop-blur glass or emoji. No second accent.
 
 ## 2. Tokens
 
@@ -210,10 +210,10 @@ Do:
 - Animate a change the student caused or a result arriving, with the tokens.
 
 Do not ship (UI_UX.md section 16):
-- Neon purple or cyan gradients, glowing borders, blurred colour orbs, glassmorphism.
+- Neon or highly saturated gradients, rainbow or multi-hue blobs, glowing neon borders, heavy backdrop-blur glassmorphism. (Soft ambient gradients, noise, layered surfaces and purposeful motion are allowed: owner rule, 19 Dec 2026.)
 - A big marketing hero that pushes the working dashboard below the fold.
 - Emoji in navigation, KPI cards, headings or buttons.
-- Lavender as a card or section fill, or a second accent colour.
+- Lavender as a solid card or section fill, or a second accent colour. A soft accent tint is allowed.
 - Nested cards, and too many borders, shadows and pills.
 - Raw hex, `rgb()`, `duration-150`, `text-[11px]` or `fontSize={12}` outside `globals.css`.
 - Charts without labels, units, legend, tooltip or empty state.

@@ -569,7 +569,7 @@ The PRD defines quality standards, not a fixed wireframe, layout, colour palette
 - Use restrained, consistent colour and typography systems.
 - Use tabular numerals for hours, percentages, dates, and timers.
 - Use consistent iconography rather than emoji-based navigation or KPI labels.
-- Avoid gratuitous gradients, glowing borders, excessive glassmorphism, decorative AI sparkles, and nested card clutter.
+- Avoid neon or highly saturated gradients, glowing neon borders, heavy glassmorphism, decorative AI sparkles, and nested card clutter. Soft ambient gradients, noise, layered surfaces and purposeful motion are allowed.
 - Ensure data visualizations have readable labels, clear units, useful tooltips, and deliberate empty states.
 - All controls must be functional; no fake metrics or decorative buttons presented as working features.
 
