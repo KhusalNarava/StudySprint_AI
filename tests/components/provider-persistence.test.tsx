@@ -45,8 +45,8 @@ describe("StudyProvider: loading and saving", () => {
   it("loads saved entries after the first render", async () => {
     seedSessions([makeSession({ subject: "Chemistry", topic: "Acids" })]);
     await renderHistoryApp();
-    expect(screen.getByRole("rowheader", { name: "Chemistry" })).toBeInTheDocument();
-    expect(screen.getByText("Showing 1 of 1 entries")).toBeInTheDocument();
+    expect(screen.getByText("Chemistry", { selector: "[data-subject-chip] span" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 1 session")).toBeInTheDocument();
   });
 
   it("keeps entries after the app is closed and opened again", async () => {
@@ -58,7 +58,7 @@ describe("StudyProvider: loading and saving", () => {
     first.unmount();
 
     await renderHistoryApp();
-    expect(screen.getByText(`Showing ${countAfterLoad} of ${countAfterLoad} entries`)).toBeInTheDocument();
+    expect(screen.getByText(`Showing ${countAfterLoad} of ${countAfterLoad} sessions`)).toBeInTheDocument();
   });
 
   it("shows a recovery notice for unreadable saved data, once, and can dismiss it", async () => {
@@ -66,7 +66,7 @@ describe("StudyProvider: loading and saving", () => {
     window.localStorage.setItem(STORAGE_KEY, "{ this is not json");
     await renderHistoryApp();
     expect(screen.getByText(/could not be read/i)).toBeInTheDocument();
-    expect(screen.getByText("No study entries yet")).toBeInTheDocument();
+    expect(screen.getByText("No sessions yet")).toBeInTheDocument();
     expect(window.localStorage.getItem(RECOVERY_KEY)).toBe("{ this is not json");
 
     await user.click(screen.getByRole("button", { name: "Dismiss saved-data notice" }));
@@ -81,7 +81,7 @@ describe("StudyProvider: loading and saving", () => {
     });
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
     expect(await screen.findByText(/only kept for this visit/i)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Edit entry/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Edit session/ }).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: "Dismiss save warning" }));
     expect(screen.queryByText(/only kept for this visit/i)).toBeNull();
@@ -89,13 +89,13 @@ describe("StudyProvider: loading and saving", () => {
 
   it("reconciles with a change made in another tab", async () => {
     await renderHistoryApp();
-    expect(screen.getByText("No study entries yet")).toBeInTheDocument();
+    expect(screen.getByText("No sessions yet")).toBeInTheDocument();
 
     seedSessions([makeSession({ subject: "Geography" })]);
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
     });
-    expect(await screen.findByRole("rowheader", { name: "Geography" })).toBeInTheDocument();
+    expect(await screen.findByText("Geography", { selector: "[data-subject-chip] span" })).toBeInTheDocument();
   });
 
   it("ignores storage events for other keys", async () => {
@@ -104,7 +104,7 @@ describe("StudyProvider: loading and saving", () => {
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: "something_else" }));
     });
-    expect(screen.queryByRole("rowheader", { name: "Geography" })).toBeNull();
+    expect(screen.queryByText("Geography", { selector: "[data-subject-chip] span" })).toBeNull();
   });
 });
 

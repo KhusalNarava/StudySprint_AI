@@ -102,7 +102,7 @@ describe("hostile text is shown as text only", () => {
 
   it("history: rows, deep link with a script subject, delete toast", async () => {
     await renderAt(`#history?subject=${encodeURIComponent(IMG)}`, "History");
-    await screen.findByText(/^Showing \d+ of \d+ entries/);
+    await screen.findByText(/^Showing \d+ of \d+ sessions?/);
     expect(document.body.textContent).toContain(IMG);
     expect(document.body.textContent).toContain(TOPIC);
     assertInert();
@@ -115,7 +115,7 @@ describe("hostile text is shown as text only", () => {
 
   it("history: raw and broken hashes never break the filter", async () => {
     await renderAt("#history?subject=<script>alert(1)</script>", "History");
-    await screen.findByText(/^Showing \d+ of \d+ entries/);
+    await screen.findByText(/^Showing \d+ of \d+ sessions?/);
     for (const hash of ["#history?subject=%E0%A4%A", "#history?subject=a&subject=b", `#history?subject=${"z".repeat(50_000)}`, "#history?subject=__proto__"]) {
       await act(async () => {
         window.location.hash = hash;
@@ -161,9 +161,9 @@ describe("hostile text is shown as text only", () => {
     fireEvent.change(form.getByLabelText(/^Minutes studied/), { target: { value: "30" } });
     await user.click(form.getByRole("radio", { name: "3" }));
     assertInert();
-    await user.click(form.getByRole("button", { name: "Save entry" }));
+    await user.click(form.getByRole("button", { name: "Save session" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await screen.findByText(/^Saved: /);
+    await screen.findByText("Session logged");
     expect(document.querySelector("b")).toBeNull();
     assertInert();
   });

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { historyHref, readSubjectFromHash } from "@/components/analytics/history-link";
@@ -8,6 +8,7 @@ import { generateInsights } from "@/lib/insights";
 import { buildSampleSessions } from "@/lib/sample-data";
 import "./_cleanup";
 import { TODAY, fixedNow, logged, renderAnalytics, seedState } from "./analytics-utils";
+import { historyRows } from "./provider-test-utils";
 
 const FOUR = [
   logged("Chemistry", 3, 40, 3),
@@ -26,7 +27,7 @@ async function renderHistoryAt(hash: string) {
   window.location.hash = hash;
   const view = render(<StudyApp now={fixedNow} />);
   await screen.findByRole("heading", { level: 1, name: "History" });
-  await screen.findByText(/Showing \d+ of \d+ entries/);
+  await screen.findByText(/Showing \d+ of \d+ sessions?/);
   return view;
 }
 
@@ -35,7 +36,7 @@ function subjectSelect() {
 }
 
 function shown() {
-  return screen.getByText(/^Showing \d+ of \d+ entries/).textContent ?? "";
+  return screen.getByText(/^Showing \d+ of \d+ sessions?/).textContent ?? "";
 }
 
 async function changeHash(hash: string) {
@@ -81,48 +82,51 @@ describe("history links", () => {
 });
 
 describe("History opens with the subject from the link", () => {
-  it("starts filtered to that subject, editable, and Reset Filters shows everything", async () => {
+  it("starts filtered to that subject, editable, and Reset filters shows everything", async () => {
     const user = userEvent.setup();
     seedState(FOUR);
     await renderHistoryAt("#history?subject=physics");
     expect(subjectSelect().value).toBe("physics");
-    expect(shown()).toContain("Showing 2 of 5 entries");
+    expect(shown()).toContain("Showing 2 of 5 sessions");
     expect(screen.getByText(/1 filter active/)).toBeInTheDocument();
-    for (const row of screen.getAllByRole("row").slice(1)) {
-      expect(within(row).getByRole("rowheader")).toHaveTextContent("Physics");
+    expect(historyRows()).toHaveLength(2);
+    for (const row of historyRows()) {
+      expect(row.querySelector("[data-subject-chip]")).toHaveTextContent("Physics");
     }
 
     // Still editable.
     await user.selectOptions(subjectSelect(), "chemistry");
-    expect(shown()).toContain("Showing 2 of 5 entries");
-    expect(within(screen.getAllByRole("row")[1]).getByRole("rowheader")).toHaveTextContent("Chemistry");
+    expect(shown()).toContain("Showing 2 of 5 sessions");
+    // The rows of the old subject fade out first.
+    await waitFor(() => expect(historyRows()).toHaveLength(2), { timeout: 4000 });
+    expect(historyRows()[0].querySelector("[data-subject-chip]")).toHaveTextContent("Chemistry");
 
-    await user.click(screen.getByRole("button", { name: "Reset Filters" }));
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(subjectSelect().value).toBe("");
-    expect(shown()).toContain("Showing 5 of 5 entries");
-    expect(screen.queryByRole("button", { name: "Reset Filters" })).toBeNull();
+    expect(shown()).toContain("Showing 5 of 5 sessions");
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
   });
 
   it("matches a subject with spaces and capitals in the link", async () => {
     seedState(FOUR);
     await renderHistoryAt(historyHref("Organic  Chemistry").replace("organic", "Organic"));
     expect(subjectSelect().value).toBe("organic chemistry");
-    expect(shown()).toContain("Showing 1 of 5 entries");
+    expect(shown()).toContain("Showing 1 of 5 sessions");
   });
 
   it("treats an unknown subject as All", async () => {
     seedState(FOUR);
     await renderHistoryAt("#history?subject=astronomy");
     expect(subjectSelect().value).toBe("");
-    expect(shown()).toContain("Showing 5 of 5 entries");
+    expect(shown()).toContain("Showing 5 of 5 sessions");
     expect(screen.queryByText(/filter active/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Reset Filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
   });
 
   it("shows everything for a plain #history link", async () => {
     seedState(FOUR);
     await renderHistoryAt("#history");
-    expect(shown()).toContain("Showing 5 of 5 entries");
+    expect(shown()).toContain("Showing 5 of 5 sessions");
   });
 
   it("takes a new subject when the hash changes while History is open, and keeps the filter when it has none", async () => {
@@ -130,7 +134,7 @@ describe("History opens with the subject from the link", () => {
     await renderHistoryAt("#history?subject=physics");
     await changeHash("#history?subject=chemistry");
     expect(subjectSelect().value).toBe("chemistry");
-    expect(shown()).toContain("Showing 2 of 5 entries");
+    expect(shown()).toContain("Showing 2 of 5 sessions");
     await changeHash("#history");
     expect(subjectSelect().value).toBe("chemistry");
   });
@@ -163,7 +167,7 @@ describe("Links from the analytics view", () => {
     expect(window.location.hash).toBe("#history?subject=physics");
     expect(subjectSelect().value).toBe("physics");
     expect(screen.getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
-    expect(shown()).toContain("Showing 2 of 5 entries");
+    expect(shown()).toContain("Showing 2 of 5 sessions");
   });
 
   it("an insight link opens History filtered to the subject the card names", async () => {

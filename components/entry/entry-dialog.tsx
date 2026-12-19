@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useCelebration } from "@/components/dashboard/use-celebration";
 import { useStudy } from "@/components/providers/study-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -47,7 +48,10 @@ export function useEntryDialog(): EntryDialogApi {
 }
 
 /** Shown when the stored entry limit blocks a new entry (CONFLICT_LOG D6). */
-export const SESSION_LIMIT_MESSAGE = `This browser already holds ${MAX_STORED_SESSIONS} entries, which is the most the app keeps. Delete some older entries in History, then add this one again. Nothing you typed has been lost.`;
+export const SESSION_LIMIT_MESSAGE = `This browser already holds ${MAX_STORED_SESSIONS} sessions, which is the most the app keeps. Delete some older sessions in History, then add this one again. Nothing you typed has been lost.`;
+
+/** How long "Session logged" stays, so Undo can be reached. */
+const UNDO_TOAST_MS = 8000;
 
 type Request =
   | { mode: "new"; prefill: EntryPrefill }
@@ -80,6 +84,7 @@ function editValues(session: StudySession): EntryFormValues {
 export function EntryDialogProvider({ children }: { children: ReactNode }) {
   const { state, dispatch, hydrated, today, now } = useStudy();
   const { toast } = useToast();
+  const celebration = useCelebration();
   const [request, setRequest] = useState<Request | null>(null);
   const formId = useId();
   // Set when a valid form is accepted. It stops a second Save from adding the same entry twice while the dialog closes.
@@ -127,8 +132,24 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
     accepted.current = true;
     setSaving(true);
     if (request.mode === "new") {
-      dispatch({ type: "ADD_SESSION", session: createSession(entry, generateId(), now()) });
-      toast({ title: `Saved: ${summary}`, tone: "success" });
+      const session = createSession(entry, generateId(), now());
+      // Feedback first, while `state` still holds the sessions from before this save. It runs inside the submit handler, so the chime counts as a user gesture.
+      const celebrated = celebration.celebrate(session);
+      dispatch({ type: "ADD_SESSION", session });
+      toast({
+        title: "Session logged",
+        description: summary,
+        tone: "success",
+        duration: UNDO_TOAST_MS,
+        action: {
+          label: "Undo",
+          altText: `Undo: remove the session ${summary}`,
+          onAction: () => {
+            dispatch({ type: "DELETE_SESSION", sessionId: session.id });
+            celebration.undo(session, celebrated);
+          },
+        },
+      });
       close();
       return;
     }
@@ -173,7 +194,7 @@ export function EntryDialogProvider({ children }: { children: ReactNode }) {
               Cancel
             </Button>
             <Button type="submit" form={formId} disabled={saving}>
-              {isEdit ? "Save changes" : "Save entry"}
+              {isEdit ? "Save changes" : "Save session"}
             </Button>
           </>
         }

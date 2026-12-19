@@ -89,7 +89,7 @@ describe("Clear All and the timer (R1-01, S1-01)", () => {
 
 describe("Undo after a clear (R1-02)", () => {
   async function deleteFirstRow(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getAllByRole("button", { name: /^Delete entry: Chemistry/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /^Delete session: Chemistry/ })[0]);
     expect(await screen.findByRole("button", { name: "Undo" })).toBeInTheDocument();
   }
 
@@ -127,13 +127,13 @@ describe("Save cannot double-submit (R1-04)", () => {
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /^3/ }));
-    const save = within(dialog).getByRole("button", { name: "Save entry" });
+    const save = within(dialog).getByRole("button", { name: "Save session" });
     // Both clicks land before React has closed the dialog.
     act(() => {
       fireEvent.click(save);
       fireEvent.click(save);
     });
-    await screen.findByText("Saved: Physics, 30 min");
+    await screen.findByText("Physics, 30 min");
     expect(storedSessions()).toHaveLength(1);
   });
 });
@@ -149,7 +149,7 @@ describe("Stored entry cap (S1-03, CONFLICT_LOG D6)", () => {
     fireEvent.change(within(dialog).getByLabelText(/Subject/), { target: { value: "Physics" } });
     fireEvent.change(within(dialog).getByLabelText(/Minutes/), { target: { value: "30" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /^3/ }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save entry" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save session" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(SESSION_LIMIT_MESSAGE);
     expect(screen.getByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(MAX_STORED_SESSIONS);
@@ -165,7 +165,7 @@ describe("Clear All in another tab (R2-02)", () => {
       JSON.stringify({ phase: "paused", targetMs: 1_500_000, startedAtMs: null, accumulatedMs: 120_000, pausedAtMs: 5 }),
     );
     await renderHistoryApp();
-    await user.click(screen.getAllByRole("button", { name: /^Delete entry: Chemistry/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /^Delete session: Chemistry/ })[0]);
     expect(await screen.findByRole("button", { name: "Undo" })).toBeInTheDocument();
 
     // The other tab ran Clear All: its saved data is gone and this tab hears the storage event.
@@ -174,7 +174,7 @@ describe("Clear All in another tab (R2-02)", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: null }));
     });
 
-    expect(await screen.findByText("No study entries yet")).toBeInTheDocument();
+    expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(window.sessionStorage.getItem(TIMER_STORAGE_KEY)).toBeNull();
     expect(storedSessions()).toHaveLength(0);
@@ -184,7 +184,7 @@ describe("Clear All in another tab (R2-02)", () => {
     const user = userEvent.setup();
     seedSessions([a, b]);
     await renderHistoryApp();
-    await user.click(screen.getAllByRole("button", { name: /^Delete entry: Chemistry/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /^Delete session: Chemistry/ })[0]);
     await screen.findByRole("button", { name: "Undo" });
 
     act(() => {

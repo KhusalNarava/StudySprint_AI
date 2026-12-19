@@ -24,7 +24,7 @@ export async function renderHistoryApp(now: () => Date = fixedNow) {
   window.location.hash = "#history";
   const view = render(<StudyApp now={now} />);
   await screen.findByRole("heading", { level: 1, name: "History" });
-  await screen.findByText(/Showing \d+ of \d+ entries|No study entries yet/);
+  await screen.findByText(/Showing \d+ of \d+ sessions?|No sessions yet/);
   return view;
 }
 
@@ -44,4 +44,9 @@ export function setScreenWidth(wide: boolean): () => void {
   return () => {
     window.matchMedia = original;
   };
+}
+
+/** The session rows of History, top to bottom (the date headers are not included). */
+export function historyRows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("li[data-history-row]"));
 }

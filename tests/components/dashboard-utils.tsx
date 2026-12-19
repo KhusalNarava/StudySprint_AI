@@ -62,7 +62,7 @@ export async function fillAndSaveEntry(user: User, input: EntryInput) {
   if (input.subject !== undefined) await user.type(form.getByLabelText(/^Subject/), input.subject);
   if (input.minutes !== undefined) await user.type(form.getByLabelText(/^Minutes studied/), input.minutes);
   if (input.confidence !== undefined) await user.click(form.getByRole("radio", { name: String(input.confidence) }));
-  await user.click(form.getByRole("button", { name: "Save entry" }));
+  await user.click(form.getByRole("button", { name: "Save session" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 }
 
@@ -74,6 +74,6 @@ export function chartTableRows(): string[][] {
     .slice(1)
     .map((row) => [
       within(row).getByRole("rowheader").textContent ?? "",
-      within(row).getByRole("cell").textContent ?? "",
+      within(row).getAllByRole("cell")[0]?.textContent ?? "",
     ]);
 }

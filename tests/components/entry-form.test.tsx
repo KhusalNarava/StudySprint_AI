@@ -12,6 +12,7 @@ import {
   renderHistoryApp,
   seedSessions,
   storedSessions,
+  historyRows,
 } from "./provider-test-utils";
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -55,7 +56,7 @@ async function fillForm(user: User, input: FormInput) {
 }
 
 async function submit(user: User) {
-  await user.click(dialog().getByRole("button", { name: "Save entry" }));
+  await user.click(dialog().getByRole("button", { name: "Save session" }));
 }
 
 describe("Add study entry form (F1)", () => {
@@ -78,12 +79,12 @@ describe("Add study entry form (F1)", () => {
     await fillForm(user, { subject: "Biology", topic: "Cells", minutes: "45", confidence: 4 });
     await submit(user);
 
-    expect(await screen.findByText("Saved: Biology, 45 min")).toBeInTheDocument();
+    expect(await screen.findByText("Biology, 45 min")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
-    const rows = screen.getAllByRole("row");
-    // row 0 is the header, row 1 is the newest entry (today beats yesterday).
-    expect(within(rows[1]).getByText("Biology")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Cells")).toBeInTheDocument();
+    const rows = historyRows();
+    // Row 0 is the newest session (today beats yesterday).
+    expect(within(rows[0]).getByText("Biology")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Cells")).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(2);
   });
 
@@ -174,7 +175,7 @@ describe("Add study entry form (F1)", () => {
     await user.type(minutes, "50");
     expect(dialog().queryByText("Enter minutes between 1 and 1440.")).toBeNull();
     await submit(user);
-    expect(await screen.findByText("Saved: Maths, 50 min")).toBeInTheDocument();
+    expect(await screen.findByText("Maths, 50 min")).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(1);
   });
 
@@ -196,7 +197,7 @@ describe("Add study entry form (F1)", () => {
 
     await fillForm(user, { subject: "Brand new subject", minutes: "20", confidence: 1 });
     await submit(user);
-    expect(await screen.findByText("Saved: Brand new subject, 20 min")).toBeInTheDocument();
+    expect(await screen.findByText("Brand new subject, 20 min")).toBeInTheDocument();
   });
 
   it("renders subject text as text, never as markup", async () => {
@@ -205,14 +206,15 @@ describe("Add study entry form (F1)", () => {
     await openForm(user);
     await fillForm(user, { subject: "<img src=x onerror=alert(1)>", minutes: "20", confidence: 3 });
     await submit(user);
-    expect(await screen.findAllByText("<img src=x onerror=alert(1)>")).not.toHaveLength(0);
+    // History shows the subject in Title Case (<img Src=x ...>), still as plain text.
+    expect(await screen.findAllByText(/<img src=x onerror=alert\(1\)>/i)).not.toHaveLength(0);
     expect(document.querySelector("img")).toBeNull();
   });
 });
 
 describe("Edit study entry (F3)", () => {
   async function openEdit(user: User, subject: string) {
-    await user.click(screen.getByRole("button", { name: new RegExp(`^Edit entry: ${subject}`) }));
+    await user.click(screen.getByRole("button", { name: new RegExp(`^Edit session: ${subject}`) }));
     await screen.findByRole("dialog", { name: "Edit session" });
   }
 
@@ -235,7 +237,7 @@ describe("Edit study entry (F3)", () => {
     await user.click(form.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("Updated: Chemistry, 75 min")).toBeInTheDocument();
-    const row = screen.getAllByRole("row")[1];
+    const row = historyRows()[0];
     expect(within(row).getByText("1 h 15 min")).toBeInTheDocument();
     expect(within(row).getByText("1 h 15 min")).toBeInTheDocument();
     expect(within(row).getByText("5 of 5 (self-reported)")).toBeInTheDocument();
@@ -261,7 +263,7 @@ describe("Edit study entry (F3)", () => {
     expect(storedSessions()).toEqual([original]);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(within(screen.getAllByRole("row")[1]).getByText("30 min")).toBeInTheDocument();
+    expect(within(historyRows()[0]).getByText("30 min")).toBeInTheDocument();
   });
 });
 

@@ -1,4 +1,4 @@
-﻿import { screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeSession } from "../helpers";
 import "./_cleanup";
@@ -22,6 +22,7 @@ describe("Alert list with no alerts", () => {
     const region = within(screen.getByRole("region", { name: "Alerts" }));
     expect(region.getByText("No alerts right now.")).toBeInTheDocument();
     expect(region.queryByRole("listitem")).not.toBeInTheDocument();
-    expect(region.queryByRole("button")).not.toBeInTheDocument();
+    // Only the "?" note button of the section title; the empty list has no action.
+    expect(region.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["How alerts work"]);
   });
 });

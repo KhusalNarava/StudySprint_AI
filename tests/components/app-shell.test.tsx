@@ -48,7 +48,8 @@ describe("AppShell", () => {
   it("opens on the workspace with an honest empty state and no fake numbers", () => {
     render(<AppShell />);
     expect(screen.getByRole("heading", { level: 1, name: "Study workspace" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "No study entries yet" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
+    expect(screen.getByText("0 of 1 subject today")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page");
   });
@@ -87,12 +88,13 @@ describe("AppShell", () => {
   it("renders the Log a session button only when onAddEntry is given", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<AppShell />);
-    expect(screen.queryByRole("button", { name: /log a session/i })).toBeNull();
+    // The header button is the one under test; the Today card in the page has its own.
+    expect(within(screen.getByRole("banner")).queryByRole("button", { name: /log a session/i })).toBeNull();
     unmount();
 
     const onAddEntry = vi.fn();
     render(<AppShell onAddEntry={onAddEntry} />);
-    await user.click(screen.getByRole("button", { name: /log a session/i }));
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: /log a session/i }));
     expect(onAddEntry).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,6 +8,7 @@ import { EntryDialogProvider } from "@/components/entry/entry-dialog";
 import { StudyProvider } from "@/components/providers/study-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { formatAverage } from "@/lib/analytics";
+import { CHART_MODE_STORAGE_KEY } from "@/lib/chart-data";
 import { buildSampleSessions } from "@/lib/sample-data";
 import { minutesToHoursLabel } from "@/lib/schemas";
 import { minutesBySubject, weakestSubject, weeklyProgress } from "@/lib/selectors";
@@ -46,25 +47,27 @@ describe("Study workspace: loading and empty states", () => {
       </ToastProvider>,
     );
     expect(html).toContain("Loading your study workspace");
-    expect(html).not.toContain("No study entries yet");
+    expect(html).not.toContain("Log your first session");
     expect(html).not.toContain("Log a session");
   });
 
-  it("with no entries shows an intentional empty state, two real actions and no fake totals", async () => {
+  it("with no sessions shows the Today card at zero, two real actions and no fake totals", async () => {
     await renderWorkspace();
-    expect(screen.getByRole("heading", { level: 2, name: "No study entries yet" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add your first session" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Load sample data" })).toBeEnabled();
+    const today = within(screen.getByRole("region", { name: "Today" }));
+    expect(today.getByText("0 of 1 subject today")).toBeInTheDocument();
+    expect(today.getByText("Log your first session to start your streak.")).toBeInTheDocument();
+    expect(today.getByText("No streak yet")).toBeInTheDocument();
+    expect(today.getByRole("button", { name: "Log a session" })).toBeEnabled();
+    expect(today.getByRole("button", { name: "Load sample data" })).toBeEnabled();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.queryByText("Last 7 days")).not.toBeInTheDocument();
-    expect(within(screen.getByRole("main")).queryByRole("button", { name: "Log a session" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Last 7 days" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Study time per subject" })).not.toBeInTheDocument();
   });
 
-  it("opens the entry form from the first action", async () => {
+  it("opens the session form from the Today card", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    await user.click(screen.getByRole("button", { name: "Add your first session" }));
+    await user.click(within(screen.getByRole("region", { name: "Today" })).getByRole("button", { name: "Log a session" }));
     expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
   });
 
@@ -74,7 +77,7 @@ describe("Study workspace: loading and empty states", () => {
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
     expect(await screen.findByRole("progressbar")).toBeInTheDocument();
     expect(screen.getByText("Sample data is loaded (fictional)")).toBeInTheDocument();
-    expect(screen.queryByText("No study entries yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Log your first session to start your streak.")).not.toBeInTheDocument();
   });
 });
 
@@ -90,13 +93,17 @@ describe("Study workspace with sample data", () => {
       "aria-valuetext",
       `${minutesToHoursLabel(progress.loggedMinutes)} of ${minutesToHoursLabel(progress.goalMinutes)}`,
     );
-    expect(screen.getByText(new RegExp(`${progress.percent}% of your goal`))).toBeInTheDocument();
+    const weekly = within(screen.getByRole("region", { name: "Weekly goal" }));
+    expect(weekly.getByText(`${minutesToHoursLabel(progress.remainingMinutes)} left to reach it.`)).toBeInTheDocument();
+    expect(weekly.getByText(`${progress.percent}%`)).toBeInTheDocument();
 
+    // Last 7 days has its own total and a mini bar chart; the window is explained in its "?" note, not on the card.
     const last7 = screen.getByRole("region", { name: "Last 7 days" });
-    expect(within(last7).getByText(minutesToHoursLabel(progress.loggedMinutes))).toBeInTheDocument();
-    // The window is stated once, at the top, and not again on each card.
-    expect(screen.getAllByText(WINDOW_NOTE)).toHaveLength(1);
+    // The total counts up, so wait for its last frame.
+    expect(await within(last7).findByText(minutesToHoursLabel(progress.loggedMinutes))).toBeInTheDocument();
     expect(within(last7).queryByText(WINDOW_NOTE)).toBeNull();
+    await userEvent.setup().click(within(last7).getByRole("button", { name: "How the last 7 days are counted" }));
+    expect(within(last7).getByText(WINDOW_NOTE)).toBeInTheDocument();
 
     expect(chartTableRows()).toEqual(
       minutesBySubject(sessions, TODAY).map((row) => [row.subject, minutesToHoursLabel(row.minutes)]),
@@ -110,13 +117,49 @@ describe("Study workspace with sample data", () => {
     expect(within(card).getByText(`${weakest?.lowestRating} out of 5`)).toBeInTheDocument();
   });
 
-  it("draws the chart with a text description and labelled axis title", async () => {
+  it("draws the chart with a one-line conclusion and keeps the data as a hidden table", async () => {
     seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
     await renderWorkspace();
-    expect(
-      screen.getByRole("img", { name: /Bar chart of study time per subject over the last 7 days/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("View the same data as a table")).toBeInTheDocument();
+    const card = within(screen.getByRole("region", { name: "Study time per subject" }));
+    const top = minutesBySubject(buildSampleSessions(TODAY, fixedNow()), TODAY)[0];
+    expect(card.getByText(new RegExp(`^${top?.subject ?? ""} took \\d+% of your study time this week\\.$`))).toBeInTheDocument();
+    expect(screen.queryByText("View the same data as a table")).not.toBeInTheDocument();
+    expect(card.getByRole("table", { name: "Study time per subject, last 7 days" })).toBeInTheDocument();
+    expect(card.getByRole("table", { name: "Study time per day, last 7 days" })).toBeInTheDocument();
+  });
+
+  it("switches between Bars, Donut and Trend and remembers the choice", async () => {
+    const user = userEvent.setup();
+    seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
+    await renderWorkspace();
+    const card = within(screen.getByRole("region", { name: "Study time per subject" }));
+    expect(card.getByRole("radio", { name: "Bars" })).toBeChecked();
+
+    await user.click(card.getByRole("radio", { name: "Donut" }));
+    expect(card.getByRole("radio", { name: "Donut" })).toBeChecked();
+    expect(card.getByText("Total, 7 days")).toBeInTheDocument();
+    expect(window.localStorage.getItem(CHART_MODE_STORAGE_KEY)).toBe("donut");
+
+    await user.click(card.getByRole("radio", { name: "Trend" }));
+    expect(card.getAllByRole("button", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun): / })).toHaveLength(7);
+    expect(window.localStorage.getItem(CHART_MODE_STORAGE_KEY)).toBe("trend");
+  });
+
+  it("starts on the saved chart choice", async () => {
+    window.localStorage.setItem(CHART_MODE_STORAGE_KEY, "trend");
+    seed({ sessions: buildSampleSessions(TODAY, fixedNow()) });
+    await renderWorkspace();
+    expect(within(screen.getByRole("region", { name: "Study time per subject" })).getByRole("radio", { name: "Trend" })).toBeChecked();
+  });
+
+  it("shows a tooltip with time and share when a bar is focused", async () => {
+    const user = userEvent.setup();
+    seed({ sessions: [makeSession({ subject: "Edge six", date: daysAgo(1), minutes: 90 })] });
+    await renderWorkspace();
+    const card = within(screen.getByRole("region", { name: "Study time per subject" }));
+    await user.tab();
+    await user.click(card.getByRole("button", { name: /Edge Six/ }));
+    expect(card.getByRole("tooltip")).toHaveTextContent("Edge Six: 1 h 30 min, 100% of your time");
   });
 });
 
@@ -129,9 +172,10 @@ describe("Study workspace: window edges and weakest subject", () => {
       ],
     });
     await renderWorkspace();
-    expect(chartTableRows()).toEqual([["Edge six", "1 h"]]);
+    // The chart shows subjects in Title Case; the weakest-subject card keeps the name as typed.
+    expect(chartTableRows()).toEqual([["Edge Six", "1 h"]]);
     const last7 = screen.getByRole("region", { name: "Last 7 days" });
-    expect(within(last7).getByText("1 h")).toBeInTheDocument();
+    expect(await within(last7).findByText("1 h")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "Weakest subject" });
     expect(within(card).getByText("Edge six")).toBeInTheDocument();
     expect(within(card).queryByText("Edge seven")).not.toBeInTheDocument();
@@ -185,7 +229,7 @@ describe("Study workspace updates at once", () => {
 
     // Edit (in History), then come back.
     await user.click(screen.getByRole("link", { name: "History" }));
-    await user.click(await screen.findByRole("button", { name: /^Edit entry: Biology/ }));
+    await user.click(await screen.findByRole("button", { name: /^Edit session: Biology/ }));
     const form = dialog();
     const minutes = form.getByLabelText(/^Minutes studied/);
     await user.clear(minutes);
@@ -200,7 +244,7 @@ describe("Study workspace updates at once", () => {
 
     // Delete.
     await user.click(screen.getByRole("link", { name: "History" }));
-    await user.click(await screen.findByRole("button", { name: /^Delete entry: Chemistry/ }));
+    await user.click(await screen.findByRole("button", { name: /^Delete session: Chemistry/ }));
     await user.click(screen.getByRole("link", { name: "Workspace" }));
     expect(chartTableRows()).toEqual([["Biology", "45 min"]]);
     expect(screen.getByRole("progressbar", { name: "Studied this week" })).toHaveAttribute(

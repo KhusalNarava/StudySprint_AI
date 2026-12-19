@@ -1,15 +1,16 @@
 "use client";
 
-import { CalendarDays, GraduationCap } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatDisplayDate } from "@/components/history/format";
 import { useStudy } from "@/components/providers/study-provider";
+import { ICON_STROKE } from "@/components/system/icons";
+import { SectionCard } from "@/components/system/section-card";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { examDaysRemaining, type ExamCountdown } from "@/lib/selectors";
 import type { ExamProfile } from "@/lib/types";
-import { SectionCard } from "@/components/dashboard/section-card";
 import { ExamDialog } from "./exam-dialog";
 
 function countdownText(countdown: ExamCountdown): string {
@@ -64,7 +65,7 @@ export function ExamCard() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Remove exam?"
-        description="This removes the exam name, date and countdown from your workspace. Your study entries are not changed."
+        description="This removes the exam name, date and countdown from your workspace. Your study sessions are not changed."
         confirmLabel="Remove exam"
         onConfirm={remove}
       />
@@ -73,13 +74,15 @@ export function ExamCard() {
 
   if (!profile.enabled) {
     return (
-      <SectionCard title="Exam" icon={GraduationCap}>
-        <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-line-hover px-4 py-5">
-          <p className="text-sm text-ink-subtle">No exam is set. This is optional.</p>
-          <Button ref={mainButtonRef} variant="secondary" onClick={() => setDialogOpen(true)}>
+      <SectionCard
+        title="Exam"
+        headline="No exam is set. This is optional."
+        footer={
+          <Button ref={mainButtonRef} variant="secondary" size="sm" onClick={() => setDialogOpen(true)}>
             Add an exam date
           </Button>
-        </div>
+        }
+      >
         {dialogs}
       </SectionCard>
     );
@@ -87,12 +90,26 @@ export function ExamCard() {
 
   const countdown = examDaysRemaining(profile.examDate, today);
   return (
-    <SectionCard title="Exam" icon={GraduationCap}>
-      <p className="break-words text-sm font-medium text-ink">{profile.examName}</p>
-      <p className="tnum mt-1 text-3xl font-semibold text-ink">{countdownText(countdown)}</p>
+    <SectionCard
+      title="Exam"
+      headline={<span className="break-words">{profile.examName}</span>}
+      info="Counts the days from today to the exam date you set. The exam name and date are stored only in this browser."
+      infoLabel="How the exam countdown works"
+      footer={
+        <>
+          <Button ref={mainButtonRef} variant="secondary" size="sm" onClick={() => setDialogOpen(true)}>
+            Edit exam
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(true)}>
+            Remove exam
+          </Button>
+        </>
+      }
+    >
+      <p className="tnum text-3xl font-semibold text-ink">{countdownText(countdown)}</p>
       {profile.examDate ? (
         <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-subtle">
-          <CalendarDays aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+          <CalendarDays aria-hidden className="size-4 shrink-0" strokeWidth={ICON_STROKE} />
           <span>
             <time dateTime={profile.examDate}>{formatDisplayDate(profile.examDate)}</time>
             {countdown.kind === "passed" ? `, ${Math.abs(countdown.days)} ${Math.abs(countdown.days) === 1 ? "day" : "days"} ago` : null}
@@ -101,14 +118,6 @@ export function ExamCard() {
       ) : (
         <p className="mt-1 text-sm text-ink-subtle">Add a date to see the countdown.</p>
       )}
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button ref={mainButtonRef} variant="secondary" onClick={() => setDialogOpen(true)}>
-          Edit exam
-        </Button>
-        <Button variant="ghost" onClick={() => setConfirmOpen(true)}>
-          Remove exam
-        </Button>
-      </div>
       {dialogs}
     </SectionCard>
   );

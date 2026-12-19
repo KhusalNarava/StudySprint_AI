@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Field } from "@/components/ui/field";
 import { DateInput, NumberInput, TextInput } from "@/components/ui/input";
 import { SegmentedRating } from "@/components/ui/segmented-rating";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { MIN_DATE_KEY } from "@/lib/date";
 import {
   MAX_SESSION_MINUTES,
@@ -160,8 +161,12 @@ export function EntryForm({
 
       <SegmentedRating
         name="confidence"
-        label="Confidence (required)"
-        hint="1 is low, 5 is high."
+        label={
+          <>
+            Confidence (required)
+            <VisuallyHidden>, 1 is low and 5 is high</VisuallyHidden>
+          </>
+        }
         required
         className="sm:col-span-2"
         value={values.confidence}
