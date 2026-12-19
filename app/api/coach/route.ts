@@ -2,7 +2,6 @@
 import { handleCoachRequest } from "@/lib/ai/route-logic";
 import { COACH_MAX_BODY_BYTES } from "@/lib/ai/schemas";
 
-export const runtime = "nodejs";
 export const maxDuration = 20;
 
 export async function POST(request: Request): Promise<Response> {
