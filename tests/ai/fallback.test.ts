@@ -204,7 +204,7 @@ describe("local fallback", () => {
   });
 
   it("matches the method to confidence: weak rebuild, middle practice, strong recall", () => {
-    const planFor = (confidence: number) =>
+    const planFor = (confidence: 1 | 2 | 3 | 4 | 5) =>
       fallbackPlan(digestFrom([makeSession({ subject: "Art", date: "2026-12-10", selfReportedConfidence: confidence })]));
     expect(planFor(2).days[0].items[0].method).toBe("rebuild");
     expect(planFor(3).days[0].items[0].method).toBe("guided_practice");

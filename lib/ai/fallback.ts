@@ -349,7 +349,7 @@ export function fallbackCoach(digest: ContextDigest): CoachAnswer {
 
   const answer =
     subjects.length === 0
-      ? "There are no saved sessions yet. Log a session first and the coach can help."
+      ? "There are no saved sessions yet. Add a new session first and the coach can help."
       : digest.remainingGoalMinutes > 0
         ? `You have logged ${digest.weeklyLoggedMinutes} of ${digest.weeklyGoalMinutes} minutes this week. Start with the subject you have neglected the longest.`
         : `You have reached your weekly goal of ${digest.weeklyGoalMinutes} minutes. Use extra time on your weakest subject.`;

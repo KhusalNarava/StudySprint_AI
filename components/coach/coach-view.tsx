@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { NEW_SESSION_LABEL } from "@/lib/labels";
 import { buildContextDigest } from "@/lib/context-digest";
 import { loadDailyGoal } from "@/lib/consistency";
 import { sessionSubjectColors } from "@/lib/subject-color";
@@ -121,7 +122,7 @@ export function CoachView({ onAddEntry }: ViewProps) {
                   {onAddEntry ? (
                     <Button variant="secondary" onClick={onAddEntry}>
                       <Plus aria-hidden className="size-4" strokeWidth={ICON_STROKE} />
-                      Log a session
+                      {NEW_SESSION_LABEL}
                     </Button>
                   ) : null}
                 </div>

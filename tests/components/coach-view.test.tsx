@@ -256,8 +256,8 @@ describe("Ask the coach", () => {
     expect(await within(askRegion()).findByText("Offline guidance")).toBeInTheDocument();
     const revise = within(askRegion()).getByRole("link", { name: "Revise Physics in History" });
     expect(revise).toHaveAttribute("href", "#history?subject=physics");
-    await user.click(within(askRegion()).getByRole("button", { name: "Log a session" }));
-    expect(await screen.findByRole("dialog", { name: "Log a session" })).toBeInTheDocument();
+    await user.click(within(askRegion()).getByRole("button", { name: "New session" }));
+    expect(await screen.findByRole("dialog", { name: "New study session" })).toBeInTheDocument();
   });
 });
 
@@ -265,7 +265,7 @@ describe("Empty and disclosure", () => {
   it("explains an empty start and offers sample data or logging", async () => {
     const { user } = await renderCoach([]);
     expect(screen.getByRole("heading", { name: "No sessions yet" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Log a session" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "New session" }).length).toBeGreaterThan(0);
     // Local guidance still works without sessions.
     mockedCoach.mockResolvedValue({ ok: true, source: "local", mode: "plan", days: [], summary: "Log a few sessions first.", warnings: [] });
     await user.click(screen.getByRole("button", { name: "Build my plan" }));
@@ -297,7 +297,7 @@ describe("helpers", () => {
       href: "#history?subject=physics",
       label: "Revise Physics in History",
     });
-    expect(routeForAction("Log one study session", ["Maths"], true)).toEqual({ kind: "log", label: "Log a session" });
+    expect(routeForAction("Log one study session", ["Maths"], true)).toEqual({ kind: "log", label: "New session" });
     expect(routeForAction("Log one study session", ["Maths"], false)).toMatchObject({ kind: "link", href: "#history" });
     expect(routeForAction("javascript:alert(1)", [], true)).toMatchObject({ kind: "link", href: "#history" });
   });
