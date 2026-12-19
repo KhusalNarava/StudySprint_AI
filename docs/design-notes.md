@@ -142,3 +142,18 @@ Request shape used by `lib/ai/gemini.ts` (https://aistudio.google.com/api-refere
 `POST https://generativelanguage.googleapis.com/v1beta/interactions`, header `x-goog-api-key`, body `{ model, input, system_instruction, store: false, generation_config: { thinking_level } }`. The answer text is read from `steps[]` entries of type `model_output`, `content[]` entries of type `text`. The Interactions API is the documented path for Gemini 4; `generateContent` was not used.
 
 Not verified: a live call with a real key (none exists in this repo or on this machine). The `response_format` JSON-schema field exists in the docs but its exact shape was not confirmed, so the route asks for JSON in the prompt and validates every answer with Zod; anything invalid becomes the local fallback. Re-check the model ids and the response shape when the first real key is added.
+
+## Clear all data keys
+
+Clear all data runs `clearAllAppKeys()` (`components/providers/clear-app-keys.ts`), called from the store provider. It removes every key the app owns:
+
+| Key | Storage | What it holds |
+| --- | --- | --- |
+| `studysprint_state_v1` and `studysprint_state_v1_recovery` | localStorage | Sessions, goals, exam profile, syllabus, and the kept copy of unreadable data |
+| `studysprint_timer_v1` | sessionStorage | The running focus timer |
+| `studysprint_plan_v1` | localStorage | The saved Coach plan. The Coach screen listens, so the plan disappears at once |
+| `studysprint_daily_goal_v1` | localStorage | The daily goal number |
+| `studysprint_celebrated_v1` | localStorage | Which days and weeks already had a celebration |
+| `studysprint_chart_mode_v1` | localStorage | The chosen chart view |
+
+`studysprint_sound_v1` (speaker on or off) is kept on purpose: it is a device setting, not study data. A new key the app starts to keep must be added to `clearAllAppKeys()` and to this table; `tests/components/clear-all-keys.test.tsx` lists the keys. Clear all data offers no Undo.

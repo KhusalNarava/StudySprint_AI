@@ -4,7 +4,7 @@ StudySprint AI is a study tracker for students. You log what you studied, how lo
 
 ## Stack
 
-Next.js (App Router), TypeScript (strict), Tailwind CSS, Radix UI primitives, Recharts, Zod, Vitest, Playwright.
+Next.js (App Router), TypeScript (strict), Tailwind CSS, Radix UI primitives, Recharts, framer-motion, Zod, Vitest, Playwright.
 
 ## How to run
 
@@ -31,9 +31,9 @@ This app is built with AI assistance. AI tools used:
 
 A human owner makes the decisions and reviews the work. The browser never calls an AI service. The Coach screen sends a short summary of your study data (never your individual sessions) to this app's own server route /api/coach; only that server can pass it on to Gemini, and only when a key is set there.
 
-Fonts: Inter (SIL Open Font License), bundled in `app/fonts`; nothing is loaded from the network.
+Fonts: Plus Jakarta Sans (UI and headings) and JetBrains Mono (numbers and timers), both under the SIL Open Font License. The variable font files come from the Fontsource packages (`@fontsource-variable/plus-jakarta-sans`, `@fontsource-variable/jetbrains-mono`, 5.3.1) and are bundled in `app/fonts` with their licences, so they are not npm dependencies and nothing is loaded from the network. The accent colour is cobalt.
 
-Libraries installed: next, react, react-dom, zod, recharts, lucide-react, @radix-ui/react-dialog, @radix-ui/react-select, @radix-ui/react-toast, clsx, tailwind-merge. Dev: typescript, tailwindcss, @tailwindcss/turbopack, eslint, eslint-config-next, vitest, @vitejs/plugin-react, jsdom, @testing-library/react, @testing-library/jest-dom, @testing-library/user-event, @playwright/test, @axe-core/playwright (accessibility checks in the browser tests), @types/node, @types/react, @types/react-dom.
+Libraries installed: next, react, react-dom, zod, recharts, framer-motion 15.0.3 (motion), canvas-confetti 1.9.4 (goal celebrations, loaded on first use), lucide-react, @radix-ui/react-dialog, @radix-ui/react-select, @radix-ui/react-toast, clsx, tailwind-merge. Dev: typescript, tailwindcss, @tailwindcss/turbopack, eslint, eslint-config-next, vitest, @vitejs/plugin-react, jsdom, @testing-library/react, @testing-library/jest-dom, @testing-library/user-event, @playwright/test, @axe-core/playwright (accessibility checks in the browser tests), @types/node, @types/react, @types/react-dom.
 
 Planning documents: `SPEC.md`, `docs/PRD.md`, `docs/TRD.md`, `docs/UI_UX.md`, `docs/CONFLICT_LOG.md`.
 
@@ -46,6 +46,7 @@ The route `POST /api/coach` (`app/api/coach/route.ts`) builds a 7-day study plan
 - **The model call happens on the server.** Only the route handler reads the key and calls the Gemini API, so the key never reaches the browser. Model ids come from `GEMINI_PLAN_MODEL` and `GEMINI_COACH_MODEL` (defaults in `.env.example`).
 - Video suggestions are search queries only. The app never stores or shows a model-made video link.
 - **The Coach screen** (components/coach) has three parts: "This week's plan", "I fell behind" (a revised plan shown next to your saved plan) and "Ask the coach" (500 characters at most, up to 3 next steps). Every result is labelled "AI suggestion" or "Local guidance (no AI key)". Nothing changes your study data. "Use this plan" saves the plan only in its own browser key studysprint_plan_v1, and "Clear plan" removes it. A "What the coach sees" note lists what is sent.
+
 ## Status
 
 Phases 1 and 2 (the core without AI) are built:
@@ -55,6 +56,8 @@ Phases 1 and 2 (the core without AI) are built:
 - Workspace: last 7 days total, weakest subject, time per subject chart, weekly goal, exam countdown, and alerts built from your own data (no study for 3 or more days, weekly goal gap, low confidence).
 - Analytics: effort and confidence matrix, insight cards, trajectory and freshness per subject.
 - Focus timer (25, 45, 60 minutes or a custom length) that offers to log the finished session.
+- Chapters per subject (add them in Log a session; progress rises when you log against a chapter), a daily goal, and a short celebration when a goal is reached. Sample data includes sample chapters, and Remove sample data removes them.
 - Light and dark themes, keyboard use, and phone layouts.
+- Clear all data removes every key the app owns (sessions and recovery copy, timer, saved coach plan, daily goal, celebration markers, chart mode). It keeps the speaker setting, which belongs to the device.
 
 The Coach screen (plan, rebalance, ask) is built and gives local guidance without a key. Not built yet: live voice and the Feynman audit.
