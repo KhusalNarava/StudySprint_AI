@@ -93,6 +93,28 @@ Kept as they are (rubric or official wording): Weekly goal, Last 7 days, Weakest
 
 The screens apply this glossary; design pass 2 only provides the components that carry the words.
 
+### Applied in Analytics (S-A)
+
+The group ids stay in `lib/analytics`; the words live in `components/analytics/labels.ts`.
+
+| Where | Old | New |
+|---|---|---|
+| Group names (chart, legend, table) | Developing / not enough data | Not enough data yet |
+| | Effort Trap | High effort, low confidence |
+| | Neglected Risk | Low effort, low confidence |
+| | Stronghold | Strong |
+| | High Efficiency | Efficient |
+| Section title | Confidence trajectory | Confidence trend |
+| Table column | Group and how it was decided | Why |
+| Table column and History links | Entries, "Show entries for X in History" | History (column), "Show sessions for X in History" |
+| Phone list disclosure | Why this group | Why |
+| Empty state | No study entries to analyse yet | No sessions to analyse yet |
+| Sparse banner | big "Not enough data" box | one small inline hint under the chart |
+| Window picker | "Last N days" dropdown | 7D, 14D, 30D, 90D pills (the sentence "Last 30 days: Nov 19, 2026 to Dec 18, 2026" stays under the title) |
+| Explanations | "How this works" accordions | the ? popover on every card |
+
+A saved window that is not 7, 14, 30 or 90 (for example 60) gets its own extra pill so the choice is kept.
+
 ## What changed in design pass 2 (DP2)
 
 - Fonts: Plus Jakarta Sans and JetBrains Mono bundled locally with licences; Inter removed.
