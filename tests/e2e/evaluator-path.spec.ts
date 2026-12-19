@@ -502,7 +502,7 @@ test.describe("step 12 - Phase 2 screens", () => {
     await expect(page.getByRole("region", { name: "Takeaways" })).toHaveCount(0);
     await expect(region(page, "Revision freshness")).toContainText("Estimate only");
     await region(page, "Revision freshness").getByRole("button", { name: "How revision freshness is estimated" }).click();
-    await expect(region(page, "Revision freshness")).toContainText("not a measured memory score");
+    await expect(page.getByText("not a measured memory score")).toBeVisible();
     await expect(region(page, "Confidence trend")).toContainText("Building baseline");
     await expect(region(page, "Confidence trend")).toContainText("Improving");
     const insights = region(page, "Insights");
