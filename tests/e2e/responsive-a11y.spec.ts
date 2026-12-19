@@ -5,8 +5,8 @@
 import type { Page } from "@playwright/test";
 import { addEntry, entryDialog, expect, gotoView, historyRows, loadSample, openApp, test, waitReady } from "./helpers";
 
-type View = "workspace" | "history" | "analytics" | "timer";
-const VIEWS: View[] = ["workspace", "history", "analytics", "timer"];
+type View = "workspace" | "history" | "analytics" | "coach" | "timer";
+const VIEWS: View[] = ["workspace", "history", "analytics", "coach", "timer"];
 const WIDTHS = [320, 375, 768, 1440];
 const SCHEMES = ["light", "dark"] as const;
 
