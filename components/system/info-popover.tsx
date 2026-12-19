@@ -11,7 +11,7 @@ export interface InfoPopoverProps {
   label: string;
   /** The how-it-is-calculated text. Short: two or three sentences. */
   children: ReactNode;
-  /** Which edge the panel lines up with. Default "end" (right edge). */
+  /** Which edge the panel lines up with. Default "start": the "?" sits after a left-side title, so the panel grows right, over its own card, never over the sidebar. */
   align?: "start" | "end";
   className?: string;
 }
@@ -21,7 +21,7 @@ export interface InfoPopoverProps {
  * A disclosure, not a dialog: Tab order stays in the page, Escape or a click outside closes it and
  * focus goes back to the button. Replaces the "How this works" accordions.
  */
-export function InfoPopover({ label, children, align = "end", className }: InfoPopoverProps) {
+export function InfoPopover({ label, children, align = "start", className }: InfoPopoverProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);

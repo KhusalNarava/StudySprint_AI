@@ -31,6 +31,11 @@ test("analytics and daily chart", async ({ page }) => {
     await insightsHelp.click();
     const note = page.getByRole("note").first();
     await expect(note).toBeVisible();
+    await page.waitForTimeout(500);
+    // Never over the sidebar: the panel starts right of the main nav on desktop.
+    const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+    const noteBox = await note.boundingBox();
+    if (nav && nav.height > 300 && noteBox) expect(noteBox.x).toBeGreaterThanOrEqual(nav.x + nav.width);
     const box = await note.boundingBox();
     const width = page.viewportSize()!.width;
     expect(box!.x).toBeGreaterThanOrEqual(7);

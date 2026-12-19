@@ -161,7 +161,7 @@ export function MatrixChart({ matrix, height = MATRIX_CHART_HEIGHT, compact = fa
       style={{ height }}
     >
       <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 640, height }}>
-        <ScatterChart accessibilityLayer={false} margin={{ top: 12, right: compact ? 12 : 20, bottom: 8, left: 4 }}>
+        <ScatterChart accessibilityLayer={false} margin={{ top: 12, right: compact ? 12 : 20, bottom: 8, left: compact ? 4 : 12 }}>
           <CartesianGrid {...CHART_GRID} />
           <XAxis
             {...CHART_AXIS}
