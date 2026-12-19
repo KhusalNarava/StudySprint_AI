@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { entryDialog, expect, gotoView, loadSample, openApp, openAddDialog, test } from "./helpers";
+import { entryDialog, expect, fillEntry, gotoView, loadSample, openApp, openAddDialog, region, test } from "./helpers";
 
 const SCHEMES = ["dark", "light"] as const;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
@@ -19,6 +19,13 @@ interface Found {
   impact: string;
   help: string;
   nodes: string[];
+}
+
+/** Opens the first subject of the Syllabus & Chapters card so its checklist is on the page. */
+async function openSyllabusRow(page: Page): Promise<void> {
+  const row = region(page, "Syllabus & Chapters").getByRole("button", { name: / - \d+ of \d+ done, \d+%$/ }).first();
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
 }
 
 async function scan(page: Page, screen: string, found: Found[]): Promise<void> {
@@ -56,6 +63,10 @@ for (const scheme of SCHEMES) {
       await expect(entryDialog(page).getByText("Enter a subject.")).toBeVisible();
       await scan(page, "log-dialog-errors", found);
       await armed(page);
+      await fillEntry(page, { subject: "Mathematics", minutes: 20 });
+      await entryDialog(page).getByRole("button", { name: /^Chapter \(optional\)/ }).click();
+      await expect(entryDialog(page).getByRole("combobox", { name: "Chapter" })).toBeVisible();
+      await scan(page, "log-dialog-chapter-open", found);
       await page.keyboard.press("Escape");
       await expect(entryDialog(page)).toBeHidden();
 
@@ -69,6 +80,14 @@ for (const scheme of SCHEMES) {
 
       await gotoView(page, "analytics");
       await scan(page, "analytics", found);
+      await openSyllabusRow(page);
+      await scan(page, "analytics-syllabus-open", found);
+
+      await gotoView(page, "coach");
+      await scan(page, "coach-sample", found);
+      await page.getByRole("region", { name: "This week's plan" }).getByRole("button", { name: "Build my plan" }).click();
+      await expect(page.getByText("Local guidance (no AI key)").first()).toBeVisible();
+      await scan(page, "coach-plan", found);
 
       await gotoView(page, "timer");
       await scan(page, "timer", found);
@@ -192,6 +211,13 @@ for (const scheme of SCHEMES) {
       checkStops("history", await walk(page));
       await gotoView(page, "analytics");
       checkStops("analytics", await walk(page));
+      await openSyllabusRow(page);
+      checkStops("analytics, syllabus row open", await walk(page));
+      await gotoView(page, "coach");
+      checkStops("coach", await walk(page));
+      await page.getByRole("region", { name: "This week's plan" }).getByRole("button", { name: "Build my plan" }).click();
+      await expect(page.getByText("Local guidance (no AI key)").first()).toBeVisible();
+      checkStops("coach, plan built", await walk(page));
       await gotoView(page, "timer");
       checkStops("timer", await walk(page));
     });
@@ -204,6 +230,15 @@ for (const scheme of SCHEMES) {
       // Date, Subject, Topic, Minutes, Confidence, Close / Cancel / Save are all reachable.
       const names = stops.map((s) => s.name).join(" | ");
       for (const expected of [/Date/, /Subject/, /Topic/, /Minutes/, /Cancel/, /Save session/]) expect(names).toMatch(expected);
+
+      // With a subject typed, the optional Chapter row opens and its controls join the walk.
+      await fillEntry(page, { subject: "Mathematics", minutes: 20 });
+      await entryDialog(page).getByRole("button", { name: /^Chapter \(optional\)/ }).click();
+      // No chapters exist yet for this subject, so the row offers the Add chapter field.
+      await expect(entryDialog(page).getByRole("textbox", { name: "Add chapter" })).toBeVisible();
+      const open = await walk(page, '[role="dialog"]');
+      checkStops("log dialog, chapter row open", open);
+      expect(open.map((s) => s.name).join(" | ")).toMatch(/Add chapter/);
       // The dialog title says it is the dialog that holds focus.
       await expect(entryDialog(page)).toBeVisible();
     });
