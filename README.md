@@ -45,6 +45,9 @@ The route `POST /api/coach` (`app/api/coach/route.ts`) builds a 7-day study plan
 - **Where the key goes.** Set `GEMINI_API_KEY` only in Vercel Environment Variables (Project, Settings, Environment Variables), or in a git-ignored `.env.local` for local runs. Never commit it. Never use a `NEXT_PUBLIC_` name.
 - **The model call happens on the server.** Only the route handler reads the key and calls the Gemini API, so the key never reaches the browser. Model ids come from `GEMINI_PLAN_MODEL` and `GEMINI_COACH_MODEL` (defaults in `.env.example`).
 - Video suggestions are search queries only. The app never stores or shows a model-made video link.
+- **Limits.** The route refuses a request body over 16 KB, allows 20 requests a minute per address, and makes at most `COACH_DAILY_MODEL_CALLS` model calls a day per server instance (default 400; past that it returns local guidance). It also refuses browser requests that come from another site. That filter is not a lock: a script can fake the headers, so the other limits matter. A refusal never shows an error to the student; the app uses local guidance.
+- **The key lives only in Vercel settings.** It is not in the code, the repository or the browser.
+- **Recommended for a public link.** Add a Vercel Firewall rate-limit rule on `/api/coach` (it gives a global per-address limit that the per-instance limits cannot), and set a budget alert in Google AI Studio.
 - **The Coach screen** (components/coach) has three parts: "This week's plan", "I fell behind" (a revised plan shown next to your saved plan) and "Ask the coach" (500 characters at most, up to 3 next steps). Every result is labelled "AI suggestion" or "Local guidance (no AI key)". Nothing changes your study data. "Use this plan" saves the plan only in its own browser key studysprint_plan_v1, and "Clear plan" removes it. A "What the coach sees" note lists what is sent.
 
 ## Status
