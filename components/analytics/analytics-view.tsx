@@ -59,7 +59,7 @@ function Figure({ value }: { value: string }) {
         part === "" ? null : /^\d/.test(part) ? (
           <span key={index}>{part}</span>
         ) : (
-          <span key={index} className="text-base font-medium text-ink-subtle">
+          <span key={index} className="text-sm font-medium text-ink-subtle sm:text-base">
             {part}
           </span>
         ),
@@ -72,7 +72,7 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 px-4 first:pl-0 last:pr-0">
       <dt className="eyebrow">{label}</dt>
-      <dd className="hero-number tnum text-2xl font-semibold text-ink sm:text-3xl">
+      <dd className="hero-number tnum whitespace-nowrap text-xl font-semibold text-ink sm:text-3xl">
         <Figure value={value} />
       </dd>
     </div>
