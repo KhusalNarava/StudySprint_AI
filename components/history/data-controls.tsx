@@ -5,12 +5,13 @@ import { useState, type ReactNode } from "react";
 import { useStudy } from "@/components/providers/study-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { buildSampleSessions } from "@/lib/sample-data";
 import { isSampleSession } from "@/lib/store";
 import type { StudySession } from "@/lib/types";
-import { entriesLabel } from "./format";
+import { sessionsLabel } from "./format";
 
 type Pending =
   | { kind: "load"; sessions: StudySession[] }
@@ -42,7 +43,7 @@ export function useDataActions(): DataActions {
     dispatch({ type: "LOAD_SAMPLE_DATA", sessions });
     toast({
       title: "Sample data loaded",
-      description: `${entriesLabel(sessions.length)} of fictional data added. You can remove them any time.`,
+      description: `${sessionsLabel(sessions.length)} of fictional data added. You can remove them any time.`,
       tone: "success",
     });
   }
@@ -61,7 +62,7 @@ export function useDataActions(): DataActions {
           if (!open) setPending(null);
         }}
         title="Add sample data?"
-        description={`This adds ${entriesLabel(pending?.kind === "load" ? pending.sessions.length : 0)} of fictional sample data next to your ${entriesLabel(realCount)}. Your own entries are not changed. Totals, charts and alerts will include the sample entries until you remove them.`}
+        description={`This adds ${sessionsLabel(pending?.kind === "load" ? pending.sessions.length : 0)} of fictional sample data next to your ${sessionsLabel(realCount)}. Your own sessions are not changed. Totals, charts and alerts will include the sample sessions until you remove them.`}
         confirmLabel="Add sample data"
         destructive={false}
         onConfirm={() => {
@@ -74,10 +75,10 @@ export function useDataActions(): DataActions {
           if (!open) setPending(null);
         }}
         title="Remove sample data?"
-        description={`This removes the ${entriesLabel(sampleCount)} of fictional sample data. Your own entries stay. You can load the sample data again later.`}
+        description={`This removes the ${sessionsLabel(sampleCount)} of fictional sample data. Your own sessions stay. You can load the sample data again later.`}
         confirmLabel="Remove sample data"
         onConfirm={() => {
-          // An open Undo message could bring a sample entry back, so close every message first.
+          // An open Undo message could bring a sample session back, so close every message first.
           dismissAll();
           dispatch({ type: "REMOVE_SAMPLE_DATA" });
           toast({ title: "Sample data removed", tone: "success" });
@@ -89,10 +90,10 @@ export function useDataActions(): DataActions {
           if (!open) setPending(null);
         }}
         title="Clear all data?"
-        description={`This deletes all ${entriesLabel(state.sessions.length)} saved in this browser${sampleCount > 0 ? ` (${sampleCount} of them sample data)` : ""}, and resets your weekly goal, exam details, plans and timer settings. This cannot be undone.`}
+        description={`This deletes all ${sessionsLabel(state.sessions.length)} saved in this browser${sampleCount > 0 ? ` (${sampleCount} of them sample data)` : ""}, and resets your weekly goal, exam details, plans and timer settings. This cannot be undone.`}
         confirmLabel="Clear all data"
         onConfirm={() => {
-          // An open Undo message could bring a cleared entry back, so close every message first.
+          // An open Undo message could bring a cleared session back, so close every message first.
           dismissAll();
           dispatch({ type: "CLEAR_ALL_DATA" });
           toast({ title: "All data cleared", tone: "success" });
@@ -114,9 +115,11 @@ export function useDataActions(): DataActions {
 /** Quiet notice shown while fictional entries are in the data. */
 export function SampleBanner({ onRemove }: { onRemove: () => void }) {
   return (
-    <div
+    <Card
       role="status"
-      className="flex animate-rise-in flex-col items-start gap-2 rounded-lg border border-line-hover bg-surface-2 px-4 py-2.5 text-sm text-ink-muted shadow-card"
+      lift={false}
+      padding="none"
+      className="flex animate-rise-in flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm text-ink-muted"
     >
       <p className="flex min-w-0 items-center gap-2.5">
         <Badge variant="sample">Sample</Badge>
@@ -125,19 +128,18 @@ export function SampleBanner({ onRemove }: { onRemove: () => void }) {
       <Button variant="secondary" size="sm" onClick={onRemove}>
         Remove sample data
       </Button>
-    </div>
+    </Card>
   );
 }
 
 export interface DataControlsProps {
-  /** Show Load sample data. False when sample data is already in or there are no entries yet. */
+  /** Show Load sample data. False when sample data is already in or there are no sessions yet. */
   canLoadSample: boolean;
   onLoadSample: () => void;
   onClearAll: () => void;
-  /** Clear all data is off (but still shown) when there are no entries to clear. */
+  /** Clear all data is off (but still shown) when there are no sessions to clear. */
   canClear: boolean;
 }
-
 /** Where saved data lives, and the controls for loading sample data and clearing everything. */
 export function DataControls({ canLoadSample, onLoadSample, onClearAll, canClear }: DataControlsProps) {
   return (
@@ -146,8 +148,8 @@ export function DataControls({ canLoadSample, onLoadSample, onClearAll, canClear
         Your data
       </h2>
       <p className="mt-1 max-w-prose text-sm text-ink-subtle">
-        Your entries are stored in this browser on this device, not in an account. If you clear
-        this site&apos;s data in your browser settings, your entries are removed.
+        Your sessions are stored in this browser on this device, not in an account. If you clear
+        this site&apos;s data in your browser settings, your sessions are removed.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {canLoadSample ? (

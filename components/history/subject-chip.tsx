@@ -1,36 +1,37 @@
-import { Circle, Diamond, Hexagon, Square, Triangle, type LucideIcon } from "lucide-react";
+import {
+  Circle,
+  Diamond,
+  Hexagon,
+  Octagon,
+  Pentagon,
+  Square,
+  Star,
+  Triangle,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/components/ui/cn";
+import { normaliseSubjectDisplay, subjectColorIndex, subjectColorVar } from "@/lib/subject-color";
 
-// Five series, each with its own colour and its own shape, so the colour is never the only cue.
-// The subject name is always printed next to the glyph. Full class names are written out so
-// Tailwind can see them.
-const SERIES: readonly { glyph: LucideIcon; colour: string }[] = [
-  { glyph: Circle, colour: "text-chart-1" },
-  { glyph: Square, colour: "text-chart-2" },
-  { glyph: Triangle, colour: "text-chart-3" },
-  { glyph: Diamond, colour: "text-chart-4" },
-  { glyph: Hexagon, colour: "text-chart-5" },
-];
+// Eight colour slots, eight shapes: the glyph repeats the colour, so colour is never the only cue.
+// The slot comes from the same hash as every chart (lib/subject-color.ts), so a subject keeps its
+// colour and its shape on every screen. The subject name is always printed next to the glyph.
+const GLYPHS: readonly LucideIcon[] = [Circle, Square, Triangle, Diamond, Hexagon, Pentagon, Octagon, Star];
 
-/** The same subject always gets the same colour and shape: a small hash of its lower-case name. */
-function seriesIndex(subject: string): number {
-  let hash = 0;
-  for (const char of subject.trim().toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return hash % SERIES.length;
-}
-
-/** A subject as a small chip: a coloured glyph and the name. */
+/** A subject as a small chip: a glyph in the subject colour, a soft tint of it, and the name. */
 export function SubjectChip({ subject, className }: { subject: string; className?: string }) {
-  const { glyph: Glyph, colour } = SERIES[seriesIndex(subject)];
+  const Glyph = GLYPHS[subjectColorIndex(subject)];
+  const colour = subjectColorVar(subject);
   return (
     <span
+      data-subject-chip
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-xs border border-line bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-ink",
+        "inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink",
         className,
       )}
+      style={{ backgroundColor: `color-mix(in srgb, ${colour} 14%, transparent)` }}
     >
-      <Glyph aria-hidden className={cn("size-2.5 fill-current", colour)} strokeWidth={2} />
-      <span className="min-w-0 wrap-anywhere">{subject}</span>
+      <Glyph aria-hidden className="size-3 shrink-0 fill-current" strokeWidth={2} style={{ color: colour }} />
+      <span className="min-w-0 wrap-anywhere">{normaliseSubjectDisplay(subject) || subject}</span>
     </span>
   );
 }

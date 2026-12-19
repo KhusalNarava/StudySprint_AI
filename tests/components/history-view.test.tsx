@@ -36,15 +36,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// A row that leaves fades out first; jsdom runs that on a slow frame loop, so give it room.
+const SETTLE = { timeout: 4000 };
+
+/** The session rows (not the date headers), top to bottom. A row that is animating out stays listed until it leaves. */
+function rows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("li[data-history-row]"));
+}
+
 function rowSubjects(): string[] {
-  return screen
-    .getAllByRole("row")
-    .slice(1)
-    .map((row) => (within(row).getAllByRole("rowheader")[0].textContent ?? "").trim());
+  return rows().map((row) => (row.querySelector("[data-subject-chip]")?.textContent ?? "").trim());
 }
 
 function showing(shown: number, total: number) {
-  return screen.getByText(`Showing ${shown} of ${total} entries`);
+  return screen.getByText(`Showing ${shown} of ${total} ${total === 1 ? "session" : "sessions"}`);
 }
 
 async function setFrom(value: string) {
@@ -55,19 +60,14 @@ async function setTo(value: string) {
 }
 
 describe("History list (F2)", () => {
-  it("lists entries newest first in a real table with headers", async () => {
+  it("lists sessions newest first in one list, each row carrying its own date", async () => {
     seedSessions(FOUR);
     await renderHistoryApp();
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "Date",
-      "Subject",
-      "Topic",
-      "Time",
-      "Confidence",
-      "Actions",
-    ]);
+    expect(screen.queryByRole("table")).toBeNull();
+    const list = screen.getByRole("list", { name: "Study sessions, newest first" });
+    expect(within(list).getAllByRole("listitem").filter((item) => item.hasAttribute("data-history-row"))).toHaveLength(4);
     expect(rowSubjects()).toEqual(["Physics", "Chemistry", "Physics", "Chemistry"]);
-    const first = screen.getAllByRole("row")[1];
+    const first = rows()[0];
     expect(within(first).getByText("Optics")).toBeInTheDocument();
     expect(first.querySelector("time")).toHaveAttribute("datetime", "2026-12-17");
     expect(showing(4, 4)).toBeInTheDocument();
@@ -76,56 +76,58 @@ describe("History list (F2)", () => {
   it("shows minutes, hours and minutes, and both confidence readings", async () => {
     seedSessions(FOUR);
     await renderHistoryApp();
-    const rowB = screen.getAllByRole("row")[3];
+    const rowB = rows()[2];
     expect(within(rowB).getByText("1 h")).toBeInTheDocument();
     expect(within(rowB).queryByText("60 min")).toBeNull();
     expect(within(rowB).getByText("self 2, verified 4 (out of 5)")).toBeInTheDocument();
-    expect(within(screen.getAllByRole("row")[2]).getByText("1 h 30 min")).toBeInTheDocument();
-    expect(within(screen.getAllByRole("row")[1]).getByText("5 of 5 (self-reported)")).toBeInTheDocument();
+    expect(within(rows()[1]).getByText("1 h 30 min")).toBeInTheDocument();
+    expect(within(rows()[0]).getByText("5 of 5 (self-reported)")).toBeInTheDocument();
+    // The row shows the short reading; the long wording is for screen readers and the tooltip.
+    expect(within(rowB).getByText("2 \u2192 4/5")).toBeInTheDocument();
   });
 
-  it("uses stacked rows on a phone-sized screen, with the same content and actions", async () => {
+  it("keeps the same list, content and actions on a phone-sized screen", async () => {
     const restore = setScreenWidth(false);
     try {
       seedSessions(FOUR);
       await renderHistoryApp();
       expect(screen.queryByRole("table")).toBeNull();
-      const list = screen.getByRole("list", { name: "Study entries, newest first" });
-      const items = within(list).getAllByRole("listitem");
-      expect(items).toHaveLength(4);
-      expect(within(items[0]).getByText("Optics")).toBeInTheDocument();
-      expect(within(items[0]).getByRole("button", { name: /^Edit entry: Physics/ })).toBeInTheDocument();
-      expect(within(items[0]).getByRole("button", { name: /^Delete entry: Physics/ })).toBeInTheDocument();
+      expect(rows()).toHaveLength(4);
+      expect(within(rows()[0]).getByText("Optics")).toBeInTheDocument();
+      expect(within(rows()[0]).getByRole("button", { name: /^Edit session: Physics/ })).toBeInTheDocument();
+      expect(within(rows()[0]).getByRole("button", { name: /^Delete session: Physics/ })).toBeInTheDocument();
     } finally {
       restore();
     }
   });
 
-  it("groups entries under date headers that screen readers skip, and gives each subject a glyph chip", async () => {
+  it("groups sessions under date headers that screen readers skip, and gives each subject a glyph chip", async () => {
     seedSessions([...FOUR, makeSession({ id: "t", subject: "Biology", date: TODAY, createdAt: 5 })]);
     await renderHistoryApp();
     // 18 Dec is today, 17 Dec is yesterday, the rest show their date.
     for (const label of ["Today", "Yesterday", "16 Dec 2026", "15 Dec 2026"]) {
-      const header = screen.getByText(label, { selector: "td[colspan]" });
-      expect(header.closest("tr")).toHaveAttribute("aria-hidden", "true");
+      const header = screen.getByText(label, { selector: "li[aria-hidden='true']" });
+      expect(header).toBeInTheDocument();
     }
-    // Two entries share 17 Dec, so there are four headers for five entries, and no extra rows.
-    expect(document.querySelectorAll("tr[aria-hidden='true']")).toHaveLength(4);
-    expect(document.querySelectorAll("tbody tr[data-history-row]")).toHaveLength(5);
-    expect(screen.getAllByRole("row")).toHaveLength(6);
-    // The same subject always gets the same glyph colour class.
-    const chipColour = (row: HTMLElement) => row.querySelector("svg")?.getAttribute("class");
-    const rows = screen.getAllByRole("row").slice(1);
-    expect(chipColour(rows[1])).toBe(chipColour(rows[3])); // Physics, Physics
+    // Two sessions share 17 Dec, so there are four headers for five sessions, and no extra rows.
+    expect(document.querySelectorAll("li[aria-hidden='true']")).toHaveLength(4);
+    expect(rows()).toHaveLength(5);
+    // The same subject always gets the same glyph (shape) and the same colour.
+    const glyph = (row: HTMLElement) => row.querySelector("[data-subject-chip] svg")?.getAttribute("class");
+    const colour = (row: HTMLElement) => row.querySelector<SVGElement>("[data-subject-chip] svg")?.style.color;
+    const all = rows();
+    expect(glyph(all[1])).toBe(glyph(all[3])); // Physics, Physics
+    expect(colour(all[1])).toMatch(/^var\(--subject-[1-8]\)$/);
+    expect(colour(all[1])).toBe(colour(all[3]));
   });
 
   it("badges sample entries and leaves real ones unbadged", async () => {
     seedSessions([a, makeSession({ id: "sample_001", subject: "Mathematics" })]);
     await renderHistoryApp();
     expect(screen.getAllByText("Sample")).toHaveLength(2); // banner badge + row badge
-    const sampleRow = screen.getAllByRole("row").find((row) => within(row).queryByText("Mathematics"));
+    const sampleRow = rows().find((row) => within(row).queryByText("Mathematics"));
     expect(sampleRow && within(sampleRow).getByText("Sample")).toBeTruthy();
-    const realRow = screen.getAllByRole("row").find((row) => within(row).queryByText("Chemistry"));
+    const realRow = rows().find((row) => within(row).queryByText("Chemistry"));
     expect(realRow && within(realRow).queryByText("Sample")).toBeNull();
     expect(screen.getByText("Sample data is loaded (fictional)")).toBeInTheDocument();
   });
@@ -133,8 +135,8 @@ describe("History list (F2)", () => {
   it("names every icon button after its entry and keeps each at least 44px by class", async () => {
     seedSessions(FOUR);
     await renderHistoryApp();
-    const edits = screen.getAllByRole("button", { name: /^Edit entry: / });
-    const deletes = screen.getAllByRole("button", { name: /^Delete entry: / });
+    const edits = screen.getAllByRole("button", { name: /^Edit session: / });
+    const deletes = screen.getAllByRole("button", { name: /^Delete session: / });
     expect(edits).toHaveLength(4);
     expect(deletes).toHaveLength(4);
     for (const button of [...edits, ...deletes]) expect(button.className).toContain("min-h-11");
@@ -158,13 +160,13 @@ describe("History list (F2)", () => {
       </ToastProvider>,
     );
     expect(html).toContain("Loading your study history");
-    expect(html).not.toContain("No study entries yet");
+    expect(html).not.toContain("No sessions yet");
   });
 });
 
 describe("Delete with Undo (F3)", () => {
   async function deleteRow(user: User, subject: string, index = 0) {
-    const buttons = screen.getAllByRole("button", { name: new RegExp(`^Delete entry: ${subject}`) });
+    const buttons = screen.getAllByRole("button", { name: new RegExp(`^Delete session: ${subject}`) });
     await user.click(buttons[index]);
   }
 
@@ -181,7 +183,8 @@ describe("Delete with Undo (F3)", () => {
     expect(await screen.findByText("Deleted: Chemistry")).toBeInTheDocument();
     expect(storedSessions().map((session) => session.id).sort()).toEqual(["a", "b", "d"]);
     expect(showing(3, 3)).toBeInTheDocument();
-    expect(rowSubjects()).toEqual(["Physics", "Physics", "Chemistry"]);
+    // The removed row fades out first, then leaves the list.
+    await waitFor(() => expect(rowSubjects()).toEqual(["Physics", "Physics", "Chemistry"]), SETTLE);
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(showing(4, 4)).toBeInTheDocument());
@@ -189,16 +192,20 @@ describe("Delete with Undo (F3)", () => {
     const restored = storedSessions().find((session) => session.id === "c");
     expect(restored).toEqual(c);
     // Position is the original one: second row, with its original topic.
-    expect(within(screen.getAllByRole("row")[2]).getByText("Bases")).toBeInTheDocument();
+    expect(within(rows()[1]).getByText("Bases")).toBeInTheDocument();
+    // A session that comes back while the list is open gets a brief highlight; the others do not.
+    expect(rows()[1].querySelector("span[aria-hidden].pointer-events-none")).not.toBeNull();
+    expect(rows()[0].querySelector("span[aria-hidden].pointer-events-none")).toBeNull();
   });
 
   it("keeps the Undo message for exactly 8000 ms", async () => {
     expect(UNDO_TOAST_DURATION_MS).toBe(8000);
     seedSessions(FOUR);
     await renderHistoryApp();
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // requestAnimationFrame stays real: framer-motion's frame loop must not lose a scheduled frame.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await user.click(screen.getAllByRole("button", { name: /^Delete entry: Physics/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /^Delete session: Physics/ })[0]);
     expect(screen.getByText("Deleted: Physics")).toBeInTheDocument();
 
     await act(async () => {
@@ -213,12 +220,12 @@ describe("Delete with Undo (F3)", () => {
     expect(storedSessions()).toHaveLength(3);
   });
 
-  it("deleting the last entry shows the empty state", async () => {
+  it("deleting the last session shows the empty state", async () => {
     const user = userEvent.setup();
     seedSessions([a]);
     await renderHistoryApp();
-    await user.click(screen.getByRole("button", { name: /^Delete entry: Chemistry/ }));
-    expect(await screen.findByText("No study entries yet")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Delete session: Chemistry/ }));
+    expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(0);
   });
 });
@@ -230,7 +237,7 @@ describe("Filters (F4)", () => {
     await renderHistoryApp();
     await user.type(screen.getByLabelText("Search subject or topic"), "optic");
     expect(showing(1, 4)).toBeInTheDocument();
-    expect(rowSubjects()).toEqual(["Physics"]);
+    await waitFor(() => expect(rowSubjects()).toEqual(["Physics"]), SETTLE);
     await user.clear(screen.getByLabelText("Search subject or topic"));
     await user.type(screen.getByLabelText("Search subject or topic"), "chem");
     expect(showing(2, 4)).toBeInTheDocument();
@@ -247,7 +254,7 @@ describe("Filters (F4)", () => {
     await setFrom("2026-12-17");
     expect(showing(1, 4)).toBeInTheDocument();
     expect(screen.getByText(/2 filters active/)).toBeInTheDocument();
-    expect(within(screen.getAllByRole("row")[1]).getByText("Optics")).toBeInTheDocument();
+    expect(within(rows()[0]).getByText("Optics")).toBeInTheDocument();
 
     await setTo("2026-12-16");
     // From 17 Dec is after To 16 Dec.
@@ -259,21 +266,21 @@ describe("Filters (F4)", () => {
     expect(screen.getByText(/4 filters active/)).toBeInTheDocument();
   });
 
-  it("Reset Filters shows only while a filter is active and restores everything", async () => {
+  it("Reset filters shows only while a filter is active and restores everything", async () => {
     const user = userEvent.setup();
     seedSessions(FOUR);
     await renderHistoryApp();
-    expect(screen.queryByRole("button", { name: "Reset Filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
 
     await user.selectOptions(screen.getByLabelText("Subject"), "Chemistry");
     await user.type(screen.getByLabelText("Search subject or topic"), "acid");
     expect(showing(1, 4)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Reset Filters" }));
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(showing(4, 4)).toBeInTheDocument();
     expect(screen.getByLabelText("Subject")).toHaveValue("");
     expect(screen.getByLabelText("Search subject or topic")).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Reset Filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
   });
 
   it("tells no-results (filters on) apart from no records ever", async () => {
@@ -281,10 +288,10 @@ describe("Filters (F4)", () => {
     seedSessions(FOUR);
     await renderHistoryApp();
     await user.type(screen.getByLabelText("Search subject or topic"), "zzz");
-    expect(screen.getByText("No entries match these filters")).toBeInTheDocument();
-    expect(showing(0, 4).textContent).toBe("Showing 0 of 4 entries. 1 filter active.");
-    expect(screen.queryByText("No study entries yet")).toBeNull();
-    expect(screen.getByRole("button", { name: "Reset Filters" })).toBeInTheDocument();
+    expect(screen.getByText("No sessions match these filters")).toBeInTheDocument();
+    expect(showing(0, 4).textContent).toBe("Showing 0 of 4 sessions. 1 filter active.");
+    expect(screen.queryByText("No sessions yet")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
     // The entries are still saved.
     expect(storedSessions()).toHaveLength(4);
   });
@@ -292,8 +299,8 @@ describe("Filters (F4)", () => {
   it("shows two clear actions when there are no records at all", async () => {
     const user = userEvent.setup();
     await renderHistoryApp();
-    expect(screen.getByText("No study entries yet")).toBeInTheDocument();
-    expect(screen.queryByText("No entries match these filters")).toBeNull();
+    expect(screen.getByText("No sessions yet")).toBeInTheDocument();
+    expect(screen.queryByText("No sessions match these filters")).toBeNull();
     expect(screen.getByRole("button", { name: "Load sample data" })).toBeInTheDocument();
     // Clear all data stays visible so the page does not jump, but it is off with nothing to clear.
     const clear = screen.getByRole("button", { name: "Clear all data" });
@@ -322,7 +329,7 @@ describe("Filters (F4)", () => {
     await user.selectOptions(screen.getByLabelText("Subject"), "Physics");
     await setFrom("2026-12-16");
     await user.type(screen.getByLabelText("Search subject or topic"), "x");
-    await user.click(screen.getByRole("button", { name: "Reset Filters" }));
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(window.localStorage.getItem("studysprint_state_v1")).toBe(before);
   });
 
@@ -336,8 +343,8 @@ describe("Filters (F4)", () => {
     await user.click(screen.getByRole("button", { name: "Remove sample data" }));
     const confirm = within(await screen.findByRole("alertdialog", { name: "Remove sample data?" }));
     await user.click(confirm.getByRole("button", { name: "Remove sample data" }));
-    expect(await screen.findByText("Showing 1 of 1 entries")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Reset Filters" })).toBeNull();
+    expect(await screen.findByText("Showing 1 of 1 session")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
   });
 });
 
@@ -349,7 +356,7 @@ describe("Data controls", () => {
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     const expected = buildSampleSessions(TODAY, fixedNow());
-    expect(await screen.findByText(`Showing ${expected.length} of ${expected.length} entries`)).toBeInTheDocument();
+    expect(await screen.findByText(`Showing ${expected.length} of ${expected.length} sessions`)).toBeInTheDocument();
     expect(storedSessions().every((session) => session.id.startsWith("sample_"))).toBe(true);
     expect(screen.getByText("Sample data is loaded (fictional)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load sample data" })).toBeNull();
@@ -362,8 +369,8 @@ describe("Data controls", () => {
     await user.click(screen.getByRole("button", { name: "Load sample data" }));
 
     const confirm = within(await screen.findByRole("alertdialog", { name: "Add sample data?" }));
-    expect(confirm.getByText(/next to your 2 entries/)).toBeInTheDocument();
-    expect(confirm.getByText(/Your own entries are not changed/)).toBeInTheDocument();
+    expect(confirm.getByText(/next to your 2 sessions/)).toBeInTheDocument();
+    expect(confirm.getByText(/Your own sessions are not changed/)).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(storedSessions()).toHaveLength(2);
@@ -388,7 +395,7 @@ describe("Data controls", () => {
     await renderHistoryApp();
     await user.click(screen.getByRole("button", { name: "Remove sample data" }));
     const confirm = within(await screen.findByRole("alertdialog", { name: "Remove sample data?" }));
-    expect(confirm.getByText(/removes the 2 entries of fictional sample data/)).toBeInTheDocument();
+    expect(confirm.getByText(/removes the 2 sessions of fictional sample data/)).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Remove sample data" }));
 
     await waitFor(() => expect(storedSessions().map((session) => session.id)).toEqual(["a"]));
@@ -410,7 +417,7 @@ describe("Data controls", () => {
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
 
     const confirm = within(await screen.findByRole("alertdialog", { name: "Clear all data?" }));
-    expect(confirm.getByText(/deletes all 4 entries/)).toBeInTheDocument();
+    expect(confirm.getByText(/deletes all 4 sessions/)).toBeInTheDocument();
     expect(confirm.getByText(/cannot be undone/)).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -425,7 +432,7 @@ describe("Data controls", () => {
     const confirm = within(await screen.findByRole("alertdialog", { name: "Clear all data?" }));
     await user.click(confirm.getByRole("button", { name: "Clear all data" }));
 
-    expect(await screen.findByText("No study entries yet")).toBeInTheDocument();
+    expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
     expect(storedSessions()).toHaveLength(0);
     expect(await screen.findByText("All data cleared")).toBeInTheDocument();
   });

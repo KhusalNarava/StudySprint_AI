@@ -2,10 +2,12 @@
 
 import { ChevronDown, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
 import { Field, useFieldControl } from "@/components/ui/field";
 import { DateInput, TextInput, controlClasses } from "@/components/ui/input";
 import type { SessionFilters } from "@/lib/selectors";
+import { normaliseSubjectDisplay } from "@/lib/subject-color";
 
 export interface SubjectOption {
   key: string;
@@ -45,7 +47,7 @@ function SubjectSelect({
         <option value="">All subjects</option>
         {subjects.map((subject) => (
           <option key={subject.key} value={subject.key}>
-            {subject.label}
+            {normaliseSubjectDisplay(subject.label) || subject.label}
           </option>
         ))}
       </select>
@@ -64,9 +66,11 @@ function SubjectSelect({
  */
 export function HistoryFilters({ filters, subjects, onChange, rangeError }: HistoryFiltersProps) {
   return (
-    <div
+    <Card
+      lift={false}
+      padding="sm"
       className={
-        "grid items-start gap-3 rounded-lg border border-line bg-surface p-3 shadow-card sm:grid-cols-2 " +
+        "grid items-start gap-3 sm:grid-cols-2 " +
         "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)] " +
         // The shared Field label is 14 px ink; in a toolbar it reads as a quiet caption.
         "[&_label]:text-xs [&_label]:text-ink-subtle"
@@ -109,7 +113,7 @@ export function HistoryFilters({ filters, subjects, onChange, rangeError }: Hist
           onChange={(event) => onChange({ ...filters, to: event.target.value })}
         />
       </Field>
-    </div>
+    </Card>
   );
 }
 
@@ -121,7 +125,7 @@ export function ResetFiltersButton({ onReset }: ResetFiltersButtonProps) {
   return (
     <Button variant="secondary" size="sm" onClick={onReset}>
       <RotateCcw aria-hidden className="size-4" />
-      Reset Filters
+      Reset filters
     </Button>
   );
 }

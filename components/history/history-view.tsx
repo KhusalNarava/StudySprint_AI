@@ -20,9 +20,10 @@ import {
   type SessionFilters,
 } from "@/lib/selectors";
 import { RECOVERY_KEY } from "@/lib/storage";
+import { isSampleSession } from "@/lib/store";
 import type { StudySession } from "@/lib/types";
 import { DataControls, SampleBanner, useDataActions } from "./data-controls";
-import { describeEntry, formatDisplayDate } from "./format";
+import { describeSession, formatDisplayDate } from "./format";
 import { HistoryFilters, ResetFiltersButton } from "./history-filters";
 import { HistoryList } from "./history-list";
 
@@ -31,7 +32,7 @@ export const UNDO_TOAST_DURATION_MS = 8000;
 
 const NO_FILTERS: Required<SessionFilters> = { subjectKey: "", from: "", to: "", query: "" };
 
-const RANGE_ERROR = "The From date is after the To date. Change one of them to see entries.";
+const RANGE_ERROR = "The From date is after the To date. Change one of them to see sessions.";
 
 function HistorySkeleton() {
   return (
@@ -84,6 +85,28 @@ export function HistoryView() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  // A session that appears while this view is open (saved from the dialog, or restored by Undo) slides
+  // in with a brief highlight. Sample data and bulk changes never highlight; the first look at the
+  // list marks nothing as new.
+  const seenIds = useRef<ReadonlySet<string> | null>(null);
+  const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set());
+  const sessions = state.sessions;
+  useEffect(() => {
+    if (!hydrated) return;
+    const previous = seenIds.current;
+    seenIds.current = new Set(sessions.map((session) => session.id));
+    if (previous === null) return;
+    const added = sessions.filter((session) => !previous.has(session.id) && !isSampleSession(session));
+    if (added.length === 1) setHighlightIds(new Set([added[0].id]));
+  }, [hydrated, sessions]);
+  const clearHighlight = (id: string) =>
+    setHighlightIds((current) => {
+      if (!current.has(id)) return current;
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
+
   if (!hydrated) return <HistorySkeleton />;
 
   const total = state.sessions.length;
@@ -111,12 +134,12 @@ export function HistoryView() {
       duration: UNDO_TOAST_DURATION_MS,
       action: {
         label: "Undo",
-        altText: `Undo deleting the entry: ${describeEntry(session)}`,
+        altText: `Undo deleting the session: ${describeSession(session)}`,
         // The original record goes back with its own id, so it returns to the same place.
         onAction: () => dispatch({ type: "RESTORE_SESSION", session }),
       },
     });
-    // Deleting the last entry swaps the list for the empty state, so the count line goes away.
+    // Deleting the last session swaps the list for the empty state, so the count line goes away.
     (total === 1 ? rootRef.current : (countRef.current ?? rootRef.current))?.focus();
   }
 
@@ -132,8 +155,8 @@ export function HistoryView() {
       {total === 0 ? (
         <EmptyState
           icon={HistoryIcon}
-          title="No study entries yet"
-          description="Add your first session to start your history, or load fictional sample data to see how the app works."
+          title="No sessions yet"
+          description="Log your first session to start your history, or load fictional sample data to see how the app works."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button size="lg" onClick={() => openNew()}>
@@ -175,7 +198,7 @@ export function HistoryView() {
 
           <section aria-labelledby="history-entries-heading" className="flex flex-col gap-3">
             <h2 id="history-entries-heading" className="sr-only">
-              Study entries
+              Study sessions
             </h2>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <p
@@ -184,7 +207,7 @@ export function HistoryView() {
                 aria-live="polite"
                 className="tnum text-sm text-ink-subtle"
               >
-                Showing {visible.length} of {total} entries
+                Showing {visible.length} of {total} {total === 1 ? "session" : "sessions"}
                 {activeCount > 0 ? <span>.</span> : null}
                 {activeCount > 0 ? (
                   <span>
@@ -199,15 +222,22 @@ export function HistoryView() {
             {visible.length === 0 ? (
               <EmptyState
                 icon={SearchX}
-                title="No entries match these filters"
+                title="No sessions match these filters"
                 description={
                   rangeBackwards
                     ? "The date range is backwards, so nothing can match. Fix the From and To dates, or reset the filters."
-                    : "Your entries are still saved. Change the filters or use Reset Filters to see them again."
+                    : "Your sessions are still saved. Change the filters or use Reset filters to see them again."
                 }
               />
             ) : (
-              <HistoryList sessions={visible} today={today} onEdit={(session) => openEdit(session.id)} onDelete={handleDelete} />
+              <HistoryList
+                sessions={visible}
+                today={today}
+                highlightIds={highlightIds}
+                onHighlightDone={clearHighlight}
+                onEdit={(session) => openEdit(session.id)}
+                onDelete={handleDelete}
+              />
             )}
           </section>
         </>
