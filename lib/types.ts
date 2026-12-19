@@ -122,4 +122,13 @@ export interface ContextDigest {
   };
   activeWeaknesses: Array<{ subject: string; topic: string; note: string }>;
   currentPlanSummary?: string;
+  // Additive. Present only when the student has saved sessions.
+  studyToday?: { subjectsStudied: number; dailyGoal: number; goalMet: boolean; currentStreak: number };
+  // Additive. Present only when the student has added chapters. Subjects with the least done come first.
+  syllabus?: Array<{
+    subject: string;
+    completedChapters: number;
+    remainingChapters: number;
+    syllabusPercent: number;
+  }>;
 }

@@ -2,6 +2,7 @@
 // Pure. No ids, no personal data, capped list sizes and string lengths.
 // The full saved state is never sent: only this summary.
 
+import { currentStreak, dailyGoalMet, parseDailyGoal, subjectsStudiedToday } from "./consistency";
 import { daysBetweenLocalDates, isWithinRollingSevenDays } from "./date";
 import { makeSubjectKey } from "./schemas";
 import {
@@ -12,6 +13,8 @@ import {
   weakestSubject,
   weeklyProgress,
 } from "./selectors";
+import { normaliseSubjectDisplay } from "./subject-color";
+import { chapterCounts, subjectSyllabusPercent } from "./syllabus";
 import type { ContextDigest, StudySession, StudySprintState } from "./types";
 
 export const DIGEST_MAX_SUBJECTS = 12;
@@ -102,10 +105,31 @@ function buildActiveWeaknesses(state: StudySprintState): ContextDigest["activeWe
   return result;
 }
 
+// Completed and remaining chapters per subject. The name is the first spelling the student used in a session,
+// else the subject key in Title Case. The subjects with the lowest percent come first, so a cap keeps the gaps.
+function buildSyllabusSummary(state: StudySprintState): NonNullable<ContextDigest["syllabus"]> {
+  const names = new Map(lastStudiedBySubject(state.sessions).map((item) => [item.subjectKey, item.subject]));
+  return Object.entries(state.syllabus ?? {})
+    .filter(([, chapters]) => chapters.length > 0)
+    .map(([subjectKey, chapters]) => {
+      const { done, total } = chapterCounts(chapters);
+      return {
+        subject: clip(names.get(subjectKey) ?? normaliseSubjectDisplay(subjectKey)),
+        completedChapters: done,
+        remainingChapters: total - done,
+        syllabusPercent: subjectSyllabusPercent(chapters),
+      };
+    })
+    .sort((a, b) => a.syllabusPercent - b.syllabusPercent || (a.subject < b.subject ? -1 : 1))
+    .slice(0, DIGEST_MAX_SUBJECTS);
+}
+
+// `options.dailyGoal` is the student's daily goal (1 to 5, kept outside the saved state). Default 1.
 export function buildContextDigest(
   state: StudySprintState,
   todayKey: string,
   now: Date = new Date(),
+  options: { dailyGoal?: number } = {},
 ): ContextDigest {
   const progress = weeklyProgress(state, todayKey);
   const digest: ContextDigest = {
@@ -125,6 +149,20 @@ export function buildContextDigest(
       averageConfidence: round2(weakest.averageConfidence),
     };
   }
+
+  if (state.sessions.length > 0) {
+    const goal = parseDailyGoal(options.dailyGoal);
+    const subjectsStudied = subjectsStudiedToday(state.sessions, todayKey);
+    digest.studyToday = {
+      subjectsStudied,
+      dailyGoal: goal,
+      goalMet: dailyGoalMet(subjectsStudied, goal),
+      currentStreak: currentStreak(state.sessions, todayKey, goal),
+    };
+  }
+
+  const syllabus = buildSyllabusSummary(state);
+  if (syllabus.length > 0) digest.syllabus = syllabus;
 
   const exam = state.examProfile;
   if (exam.enabled) {
