@@ -118,7 +118,7 @@ function MatrixStack({ matrix, labelId }: { matrix: EffortConfidenceMatrix; labe
             </div>
           </dl>
           <details className="mt-1 text-sm">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent">Why</summary>
+            <summary className="inline-flex min-h-11 min-w-11 cursor-pointer items-center text-accent">Why</summary>
             <p className="text-ink-muted">{describeMatrixReason(subject, matrix)}</p>
           </details>
           <div className="mt-2">
