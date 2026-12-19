@@ -120,6 +120,15 @@ interface Stop {
   left: number;
 }
 
+/**
+ * Opens a view from the nav and waits for the shell to move focus to the new page heading. That focus
+ * move runs in an effect a moment after the heading is drawn; a walk started before it would be pulled
+ * to the middle of the page and then wrap around.
+ */
+async function goAndSettle(page: Page, view: Parameters<typeof gotoView>[1]): Promise<void> {
+  await gotoView(page, view);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+}
 /** Presses Tab until focus has been on every stop once (or 80 presses), and describes each stop. */
 async function walk(page: Page, root = "body"): Promise<Stop[]> {
   // Tab continues from the last clicked or focused element, so park the starting point before the page (or dialog) content.
@@ -207,18 +216,18 @@ for (const scheme of SCHEMES) {
       await openApp(page);
       await loadSample(page);
       checkStops("workspace", await walk(page));
-      await gotoView(page, "history");
+      await goAndSettle(page, "history");
       checkStops("history", await walk(page));
-      await gotoView(page, "analytics");
+      await goAndSettle(page, "analytics");
       checkStops("analytics", await walk(page));
       await openSyllabusRow(page);
       checkStops("analytics, syllabus row open", await walk(page));
-      await gotoView(page, "coach");
+      await goAndSettle(page, "coach");
       checkStops("coach", await walk(page));
       await page.getByRole("region", { name: "This week's plan" }).getByRole("button", { name: "Build my plan" }).click();
       await expect(page.getByText("Local guidance (no AI key)").first()).toBeVisible();
       checkStops("coach, plan built", await walk(page));
-      await gotoView(page, "timer");
+      await goAndSettle(page, "timer");
       checkStops("timer", await walk(page));
     });
 
