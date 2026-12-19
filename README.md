@@ -2,6 +2,8 @@
 
 **Live app:** [https://studysprintai-six.vercel.app/](https://studysprintai-six.vercel.app/) (no login)
 
+**Demo video:** [https://youtu.be/MPRlODRll_Y](https://youtu.be/MPRlODRll_Y)
+
 ![StudySprint AI workspace](docs/images/workspace.png)
 
 StudySprint AI is a study tracker for students. You log what you studied, how long, and how confident you felt. The app shows your last 7 days, a weekly goal, alerts, an exam countdown, an effort and confidence chart, and a focus timer. It runs in the browser and keeps data in localStorage, with no login and no database. It also has a Coach screen (study plan, week rebalancer and a short question box) that works without an AI key.
