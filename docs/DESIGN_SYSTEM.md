@@ -1,22 +1,23 @@
-# StudySprint AI: Design System
+# StudySprint AI: Design System (version 2)
 
-Owner of this file: the UI foundation (`app/globals.css`, `components/ui`, `components/shell`).
+Owner of this file: the UI foundation (`app/globals.css`, `app/layout.tsx`, `components/ui`, `components/system`, `components/shell`).
 Quality contract: `docs/UI_UX.md`. Where this file and UI_UX.md differ, UI_UX.md wins.
-Builder rules in short: `.kiro/steering/studysprint-design.md`.
-Reference look: the owner's DESIGN.md (a near-black product canvas with one lavender accent). StudySprint follows its system, not its brand: no other product's name, logo, copy or assets.
+Builder rules in short: `.kiro/steering/studysprint-design.md`. Decisions, token and motion tables, glossary: `docs/design-notes.md`.
+Source of the requirements: the owner's redesign brief of 19 Dec 2026, section 1 (design system, atmosphere, motion) and section 2 (coherence).
 
 ## 1. Direction
 
-Dark-first, product-first, quiet. A near-black canvas, a four-step surface ladder for depth, 1 px hairlines, one lavender accent and tight type. The interface is dense where it holds data and calm everywhere else. Depth comes from the surface ladder and hairlines; shadows are faint and only lift floating things.
+Dark-first, calm, deep. A near-black canvas with soft light in it, layered card surfaces, one cobalt accent, one type family and short, meaningful motion. It should read like one mature product, not a set of cards.
 
-- Dark is the default and the hero look. A polished light theme follows `prefers-color-scheme: light` (projectors, bright rooms, accessibility). There is no manual toggle.
-- The accent marks the primary action, the active place, links, focus and the first chart series. Nothing else. Never as a section background or card fill.
-- Status colours mark real states only, and always come with text or an icon.
-- Depth is allowed: soft ambient background gradients (low opacity, at most two hues from the theme tokens), a subtle noise texture, layered surfaces with gradient fills, soft accent tints on charts and rings, and rich, purposeful motion. No neon or highly saturated gradients, rainbow blobs, glowing neon borders, heavy backdrop-blur glass or emoji. No second accent.
+- Dark is the default and the hero look. A polished light theme follows `prefers-color-scheme: light` with the same structure. There is no manual toggle.
+- One accent: cobalt. As a soft tint (rings, bars, active pills, selected states) far more often than as a flat fill. The only big flat fill is the one primary button per screen.
+- Semantic colours (success, warning, danger) carry meaning only, always with text or an icon.
+- Depth is expected: the atmosphere layer (two soft radials and faint noise), gradient-fill cards with a brighter top edge, three elevation levels, a soft top light on the content column. Gradient text only on hero numbers.
+- Banned: neon or highly saturated gradients, rainbow blobs, glowing neon borders, heavy backdrop-blur glass, emoji chrome, a second accent, stock heroes, fake data. A flat, depthless screen is also a miss.
 
 ## 2. Tokens
 
-All tokens are CSS variables in `app/globals.css`, exposed to Tailwind through `@theme`. The default Tailwind colour palette is switched off (`--color-*: initial`), so `bg-blue-500` produces nothing. `app/globals.css` is the only file allowed to hold raw colours, durations and font sizes; `npm run check:tokens` fails on any other. `tests/components/tokens.test.ts` reads the file and checks WCAG AA contrast for both themes.
+All tokens are CSS variables in `app/globals.css`, exposed to Tailwind through `@theme`. The default Tailwind palette is switched off (`--color-*: initial`), so `bg-blue-500` produces nothing. `app/globals.css` is the only file allowed to hold raw colours, durations and font sizes; `npm run check:tokens` fails on any other. JavaScript motion reads `components/system/motion-tokens.ts`, which mirrors the CSS numbers; `tests/components/tokens.test.ts` checks the mirror, the owner's palette and WCAG AA for both themes.
 
 ### 2.1 Colour
 
@@ -24,205 +25,186 @@ Utility names are the token name after `bg-`, `text-`, `border-`, `fill-`, `stro
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `canvas` | #010102 | #f7f7f8 | Page background, header, desktop nav rail |
-| `surface` | #0f1011 | #ffffff | Level 1: cards, panels, phone tab bar |
-| `surface-2` | #141516 | #f3f3f5 | Level 2: featured card, input fill, secondary button, hovered row |
-| `surface-3` | #18191a | #ececef | Level 3: active nav item, hovered control, skeleton |
-| `surface-4` | #1e1f21 | #e5e5e9 | Level 4: pressed control, highlighted menu item, progress track |
-| `surface-overlay` | #18191a | #ffffff | Dialogs, menus, toasts |
-| `surface-muted` | = surface-3 | = surface-3 | Legacy name. Prefer `surface-3` in new code |
-| `line` | #23252a | #e4e4e8 | Hairline: card borders, dividers |
-| `line-hover` | #34343a | #d4d4da | Lifted or hovered card, overlay border, secondary button |
-| `line-strong` | #6b6f78 | #80848d | Control borders (inputs, rating). 3:1 or better |
-| `ink` | #f7f8f8 | #0f1011 | Headings, body, values |
-| `ink-muted` | #d0d6e0 | #3c4149 | Secondary text |
-| `ink-subtle` | #8a8f98 | #5c6068 | Labels, metadata, placeholders (still 4.5:1 on every ground) |
-| `ink-faint` | #62666d | #9a9ea6 | Disabled parts only. Never text a student must read |
-| `accent` | #9ba3ff | #4f59c4 | Accent as text: links, active icon, select check |
-| `accent-solid` / `-hover` / `-pressed` | #5763d0 / #5e6ad2 / #4f59c4 | #5763d0 / #4f59c4 / #4650b5 | Primary button, brand mark, progress fill |
-| `on-accent` | #ffffff | #ffffff | Text on `accent-solid` |
-| `accent-soft` / `accent-soft-ink` | #1b1d36 / #c4c9ff | #ecedfb / #3a43a8 | Accent badge |
-| `focus-ring` | #9ba3ff | #4f59c4 | The focus outline (3:1 on every ground) |
-| `selection` | #2b2f5c | #d9dcfa | Selected text background |
-| `overlay` | 72% black | 40% ink | Dialog backdrop |
+| `canvas` | #0B0D10 | #F5F6F8 | Page background, header (90%) |
+| `surface` | #11141A | #FFFFFF | Level 1: cards, phone tab bar |
+| `surface-2` (`raised`) | #171B22 | #F2F4F7 | Raised card, input fill, secondary button, segmented track |
+| `surface-3` | #1C212A | #EBEEF2 | Active nav pill, hovered control, skeleton |
+| `surface-4` | #222833 | #E3E7EC | Pressed control, segmented thumb, progress track |
+| `surface-overlay` | #171B22 | #FFFFFF | Dialogs, menus, toasts, popovers |
+| `surface-muted` | = surface-3 | = surface-3 | Legacy alias. Prefer `surface-3` |
+| `line` | white 8% | ink 9% | The hairline: card borders, dividers |
+| `line-hover` | white 14% | ink 16% | Overlay borders, secondary button, segmented thumb |
+| `line-strong` | #66707D | #7D8592 | Control borders. 3:1 or better |
+| `ink` | #E6E8EB | #0E1116 | Headings, body, values |
+| `ink-muted` | #B4BBC4 | #3A414B | Secondary text, headlines under titles |
+| `ink-subtle` | #8F98A3 | #565E6A | Labels, metadata, placeholders (4.5:1 on every ground) |
+| `ink-faint` | #5B636E | #9AA1AB | Disabled parts only |
+| `accent` | #8AA8FF | #2752CC | Accent as text and icons: links, active icon, focus ring |
+| `accent-solid` / `-hover` / `-pressed` | #4C7DFF / #6890FF / #4677F8 | #2F5FE0 / #3767E8 / #2752CC | Primary button, ring and bar fills |
+| `on-accent` | #0B0D10 | #FFFFFF | Label on `accent-solid` (white on #4C7DFF is 3.7:1, under AA) |
+| `accent-soft` / `accent-soft-ink` | #16203A / #A9C0FF | #E8EEFD / #1F45B0 | Tints: selected rating, phone nav pill, icon tiles, accent badge |
+| `focus-ring` | #8AA8FF | #2752CC | The focus outline (3:1 on every ground) |
+| `selection` | #233661 | #D5E0FB | Selected text |
+| `overlay` | 72% near-black | 40% ink | Dialog backdrop |
 
-Status, each as text / soft fill / solid fill / text on solid:
+Semantic tones, each as text / soft fill / solid fill / label on solid:
 
 | Tone | Dark | Light | Use |
 |---|---|---|---|
-| `success` | #4ec27a / #0c1c12 / #1a7f3c / #ffffff | #177337 / #e6f4ea / #177337 / #ffffff | Saved, goal reached |
-| `warning` | #e5b453 / #1d1910 / #e5b453 / #1a1405 | #8a5a00 / #fbf1dc / #e5b453 / #1a1405 | Needs a look |
-| `danger` | #f0817c / #221213 / #c0362c / #ffffff | #c0362c / #fbe9e7 / #c0362c / #ffffff | Errors, destructive |
-| `info` | #8fb4e6 / #0f1622 / #3f5f87 / #ffffff | #3f5f87 / #e8eef6 / #3f5f87 / #ffffff | Neutral notices |
+| `success` | #34D399 / #0D2019 / #34D399 / #0B0D10 | #0F7A4F / #E4F5EC / #0F7A4F / #FFFFFF | Saved, goal reached |
+| `warning` | #F5B93D / #241C0B / #F5B93D / #0B0D10 | #8A5A00 / #FBF1DC / #F5B93D / #1A1405 | Needs a look |
+| `danger` | #F26B6B / #2A1315 / #F26B6B / #0B0D10 | #C23B3B / #FBE9E8 / #C23B3B / #FFFFFF | Errors, destructive |
+| `info` | #8FB4E6 / #111A27 / #8FB4E6 / #0B0D10 | #3F5F87 / #E8EEF6 / #3F5F87 / #FFFFFF | Neutral notices |
 
-Utilities: `text-danger`, `bg-danger-soft`, `bg-danger-solid text-on-danger`, and so on.
+Subject colours, for charts, badges and legends:
 
-Chart series, always in this order:
+| Token | Dark | Light |
+|---|---|---|
+| `subject-1` | #5EA1FF | #2F74D0 |
+| `subject-2` | #2DD4BF | #0F8A7E |
+| `subject-3` | #F5B93D | #A86F00 |
+| `subject-4` | #F28DA6 | #C2456A |
+| `subject-5` | #A3E635 | #4D7C0F |
+| `subject-6` | #C79BFF | #8A5CD1 |
+| `subject-7` | #FF9F5A | #C25A12 |
+| `subject-8` | #8FA3B8 | #5A6B7E |
 
-| Token | Dark | Light | Hue |
-|---|---|---|---|
-| `chart-1` | #8b93ff | #5e6ad2 | Lavender (the accent family) |
-| `chart-2` | #3fb8a9 | #0f7d72 | Teal |
-| `chart-3` | #e0a13a | #9a6200 | Amber |
-| `chart-4` | #e57b8f | #b8425a | Rose |
-| `chart-5` | #5aa9e6 | #1f6fae | Sky |
+A subject's colour comes from a stable hash of its normalised name: `subjectColor(name)` in `components/system/subject-color.ts` returns `var(--subject-N)`. Use it for every chart mark, badge dot and legend of that subject so it never changes colour between screens. `chart-1` to `chart-5` are legacy aliases of the first five subject colours; `chart-grid` is the grid and axis line. Every subject colour is 3:1 or better on `canvas`, `surface` and `surface-2`. Colour is never the only channel: label marks directly or give a legend and a text or table alternative.
 
-Each is at least 3:1 on `surface` and `surface-2`. Charts still add a second cue (direct labels, markers or dash patterns) and a text or table alternative: colour is never the only channel. In SVG use `fill="var(--chart-1)"`, `stroke="var(--line)"`, `fill="var(--ink-subtle)"`.
+Surface tokens (used by the utilities below): `card-fill-from` / `card-fill-to` (white 4.5% to 1.5% on dark), `card-spotlight`, `card-hover-border`, `edge-highlight`, `top-light`, `glow-cool` (cobalt 14%), `glow-warm` (amber / rose-gold 6%), `noise-opacity` (2.5%).
 
 ### 2.2 Type
 
-One family: **Inter** (variable, Latin, SIL OFL), loaded by `next/font/local` from `app/fonts/` in `app/layout.tsx`. Nothing is fetched from a font service. `font-sans` is Inter; `font-serif` is a legacy alias of the same stack (remove it as screens are restyled). Mono is the system monospace. Inter's `cv05` and `cv08` (straight-sided l and 1) are on globally.
+Two families, both variable, Latin, SIL OFL, loaded by `next/font/local` from `app/fonts/` (no network):
 
-| Utility | Size / line / tracking | Use |
+- **Plus Jakarta Sans** (`font-sans`): all UI and headings. `font-serif` is a legacy alias of the same stack.
+- **JetBrains Mono** (`font-mono`, or the `num` utility = mono + tabular): numbers that matter, timers, percentages, totals.
+
+| Utility | Size / line | Use |
 |---|---|---|
-| `text-xs` | 13 / 20 px / 0 | Metadata, hints, captions, tab labels, badges. Never an important value |
-| `text-sm` | 14 / 21 px / -0.003em | Controls, labels, card body, table rows |
-| `text-base` | 16 / 24 px / -0.006em | Body copy, inputs (16 px stops iOS zoom on focus) |
-| `text-lg` | 18 / 26 px / -0.011em | Card and section titles, dialog titles |
-| `text-xl` | 22 / 28 px / -0.018em | Large card titles, key numbers |
-| `text-2xl` | 28 / 34 px / -0.021em | Page title (h1), KPI values |
-| `text-3xl` | 40 / 46 px / -0.025em | Hero numbers (goal percentage) |
-| `text-display` | 56 / 56 px / -0.032em | Timer digits only |
+| `text-xs` | 12 / 16 px | Metadata, hints, captions, tab labels, badges, axis ticks |
+| `text-sm` | 14 / 20 px | Controls, labels, card body, table rows, chart headlines |
+| `text-base` | 16 / 24 px | Body copy, inputs (16 px stops iOS zoom), section titles |
+| `text-lg` | 20 / 28 px | Dialog titles, empty-state titles. `text-xl` is an alias |
+| `text-2xl` | 28 / 36 px | Page title (h1), KPI values |
+| `text-3xl` | 40 / 48 px | Hero numbers |
+| `text-display` | 40 / 40 px, -0.03em | Hero numerals with a tight line (timer digits, today's ring) |
 
-- Weights: 400 body, 500 labels and buttons, 600 headings and values. No 700+.
-- `eyebrow` utility: 13 px, 500, slight positive tracking, `ink-subtle`. For a small label above a section or value.
-- `tnum` utility (`font-variant-numeric: tabular-nums`) on every time, date, percentage, goal, count and countdown. `Badge` and `SegmentedRating` already apply it.
+- Headings track -0.02em (set globally on h1 to h4). Weights: 400 body, 500 labels, 600 headings, buttons and values. No 700+.
+- `tnum` on every time, date, percentage, goal and count. `hero-number` (gradient ink to accent) only on a page's one hero number.
+- `eyebrow`: 12 px, 600, slight positive tracking, `ink-subtle`.
 
-### 2.3 Space, radius, border, shadow, layers
+### 2.3 Space, radius, border, elevation, layers
 
-- Spacing: Tailwind's 4 px step. The owner's scale maps to steps: xxs `1` (4), xs `2` (8), sm `3` (12), md `4` (16), lg `6` (24), xl `8` (32), xxl `12` (48), section `24` (96). Card padding is `p-4` on phones and `sm:p-6` above. Stack groups with `gap-*`, not margins on children.
-- Radius: `rounded-xs` 4 (chips), `rounded-sm` 6 (tags, menu rows), `rounded-md` 8 (buttons, inputs), `rounded-lg` 12 (cards, toasts, alerts), `rounded-xl` 16 (dialogs, large panels), `rounded-full` (badges, progress, avatars). No other radii. Buttons are never pills.
-- Border: always 1 px. `border-line` on cards and dividers, `border-line-hover` on lifted or overlay things, `border-line-strong` on inputs. Invalid fields add a 1 px `ring-danger`.
-- Shadow: `shadow-card` (faint top edge highlight plus a 1 px drop) on cards and buttons, `shadow-raised` on a hovered card, `shadow-overlay` on dialogs, menus and toasts. On dark the edge highlight does the work; on light the drop does.
-- Layers (use `z-(--z-name)`): `--z-header` 20, `--z-nav` 30, `--z-overlay` 50 (dialog and backdrop), `--z-popover` 60 (select menus), `--z-toast` 70, `--z-skip` 80.
+- Spacing: a 4 / 8 scale (Tailwind's 4 px step; layout gaps in multiples of 8). Named steps: `p-card` (20 px phone, 24 px from 640 px) and `gap-section` (32 / 40 px). Content max width `max-w-content` (1200 px).
+- Radius: `rounded-xs` 4 (checkbox, chips), `rounded-sm` 6 (menu rows, segmented thumb), `rounded-md` 8 (buttons, inputs), `rounded-lg` 14 (cards, toasts, popovers), `rounded-xl` 16 (dialogs), `rounded-full` (badges, pills, rings). No other radii.
+- Border: always 1 px. `border-line` on cards and dividers, `border-line-hover` on overlays, `border-line-strong` on inputs.
+- Elevation, three levels, each with the brighter top edge: `shadow-card` (1: cards, buttons), `shadow-raised` (2: raised card, segmented thumb), `shadow-overlay` (3: dialogs, menus, popovers, toasts).
+- Layers (use `z-(--z-name)`): atmosphere 0, header 20, nav 30, confetti 40 (below modals), overlay 50, popover 60, toast 70, skip link 80.
 
-### 2.4 Motion
+### 2.4 Surfaces and atmosphere (utilities in `app/globals.css`, components layer)
 
-Motion explains a change of state. It never loops and never decorates.
+- `card-surface` (what `Card` renders): surface plus the white gradient fill, 1 px hairline, `shadow-card`, 14 px corners. On a fine pointer, hover lifts it 2 px, fades in an accent border and a low-opacity spotlight that follows the cursor (`--spot-x` / `--spot-y`, set by one passive, frame-throttled `pointermove` handler in `components/system/atmosphere.tsx`). Add `card-static` (or `Card lift={false}`) for big charts that should not move. Only transform and opacity animate; there is no animated blur.
+- `atmosphere`: the fixed, `pointer-events: none` layer rendered once in `app/layout.tsx`: cobalt radial top left, warm radial bottom right, SVG noise as a data URI. It does not drift: the app has a no-infinite-animation rule.
+- `top-light`: a soft radial along the top of the content column (and behind empty states).
+- `panel-surface`: the dialog panel. Its backdrop layer scales 0.96 to 1 and fades; the content fades and rises 8 px. Controls never scale, so their size measures true.
+- `skeleton-shimmer`: still block with a soft band passing over it while loading.
+- Surfaces sit in `@layer components`, so a utility a screen passes (`bg-*`, `p-*`) always wins.
 
-| Token | Value | Use |
-|---|---|---|
-| `--duration-fast` / `duration-fast` | 120 ms | Hover, press, colour, border. The default for every `transition-*` utility |
-| `--duration-base` / `duration-base` | 200 ms | Enter of dialogs and menus, fades, the active tab bar. Dialogs and menus have no exit animation, so focus returns at once |
-| `--duration-slow` / `duration-slow` | 320 ms | Content that arrives: a view, a toast, a chart drawing in, a progress or goal ring filling |
-| `ease-out` | cubic-bezier(0.22, 1, 0.36, 1) | The one curve. Every transition and animation uses it |
+### 2.5 Motion
 
-Animation utilities (all use the tokens above): `animate-fade-in`, `animate-fade-out`, `animate-rise-in` (6 px up plus fade, for views, cards and alerts), `animate-dialog-in` (6 px up plus fade at 200 ms, dialogs), `animate-scale-in` (97% to 100%, select menus), `animate-toast-in` (12 px up plus fade), `animate-grow-x` (bars filling from the left; add `origin-left`).
+Short, one curve, meaningful, and off under reduced motion. Transform and opacity only; SVG strokes (ring fill, tick, line draw) animate their dash, which is paint-only.
 
-Recharts animates in JavaScript, so the reduced-motion CSS rule below does NOT stop it. Every chart passes `isAnimationActive={!reducedMotion}` (read `matchMedia("(prefers-reduced-motion: reduce)")`), and its duration comes from the token, read once from CSS (`getComputedStyle(document.documentElement).getPropertyValue("--duration-slow")`). Never type `animationDuration={800}`.
+| Token | CSS | JS (`motion-tokens.ts`) | Use |
+|---|---|---|---|
+| `--duration-fast` / `duration-fast` | 150 ms | `DURATION_FAST` | Hover, press, focus, toggles. Default for every `transition-*` |
+| `--duration-base` / `duration-base` | 200 ms | `DURATION_BASE` | Fades, popovers, dialog enter, tick draw |
+| `--duration-slow` / `duration-slow` | 400 ms | `DURATION_SLOW` | Entrances: views, rows, bars, toasts |
+| `--duration-count` | 800 ms | `DURATION_COUNT` | Count-up numbers, ring and donut sweeps |
+| `--stagger` | 50 ms | `STAGGER` | Delay step in a staggered entrance |
+| `--ease-out-quint` / `ease-out` | cubic-bezier(0.22, 1, 0.36, 1) | `EASE_OUT` | The one curve |
+| `--ease-spring` | linear() sample of a 380 / 30 spring | `SPRING` | Toasts, the sliding nav pill and segmented thumb |
 
-`prefers-reduced-motion: reduce` cuts every animation and transition to 0.01 ms and removes delays, globally, so content shows at its end state at once. Do not opt out of it.
+Animation utilities: `animate-fade-in`, `animate-fade-out`, `animate-rise-in` (8 px up plus fade), `animate-dialog-in`, `animate-scale-in` (popovers and menus: fade plus 4 px rise), `animate-toast-in` (spring), `animate-grow-x` (bars, add `origin-left`).
 
-### 2.5 Focus, selection, scrollbars
+`components/system/motion.tsx`: `MotionProvider` (framer-motion `MotionConfig reducedMotion="user"`, mounted by the shell), `FadeUp` / `Stagger` (CSS, delay = index x `--stagger`), `PageTransition` (CSS, enter only), `CountUp` (true value in the DOM from the first render, counts in place), `AnimatedRing`, `GrowBar`, `ShimmerBlock`, `DrawCheck`, `usePrefersReducedMotion()`.
 
-- One rule in `globals.css` gives every `:focus-visible` element a 2 px `focus-ring` outline with a 2 px offset. Do not remove it, and do not add `outline-none` to an interactive element. Controls whose focus lands on an inner part (date fields, radios) use `focus-within:outline-focus-ring` or `peer-focus-visible:outline-focus-ring`.
-- Selected text uses `selection` with `ink`.
-- Scrollbars are thin, `line-hover` on a transparent track, `line-strong` on hover.
+Recharts animates in JavaScript: pass `isAnimationActive={!usePrefersReducedMotion()}` and an `animationDuration` from `motion-tokens.ts` (`DURATION_SLOW * 1000`), never a typed number.
+
+`prefers-reduced-motion: reduce` cuts every CSS animation and transition to 0.01 ms globally, and framer skips transform and layout animation. Do not opt out of either.
+
+### 2.6 Focus, selection, scrollbars
+
+- Every `:focus-visible` element gets a 2 px `focus-ring` outline with a 2 px offset that settles in (`focus-in`, 150 ms: offset 5 to 2 px, transparent to ring). Never remove it; never add `outline-none` to an interactive element. Controls whose focus lands on an inner part use `focus-within:` or `peer-focus-visible:` with `outline-focus-ring`.
+- Selected text uses `selection` with `ink`. Scrollbars are thin, `line-hover` on a transparent track.
 
 ## 3. Layout rules
 
-- Fluid first: `min-w-0` on flex and grid children, `flex-wrap` on button rows, grid with `minmax(0, 1fr)`. Test at 320, 375, 768, 1280 and 1440 px.
-- The content column is `max-w-6xl` (1152 px) beside a 240 px nav rail on desktop. Use the width: two- and three-column card grids from `lg:`, one column on phones. Do not center a single narrow column on a wide screen.
-- No horizontal overflow at 375 px. Tables become stacked rows on small screens.
-- Touch targets are at least 44 by 44 px on touch screens. Buttons are 32 (sm), 36 (md) and 44 (lg) px for a mouse and always 44 px under `pointer: coarse`. Inputs are 40 px for a mouse and 44 px on touch.
-- One `h1` per view, set by the shell. Views start at `h2`.
-- Avoid card-in-card. Group with spacing and a `border-t border-line` divider first, a single surface second.
+- Content column `max-w-content` (1200 px) beside a 240 px nav rail on desktop. Card padding `p-card`, gaps between sections `gap-section`.
+- Fluid first: `min-w-0` on flex and grid children, `flex-wrap` on button rows. Test at 320, 375, 768, 1280 and 1440 px. No horizontal overflow at 375 px.
+- Touch targets at least 44 x 44 px under `pointer: coarse`. Buttons are 32 / 36 / 44 px for a mouse and 44 px on touch.
+- One `h1` per view, printed by the shell's `PageHeader`. Views start at `h2`.
+- No card inside a card. Group inside a card with spacing and a `border-t border-line` divider.
 
-## 4. Components (`components/ui`)
+## 4. Anatomy (`components/system`)
 
-Import each from its file, for example `import { Button } from "@/components/ui/button"`. Files that use state, context or Radix start with `"use client"`.
+| Component | File | Use |
+|---|---|---|
+| `PageHeader` | `page-header.tsx` | `title` (h1), `purpose` (one line), `action` (the one primary action), `headingRef`. The shell renders it for every view from `views.tsx`. |
+| `SectionCard` | `section-card.tsx` | `title`, `headline` (the "so what" line), `info` (text for the ? popover), `infoLabel`, `controls` (right of the title, for example a `SegmentedControl`), `footer` (one action), `headingLevel`, `lift`. A labelled `section` on `Card`. |
+| `InfoPopover` | `info-popover.tsx` | The "?" button with how-it-is-calculated text. Disclosure: Escape or a click outside closes it, focus returns to the button. Replaces every "How this works" accordion. |
+| `ChartFrame`, `ChartLegend`, `CHART_AXIS`, `CHART_GRID`, `CHART_TOOLTIP` | `chart-frame.tsx` | One chart style: headline above, plot, legend below. Spread the constants on Recharts `XAxis`/`YAxis`, `CartesianGrid` and `Tooltip`. |
+| `EmptyState` | `empty-state.tsx` (re-exports `components/ui/empty-state`) | `icon`, `title`, `description`, `action`. Accent-tinted icon tile, no box of its own. |
+| Motion kit | `motion.tsx`, `motion-tokens.ts` | See 2.5. |
+| `useSoundEnabled()`, `isSoundEnabled()`, `setSoundEnabled()` | `sound-pref.ts` | The mute preference in localStorage key `studysprint_sound_v1` (`"on"` / `"off"`, default on). |
+| `subjectColor()`, `subjectColorIndex()` | `subject-color.ts` | Stable subject colour from the normalised name. |
+| `ICON_STROKE` (1.75), `ICON_STROKE_ACTIVE` (2.25) | `icons.ts` | Lucide stroke width. One width in every shared part; the active nav icon uses the heavier one. |
+| `Atmosphere` | `atmosphere.tsx` | Rendered once by `app/layout.tsx`. |
+
+## 5. Primitives (`components/ui`)
+
+Every primitive designs five states: rest, hover, pressed or selected, focus-visible, disabled (plus invalid for fields).
 
 | Component | File | Props and notes |
 |---|---|---|
 | `cn(...)` | `cn.ts` | `clsx` plus `tailwind-merge`. |
-| `Button` | `button.tsx` | `variant`: `primary` (accent-solid, one per view), `secondary` (surface-2 with hairline), `ghost` (text only, hover fill), `danger` (danger-solid). `size`: `sm`, `md` (default), `lg`. Hover lifts one surface step, press darkens and scales to 98%. `type` defaults to `"button"`. `buttonClasses()` styles a link as a button. |
-| `IconButton` | `button.tsx` | `aria-label` (required by the type), `icon` (a decorative element), `variant` (no primary), `size`. Sets `title` from the label. |
-| `Card` | `card.tsx` | `tone`: `default` (surface, hairline) or `raised` (surface-2, line-hover). `padding`: `none`, `sm`, `md` (default). Native div props. |
-| `Field` | `field.tsx` | `label`, `requirement` (`"required"` or `"optional"`, printed in the label), `hint`, `error`, wraps one control. Wires `id`, `aria-describedby` (hint then error), `aria-invalid`, `aria-required`. `useFieldControl()` gives a custom control the same props. |
-| `TextInput` | `input.tsx` | Native input props. Surface-2 fill, `line-strong` border, accent border on focus, danger border and ring when invalid. |
-| `NumberInput` | `input.tsx` | Text input with a numeric keyboard (`inputMode`, default `"numeric"`, use `"decimal"` for hours). The value stays a string so the app owns the validation message. |
-| `DateInput` | `input.tsx` | Native `type="date"`, value `YYYY-MM-DD`. |
-| `Select` | `select.tsx` | Radix. `options: {value,label}[]` (no empty-string value), `value`, `defaultValue`, `onValueChange`, `placeholder`, `disabled`, `name`. Menu on `surface-overlay`, scales in. Picks up the `Field` wiring. |
-| `SegmentedRating` | `segmented-rating.tsx` | `value: number or null` (null means nothing chosen, there is no default), `onValueChange`, `label` (default "Confidence, 1 low to 5 high"), `error`, `hint`, `required`, `disabled`, `name`. Native radios: Tab enters, arrow keys choose. The chosen step fills with `accent-solid`. |
-| `Dialog` | `dialog.tsx` | `open`, `onOpenChange`, `title`, `description` (required), `footer`, `showClose`, `onOpenAutoFocus`, `role`. Rises in on `surface-overlay`; closes at once. Traps focus, closes on Escape, returns focus to whatever opened it, fits `100dvh - 2rem` and scrolls its body. |
-| `ConfirmDialog` | `confirm-dialog.tsx` | `open`, `onOpenChange`, `title`, `description` (say exactly what will happen), `confirmLabel`, `cancelLabel`, `onConfirm`, `destructive` (default true). Role `alertdialog`. Focus starts on Cancel. |
-| `ToastProvider`, `useToast()` | `toast.tsx` | Mount `ToastProvider` once near the root. `useToast().toast({ title, description, tone, duration, action })` returns an id, `dismiss(id)` closes it, `dismissAll()` closes all. `action: { label, onAction, altText }`. `duration` in ms, default 5000; the app uses 8000 for delete with Undo. Rises in, fades out, swipe right to dismiss. |
-| `Badge` | `badge.tsx` | `variant`: `neutral`, `accent`, `success`, `warning`, `danger`, `info`, `sample` (dashed outline). Pill, 13 px, tabular numbers. |
-| `ProgressBar` | `progress-bar.tsx` | `value`, `max`, `label`, `valueText` (also `aria-valuetext`), `tone` (`accent` or `success`). 6 px track on `surface-4`, fills from the left. `role="progressbar"`. |
-| `EmptyState` | `empty-state.tsx` | `icon`, `title`, `description`, `action` (nothing rendered if missing), `headingLevel`. Dashed hairline box, icon in a small raised tile. |
-| `Skeleton` | `skeleton.tsx` | Still block on `surface-3`, `aria-hidden`. Wrap a group in `role="status"` with a `VisuallyHidden` "Loading ...". |
-| `VisuallyHidden` | `visually-hidden.tsx` | Screen-reader-only text. |
-| `AlertCard` | `alert-card.tsx` | `tone` (`info`, `success`, `warning`, `danger`), `title`, `children` (the reason), `actions` (a React node), `headingLevel`. Soft tone fill, tone icon, rises in. The tone name is read by screen readers. |
+| `Button` | `button.tsx` | `variant`: `primary` (cobalt fill, one per screen), `secondary`, `ghost`, `danger`. `size`: `sm`, `md`, `lg`. Press scales to 0.97; only transform and opacity transition. `buttonClasses()` styles a link as a button. |
+| `IconButton` | `button.tsx` | `aria-label` (required), `icon`, `variant` (no primary), `size`. Sets `title` from the label. |
+| `Card` | `card.tsx` | `tone` (`default`, `raised`), `padding` (`none`, `sm`, `md` = `p-card`), `lift` (default true), `as` (`div`, `section`, `article`). Renders `card-surface`. |
+| `Field` | `field.tsx` | `label`, `requirement`, `hint`, `error`; wires `id`, `aria-describedby`, `aria-invalid`, `aria-required`. |
+| `TextInput`, `NumberInput`, `DateInput` | `input.tsx` | Surface-2 fill, `line-strong` border, accent border and the settling focus ring, one danger ring when invalid. |
+| `Select` | `select.tsx` | Radix. Menu fades in with a 4 px rise; the chevron turns on open. |
+| `SegmentedControl` | `segmented-control.tsx` | `options`, `value`, `onValueChange`, `aria-label`, `size`. Native radios; the thumb slides (layoutId, spring). For Bars / Donut / Trend and 7D / 14D / 30D / 90D. |
+| `SegmentedRating` | `segmented-rating.tsx` | The 1 to 5 confidence rating. Selected step is a soft cobalt tint with an accent edge. |
+| `Checkbox` | `checkbox.tsx` | `label`, `checked`, native input props. The tick draws in. |
+| `Dialog`, `ConfirmDialog` | `dialog.tsx`, `confirm-dialog.tsx` | Scale + fade on the panel layer, content rises. Focus trap, Escape, focus returns to the opener. |
+| `ToastProvider`, `useToast()` | `toast.tsx` | Spring entrance, fade out, swipe right. API unchanged. |
+| `Badge`, `ProgressBar`, `AlertCard`, `Skeleton`, `VisuallyHidden` | | `ProgressBar` fills on `scaleX`; `Skeleton` shimmers. |
 
-Not built (no screen needs them yet): tabs, tooltip. Icon buttons show their label as a native tooltip through `title`. If a screen needs a segmented switch, build it from native radios the way `SegmentedRating` does, selected = `bg-surface-3 text-ink`.
+## 6. App shell (`components/shell`)
 
-## 5. App shell (`components/shell`)
+- Header (56 px, canvas at 90%): brand mark on an accent-soft tile, the speaker toggle (`IconButton` "Sound effects", `aria-pressed`, persisted), and the one primary button "Log a session" with a plus icon (icon only on phones, the name stays its `aria-label`).
+- Phones: a bottom tab bar on `surface`; the active tab has a soft cobalt pill behind its icon that slides between tabs, bolder text and `aria-current="page"`.
+- Desktop: a 240 px rail; the active item sits on a `surface-3` pill that slides (layoutId, spring).
+- `main` carries the top light, a `PageHeader` (title and purpose from `views.tsx`) and the view inside `PageTransition` (cross-fade + 8 px rise, keyed on the view).
+- Hash routing, focus to the new `h1` after a navigation and the skip link are unchanged.
 
-- `AppShell` (client): a 56 px header on `canvas` with the brand mark (accent-solid tile) and the primary action, navigation, and `main` with the page `h1`. Props: `onAddEntry?: () => void`. The "Log a session" button exists only when `onAddEntry` is passed; on phones it shows its icon and keeps the name as its `aria-label`.
-- Phones: a bottom tab bar on `surface` with icon and text label, 56 px tall, safe-area aware. The active tab has `ink` text, semibold, an accent icon and a short accent bar on its top edge, plus `aria-current="page"`.
-- Desktop (1024 px and up): a 240 px rail on `canvas` with a hairline on its right. Items are 36 px rows; the active one sits on `surface-3` with an accent icon.
-- Each view eases in with `animate-rise-in` when it opens.
-- The active view lives in the URL hash (`#workspace`, `#history`, `#analytics`, `#timer`). A refresh, the back button and a pasted link all restore it. An unknown or odd hash (`#nope`, `#__proto__`) shows the workspace. The skip link focuses `main` without touching the hash.
-- After a view change the new `h1` receives focus.
-- Destinations in this phase: Workspace, History, Analytics, Focus Timer. Plan, Coach and Voice are not in the navigation until those screens exist.
-
-### Adding a view (later items)
-
-1. If it is a new destination, add its id to `ViewId` in `components/shell/views.tsx` and a row to the `views` array (`id`, `label`, `title`, `icon`, `component`). The nav, hash handling and heading come from that row.
-2. To fill an existing destination, replace its `component` with your screen. The component receives `ViewProps` (`onAddEntry`). Keep the `h1` out of it: the shell prints it. Start your sections at `h2`.
-3. Do not add a nav item for a screen that does not render real content yet.
-
-### Adding an alert action
-
-`AlertCard` takes `actions` as a node. Render it only with real, working controls:
-
-```tsx
-<AlertCard tone="warning" title="Chemistry: no sessions in 4 days"
-  actions={<Button size="sm" onClick={() => openEntryForm({ subject })}>Log a session</Button>}>
-  Your last Chemistry session was 4 days ago.
-</AlertCard>
-```
-
-A missing, `null`, `false` or empty `actions` renders no action area at all.
-
-## 6. Every state is designed
-
-Each screen and component shows, on purpose: empty (`EmptyState` with the next step), loading (`Skeleton` group with a status text), error (field errors under the field, `danger` toast for a failed save), success (a `success` toast or badge, no confetti), hover, pressed, focus-visible and disabled (`opacity-50`, `cursor-not-allowed`, never a dead placeholder button).
+To add a destination: add its id to `ViewId` and a row (`id`, `label`, `title`, `purpose`, `icon`, `component`) to `views`.
 
 ## 7. Accessibility rules
 
-- Every control has a visible label or an `aria-label`. Placeholders are never labels.
-- Errors sit next to the field, are linked by `aria-describedby`, and set `aria-invalid`. Entered values are kept.
-- Icon-only controls use `IconButton` (label required).
-- Do not rely on colour: tone is also text or an icon, the selected rating is filled and shows "n of 5", the active nav item is bolder, carries an accent bar or fill and `aria-current="page"`.
-- Dialogs: focus trapped, Escape closes, focus returns to the opener, description present.
-- Toasts: polite (`background`) unless danger. Always give a way to dismiss. Undo toasts last 8 seconds.
-- Headings go in order. One `h1` per view.
-- Text 4.5:1, non-text parts (control borders, focus ring, chart marks) 3:1, in both themes. The token test proves it for the tokens; text on a tinted fill must use a pair the test covers.
+- Every control has a visible label or an `aria-label`. Errors sit next to the field, linked by `aria-describedby`.
+- Do not rely on colour: tone is also text or an icon; the selected nav item is bolder and has `aria-current`.
+- Dialogs trap focus, close on Escape and return focus. Toasts are polite unless danger.
+- Text 4.5:1, non-text parts 3:1, both themes. The token test proves the tokens; text on a tinted fill uses a pair the test covers.
+- Reduced motion: CSS and framer both stop; content shows at its end state. Sound stays (it is not motion); confetti is skipped.
 
 ## 8. Do and do not
 
-Do:
-- Use tokens only. Lift with the surface ladder; one step per level of nesting.
-- Keep one primary button per view. Everything else is secondary or ghost.
-- Use the width on desktop: cards in a grid, the key number large (`text-2xl` or `text-3xl`, `tnum`), its label small (`eyebrow`).
-- Call the main action "Log a session" everywhere (button, dialog, empty states).
-- Animate a change the student caused or a result arriving, with the tokens.
+Do: tokens only; one primary action per screen; a headline that states the conclusion on every section and chart; the ? popover for "how it is calculated"; subject colours from `subjectColor()`; `num` on numbers that matter.
 
-Do not ship (UI_UX.md section 16):
-- Neon or highly saturated gradients, rainbow or multi-hue blobs, glowing neon borders, heavy backdrop-blur glassmorphism. (Soft ambient gradients, noise, layered surfaces and purposeful motion are allowed: owner rule, 19 Dec 2026.)
-- A big marketing hero that pushes the working dashboard below the fold.
-- Emoji in navigation, KPI cards, headings or buttons.
-- Lavender as a solid card or section fill, or a second accent colour. A soft accent tint is allowed.
-- Nested cards, and too many borders, shadows and pills.
-- Raw hex, `rgb()`, `duration-150`, `text-[11px]` or `fontSize={12}` outside `globals.css`.
-- Charts without labels, units, legend, tooltip or empty state.
-- Fake metrics, or sample data shown as the student's own activity.
-- Buttons that do nothing, or disabled placeholders.
-- Auto-applying AI plans, confidence changes or destructive actions without confirmation.
-- Loud success animations, looping motion, or motion that ignores reduced motion.
-- Mobile layouts that just shrink the desktop ones.
+Do not: raw hex, `rgb()`, `duration-150`, `text-[11px]` or `fontSize={12}` outside `globals.css`; nested cards; a second accent; cobalt as a big section fill; gradient text anywhere but a hero number; looping motion; animated blur or backdrop-filter; motion that ignores reduced motion; emoji chrome; fake metrics.
 
 ## 9. Third-party design reference (UI UX Pro Max)
 
-`uipro-cli` 2.2.3 is installed globally on the build PC, and `uipro init --ai kiro --offline` put its reference skill in `.kiro/steering/ui-ux-pro-max/` (gitignored, `inclusion: manual`, never bundled, not a dependency of the app). Its search script needs Python 3. Use its checklists as a second opinion only. Its palette and font picks (for example Plus Jakarta Sans from Google Fonts, green CTAs, glow effects) do not apply: this file and the owner's DESIGN.md win.
+`.kiro/steering/ui-ux-pro-max/` (gitignored, manual) is a second-opinion checklist only. This file and the owner's brief win.
