@@ -1,6 +1,6 @@
 # StudySprint AI
 
-StudySprint AI is a study tracker for students. You log what you studied, how long, and how confident you felt. The app shows your last 7 days, a weekly goal, alerts, an exam countdown, an effort and confidence chart, and a focus timer. It runs in the browser and keeps data in localStorage, with no login and no database. It has no AI features yet.
+StudySprint AI is a study tracker for students. You log what you studied, how long, and how confident you felt. The app shows your last 7 days, a weekly goal, alerts, an exam countdown, an effort and confidence chart, and a focus timer. It runs in the browser and keeps data in localStorage, with no login and no database. It also has a Coach screen (study plan, week rebalancer and a short question box) that works without an AI key.
 
 ## Stack
 
@@ -29,7 +29,7 @@ This app is built with AI assistance. AI tools used:
 - Claude models (Anthropic) and Grok (xAI), run through Kiro and Kiro Crew agents, wrote, tested and reviewed the code.
 - UI UX Pro Max (`uipro-cli` 2.2.3), an AI design checklist, guided the visual design pass. It is a development aid only. It is not part of this repository and not part of the app.
 
-A human owner makes the decisions and reviews the work. The app itself calls no AI service and sends no data anywhere: no AI SDK is installed and the app code makes no network requests.
+A human owner makes the decisions and reviews the work. The browser never calls an AI service. The Coach screen sends a short summary of your study data (never your individual sessions) to this app's own server route /api/coach; only that server can pass it on to Gemini, and only when a key is set there.
 
 Fonts: Inter (SIL Open Font License), bundled in `app/fonts`; nothing is loaded from the network.
 
@@ -45,6 +45,7 @@ The route `POST /api/coach` (`app/api/coach/route.ts`) builds a 7-day study plan
 - **Where the key goes.** Set `GEMINI_API_KEY` only in Vercel Environment Variables (Project, Settings, Environment Variables), or in a git-ignored `.env.local` for local runs. Never commit it. Never use a `NEXT_PUBLIC_` name.
 - **The model call happens on the server.** Only the route handler reads the key and calls the Gemini API, so the key never reaches the browser. Model ids come from `GEMINI_PLAN_MODEL` and `GEMINI_COACH_MODEL` (defaults in `.env.example`).
 - Video suggestions are search queries only. The app never stores or shows a model-made video link.
+- **The Coach screen** (components/coach) has three parts: "This week's plan", "I fell behind" (a revised plan shown next to your saved plan) and "Ask the coach" (500 characters at most, up to 3 next steps). Every result is labelled "AI suggestion" or "Local guidance (no AI key)". Nothing changes your study data. "Use this plan" saves the plan only in its own browser key studysprint_plan_v1, and "Clear plan" removes it. A "What the coach sees" note lists what is sent.
 ## Status
 
 Phases 1 and 2 (the core without AI) are built:
@@ -56,4 +57,4 @@ Phases 1 and 2 (the core without AI) are built:
 - Focus timer (25, 45, 60 minutes or a custom length) that offers to log the finished session.
 - Light and dark themes, keyboard use, and phone layouts.
 
-Not built yet: the AI layer (study plans, week rebalancer, coach, voice). It is planned for Phase 3 and needs a Gemini key and a deployment account.
+The Coach screen (plan, rebalance, ask) is built and gives local guidance without a key. Not built yet: live voice and the Feynman audit.
